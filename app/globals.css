@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+/* Dark mode follows a `dark` class on <html>, set by the theme toggle. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Brand colours. Change these to re-skin the whole app.
+ * Placeholder palette: deep teal (Handswell family) with a brass accent for ore/metal.
+ */
+:root {
+  --bg: #f5f4ef;
+  --surface: #ffffff;
+  --surface-2: #faf9f5;
+  --ink: #16211f;
+  --muted: #5b6a66;
+  --line: #e2dfd6;
+  --brand: #0f4c4a;
+  --brand-strong: #0a3836;
+  --brand-ink: #ffffff;
+  --accent: #b5862f;
+  --danger: #b42318;
+  --ok: #1f7a4d;
+  --warn: #a15c07;
+  --side: #0c2f2e;
+  --side-ink: #d7e4e1;
+  --side-muted: #86a39e;
+  --side-active: #164947;
+}
+
+.dark {
+  --bg: #0b1312;
+  --surface: #111c1b;
+  --surface-2: #0e1817;
+  --ink: #e7ecea;
+  --muted: #92a39f;
+  --line: #22312f;
+  --brand: #2a8a82;
+  --brand-strong: #34a197;
+  --brand-ink: #ffffff;
+  --accent: #d4a54b;
+  --danger: #f0786b;
+  --ok: #4fbf86;
+  --warn: #e0a043;
+  --side: #08100f;
+  --side-ink: #d7e4e1;
+  --side-muted: #7d9893;
+  --side-active: #13302e;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-ink: var(--brand-ink);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-side: var(--side);
+  --color-side-ink: var(--side-ink);
+  --color-side-muted: var(--side-muted);
+  --color-side-active: var(--side-active);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
