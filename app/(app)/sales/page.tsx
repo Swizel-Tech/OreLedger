@@ -10,7 +10,7 @@ export default function SalesPage() {
       phase={2}
       description="The ED reselling separated minerals from company stock."
       features={[
-        "Buyer, mineral, weight, grade and price per kg",
+        "Buyer, mineral, weight and price per kg",
         "Optional link to the source lot for traceability",
         "Creates the sales invoice in one step",
       ]}

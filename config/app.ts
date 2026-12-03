@@ -1,14 +1,15 @@
 /**
  * App identity — the one place to change the name, owner label and branding.
  *
- * "OreLedger" is a placeholder until the ED chooses a name. Changing `name`
- * here renames the app everywhere (browser tab, sidebar, login page).
+ * The ED's company is Wendish Global Limited. The codebase / repo is still
+ * called OreLedger. Changing `name` here renames the app everywhere
+ * (browser tab, sidebar, login page).
  * Invoice headers (business name, RC number, bank details) are NOT set here:
  * they live in the database `settings` table and are edited on the Settings page.
  */
 export const appConfig = {
-  name: "OreLedger",
-  tagline: "Tin shed operations ledger",
+  name: "Wendish Global",
+  tagline: "Tin shed ERP",
   ownerLabel: "ED",
   currency: "NGN",
   locale: "en-NG",

@@ -28,7 +28,7 @@ async function setupChecks(): Promise<Check[]> {
       label: "Database tables",
       state: tablesOk ? "ok" : "fail",
       detail: tablesOk
-        ? "The OreLedger schema is installed."
+        ? "The database schema is installed."
         : "Run supabase/migrations/…_initial_schema.sql in the Supabase SQL editor.",
     },
     {

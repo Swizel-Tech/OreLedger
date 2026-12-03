@@ -1,10 +1,10 @@
-# OreLedger
+# OreLedger — Wendish Global Limited tin shed ERP
 
-Private ERP for the ED's tin shed: truckloads (lots), mineral separation, flat separation fees,
-company buy-outs, the ED's own ore purchases, stock, sales, invoices with PDF download, and
-investors tied to specific lots.
+Private ERP for the ED's tin shed (Wendish Global Limited): truckloads (lots), mineral separation,
+separation fees per tonne, company buy-outs of separated minerals or raw ore, the ED's own ore
+purchases, stock, sales, invoices with PDF download, and investors tied to specific lots.
 
-"OreLedger" is a placeholder name. To rename the app, change `name` in `config/app.ts`.
+The repo is called OreLedger; the app shows "Wendish Global" (`name` in `config/app.ts`).
 The business name printed on invoices is set separately, on the Settings page.
 
 The full plan and build phases are in [`docs/PLAN.md`](docs/PLAN.md).
@@ -95,7 +95,8 @@ docs/PLAN.md      plan, decisions and build phases
 - **Every change is logged** in `audit_log`, with who made it and when.
 - **Only users in `app_users`** can read or write anything (row-level security).
 - **Prices are stored on each transaction**, so later price changes never alter past records.
-- **Buy-out lots carry no separation fee.** The database rejects one.
+- **Separation fee is calculated, not typed:** rate per tonne × net tonnes, zero on raw buy-outs and the ED's own ore, or when waived.
+- **Buy-out payouts are net of the separation fee** (`lot_settlement_summary` view).
 - **Automatic numbering:** `LOT-2026-0001`, `PUR-…`, `SAL-…`, `INV-…` (invoices), `INVST-…` (investments).
 
 ## Changing the database

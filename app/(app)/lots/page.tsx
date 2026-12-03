@@ -12,8 +12,9 @@ export default function LotsPage() {
       features={[
         "Weigh-in: truck, driver, ore type, gross and tare weight",
         "Who brought it: a customer, or the ED's own purchase",
-        "How it settles: flat separation fee, or company buy-out (fee absorbed)",
-        "Separation results: each mineral out, its weight and grade",
+        "How it settles: customer pays the separation fee, company buys the separated minerals (fee deducted), or company buys the raw ore",
+        "Separation fee: rate per tonne × net tonnes, waivable per lot",
+        "Separation results: each mineral out and its weight (grade noted at intake only)",
         "Weight check: outputs + tailings against what came in, flagged past the tolerance",
         "Photos of the weighbridge ticket and number plate",
       ]}

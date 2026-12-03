@@ -1,47 +1,55 @@
-# OreLedger — plan and decisions
+# Wendish Global Limited — tin shed ERP (OreLedger) — plan and decisions
 
-Private ERP for the ED's tin shed (mineral separation). For the ED's personal use.
+Private ERP for the ED's tin shed (mineral separation), run as **Wendish Global Limited**.
+For the ED's personal use. Codebase / repo name: OreLedger.
 Owner of the build: Engr. Tochukwu. Repo: `Swizel-Tech/OreLedger`. Hosting: Vercel. Database: Supabase.
 
 ## How the shed works
 
 Every truckload becomes a **lot** (`LOT-2026-0001`). It is weighed in (gross, tare, net kg,
-ore type, optional grade) and then separated. Each mineral that comes out is weighed and its
-grade noted, along with the tailings. For example, 700 kg of iron ore in might give 80 kg of tin,
-70 kg of copper and 520 kg of tailings.
+ore type, optional grade noted at intake) and then, unless sold raw, separated. Each mineral
+that comes out is weighed, along with the tailings. There is **no testing after separation**.
+For example, 700 kg of iron ore in might give 80 kg of tin, 70 kg of copper and 520 kg of tailings.
 
-A lot settles in one of three ways:
+**Separation fee = rate per tonne × net tonnes put through separation.** The default rate is
+set in Settings and can be changed or waived per lot.
 
-| Who brought it | Settlement | Money | Outputs go to |
+A lot settles in one of four ways:
+
+| Who brought it | Settlement | Money | Ore / outputs go to |
 |---|---|---|---|
-| Customer | **Separation fee** | Customer pays a **flat fee** | Customer collects them |
-| Customer | **Company buy-out** | Company pays the customer per kg. The separation cost is **absorbed**, so there is no fee | Company stock |
-| The ED (own purchase) | **Own** | Purchase cost recorded (price, supplier, site, transport) | Company stock |
+| Customer | **Separation fee** | Customer pays the separation fee | Customer collects the outputs |
+| Customer | **Company buy-out** | Company pays per kg for the separated minerals, **minus the separation fee** | Company stock |
+| Customer | **Raw buy-out** | Company pays per kg for the ore as delivered. No separation, no fee | Company stock (as the raw ore) |
+| The ED (own purchase) | **Own** | Purchase cost recorded (price, supplier, site, transport). No fee | Company stock |
 
 The ED can **resell** company stock (sales).
 
-**Investors** put money in for a fixed return or a profit share, with payouts **weekly or monthly**.
-Each investment is **tied to specific lots**.
+**Investors**: terms stay **flexible**: fixed return or profit share, paid weekly, monthly or at
+maturity. Each investment is **tied to specific lots** and **every investment gets an invoice**.
 
 **Invoices** are created in the app and downloaded as PDF: separation fee invoices, buy-out
-settlement statements, sales invoices, investor statements and free-form invoices.
+settlement statements (minerals bought minus the fee), raw ore purchase statements, sales
+invoices, investment invoices, investor statements and free-form invoices.
 
-## Decisions (3 Dec 2026)
+## Decisions (3 Dec 2026, updated after the ED's answers)
 
-- Separation fee: flat fee per lot. The default is set in Settings and can be changed per lot.
-- Buy-outs: the company absorbs the separation cost, so the fee is 0 and the database enforces this.
+- Company name: **Wendish Global Limited**.
+- Separation fee: charged **per tonne** (net tonnes in). The database calculates it.
+- Buy-outs: the separation fee is **deducted** from the payout. The ED can waive it per lot.
+- Raw buy-outs: customers can sell ore without separation.
+- No grade testing after separation. Grade is only noted at intake.
+- Investments: flexible terms, with an invoice for every investment.
 - Minerals: a flexible list, because what comes out varies. The input ore and each output are
   recorded by weight. Starting list: mixed ore, iron ore, tin (cassiterite), columbite, tantalite,
   ilmenite, rutile, zircon, monazite, copper, lead, zinc, wolframite, and tailings (waste).
-- Grade: recorded for every output. Whether it affects the price is the ED's call on each deal.
-- Investments: fixed rate or profit share, paid weekly, monthly or at maturity, linked to lots.
-- Name: "OreLedger" until the ED chooses one (`config/app.ts`).
 
 ## Controls built in
 
 - **Weight check.** Minerals plus tailings out are compared with net kg in. A lot is flagged
   when the difference is beyond the tolerance (default 5%, set in Settings).
 - **Recovery %** per lot (minerals out ÷ net in).
+- **Settlement summary** per lot: what the customer owes, or what the company owes them net of the fee.
 - **No hard deletes.** Records are voided with a reason, and everything goes into the audit log.
 - **Prices are frozen** on each transaction.
 - Access is limited to listed users only, with roles (owner / admin / clerk) ready for later.
@@ -60,7 +68,8 @@ settlement statements, sales invoices, investor statements and free-form invoice
 
 ## Open questions for the ED
 
-- The app's name and logo.
+- The logo for Wendish Global Limited.
+- Is the separation fee based on net tonnes **in** (current setting), or on tonnes of minerals **out**?
 - The business name, RC number and bank details for invoice headers (Settings page).
 - Fixed-rate investments: is the rate per week, per month, per year or for the whole term?
   The schema supports all four.

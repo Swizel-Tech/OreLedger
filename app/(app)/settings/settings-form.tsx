@@ -14,7 +14,7 @@ export type SettingsValues = {
   bank_name: string | null;
   account_name: string | null;
   account_number: string | null;
-  default_separation_fee: number;
+  default_separation_rate_per_tonne: number;
   weight_tolerance_pct: number;
   invoice_footer: string | null;
 };
@@ -86,11 +86,11 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
 
       <Section title="Operations">
         <Field
-          {...f("default_separation_fee")}
-          label="Default separation fee (₦)"
+          {...f("default_separation_rate_per_tonne")}
+          label="Separation rate (₦ per tonne)"
           type="number"
           step="0.01"
-          hint="Flat fee pre-filled on new lots. Can be changed per lot."
+          hint="Pre-filled on new lots. Fee = rate × net tonnes. Can be changed or waived per lot."
         />
         <Field
           {...f("weight_tolerance_pct")}

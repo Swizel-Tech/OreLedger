@@ -11,8 +11,8 @@ export default function InvestorsPage() {
       description="Money invested in the shed, tied to the specific lots it funds."
       features={[
         "Amount, start date, term and what it is invested in",
-        "Fixed return or profit share",
-        "Weekly or monthly payouts, with a dividend schedule",
+        "Flexible terms: fixed return or profit share, paid weekly, monthly or at maturity",
+        "An invoice for every investment",
         "Linked to specific lots",
         "Alerts before payouts and maturity",
         "Investor statement as PDF",

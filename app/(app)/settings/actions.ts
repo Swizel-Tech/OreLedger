@@ -25,7 +25,7 @@ const schema = z.object({
   bank_name: optionalText,
   account_name: optionalText,
   account_number: optionalText,
-  default_separation_fee: z.coerce.number().min(0, "Cannot be negative"),
+  default_separation_rate_per_tonne: z.coerce.number().min(0, "Cannot be negative"),
   weight_tolerance_pct: z.coerce.number().min(0).max(100, "Must be between 0 and 100"),
   invoice_footer: optionalText,
 });
