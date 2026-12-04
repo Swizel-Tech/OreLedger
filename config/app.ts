@@ -8,8 +8,8 @@
  * they live in the database `settings` table and are edited on the Settings page.
  */
 export const appConfig = {
-  name: "Wendish Global",
-  tagline: "Tin shed ERP",
+  name: "Wendish Global Ltd",
+  tagline: "Tin Shed ERP",
   ownerLabel: "ED",
   currency: "NGN",
   locale: "en-NG",
