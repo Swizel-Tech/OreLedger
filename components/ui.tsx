@@ -1,20 +1,22 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const inputClass =
-  "mt-1.5 block w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:opacity-60";
+  "mt-1.5 block w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[15px] outline-none transition placeholder:text-muted/60 focus:border-brand focus:ring-4 focus:ring-brand/15 disabled:opacity-60";
 
 const buttonStyles = {
-  primary: "bg-brand text-brand-ink hover:bg-brand-strong",
+  primary: "bg-brand text-brand-ink shadow-sm hover:bg-brand-strong",
   secondary: "border border-line bg-surface text-ink hover:bg-surface-2",
   danger: "border border-danger/40 text-danger hover:bg-danger/10",
-  ok: "bg-ok text-white hover:opacity-90",
+  ok: "bg-ok text-white shadow-sm hover:opacity-90",
 };
 
 export function buttonClass(variant: keyof typeof buttonStyles = "primary", small = false) {
   return cn(
-    "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition disabled:opacity-60",
+    "inline-flex items-center justify-center gap-1.5 rounded-xl font-medium transition active:translate-y-px disabled:opacity-60",
     small ? "px-3 py-1.5 text-xs" : "px-4 py-2.5 text-sm",
     buttonStyles[variant],
   );
@@ -43,33 +45,57 @@ export function Field({
   hint,
   error,
   wide,
+  required,
   children,
 }: {
   label: string;
   hint?: string;
   error?: string;
   wide?: boolean;
+  required?: boolean;
   children: ReactNode;
 }) {
   return (
     <label className={cn("block text-sm font-medium", wide && "sm:col-span-2")}>
       {label}
+      {required ? (
+        <span className="ml-1 text-danger" aria-hidden="true">
+          *
+        </span>
+      ) : null}
       {children}
       {error ? (
-        <span className="mt-1 block text-xs font-normal text-danger">{error}</span>
+        <span role="alert" className="mt-1.5 block text-xs font-normal text-danger">
+          {error}
+        </span>
       ) : hint ? (
-        <span className="mt-1 block text-xs font-normal text-muted">{hint}</span>
+        <span className="mt-1.5 block text-xs font-normal text-muted">{hint}</span>
       ) : null}
     </label>
   );
 }
 
-export function Card({ title, actions, children, className }: { title?: string; actions?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({
+  title,
+  description,
+  actions,
+  children,
+  className,
+}: {
+  title?: string;
+  description?: string;
+  actions?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <section className={cn("rounded-xl border border-line bg-surface", className)}>
+    <section className={cn("overflow-hidden rounded-2xl border border-line bg-surface shadow-card", className)}>
       {title && (
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
-          <h2 className="text-sm font-semibold">{title}</h2>
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+          <div>
+            <h2 className="font-display text-lg font-semibold">{title}</h2>
+            {description && <p className="text-xs text-muted">{description}</p>}
+          </div>
           {actions}
         </div>
       )}
@@ -78,17 +104,179 @@ export function Card({ title, actions, children, className }: { title?: string; 
   );
 }
 
+export const tones = {
+  brand: { text: "text-brand", bg: "bg-brand/10", bar: "bg-brand", stroke: "var(--brand)" },
+  brass: { text: "text-accent", bg: "bg-accent/15", bar: "bg-accent", stroke: "var(--accent)" },
+  copper: { text: "text-copper", bg: "bg-copper/12", bar: "bg-copper", stroke: "var(--copper)" },
+  slate: { text: "text-slate", bg: "bg-slate/12", bar: "bg-slate", stroke: "var(--slate)" },
+  plum: { text: "text-plum", bg: "bg-plum/12", bar: "bg-plum", stroke: "var(--plum)" },
+  ok: { text: "text-ok", bg: "bg-ok/12", bar: "bg-ok", stroke: "var(--ok)" },
+  danger: { text: "text-danger", bg: "bg-danger/10", bar: "bg-danger", stroke: "var(--danger)" },
+} as const;
+export type Tone = keyof typeof tones;
+
+/** A form section with a coloured icon, a title and a one-line explanation. */
+export function FormSection({
+  icon: Icon,
+  tone = "brand",
+  title,
+  description,
+  children,
+}: {
+  icon: LucideIcon;
+  tone?: Tone;
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="rounded-2xl border border-line bg-surface shadow-card">
+      <header className="flex items-center gap-3 border-b border-line px-5 py-4">
+        <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", tones[tone].bg, tones[tone].text)}>
+          <Icon className="size-5" aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="font-display text-lg font-semibold leading-tight">{title}</h2>
+          {description && <p className="text-sm text-muted">{description}</p>}
+        </div>
+      </header>
+      <div className="p-5">{children}</div>
+    </section>
+  );
+}
+
+/** A dashboard figure: coloured icon, big number, unit and a line of context. */
+export function StatCard({
+  icon: Icon,
+  tone = "brand",
+  label,
+  value,
+  unit,
+  hint,
+  href,
+}: {
+  icon: LucideIcon;
+  tone?: Tone;
+  label: string;
+  value: string;
+  unit?: string;
+  hint?: string;
+  href?: string;
+}) {
+  const body = (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm font-medium text-muted">{label}</p>
+        <span className={cn("grid size-9 place-items-center rounded-xl", tones[tone].bg, tones[tone].text)}>
+          <Icon className="size-[18px]" aria-hidden="true" />
+        </span>
+      </div>
+      <p className="mt-3 flex items-baseline gap-1.5">
+        <span className={cn("font-display tabular text-4xl font-semibold leading-none", tone === "danger" && "text-danger")}>
+          {value}
+        </span>
+        {unit && <span className="text-sm font-medium text-muted">{unit}</span>}
+      </p>
+      {hint && <p className="mt-2 text-xs text-muted">{hint}</p>}
+      <span aria-hidden="true" className={cn("absolute inset-x-0 bottom-0 h-1", tones[tone].bar)} />
+    </>
+  );
+  const cls = "relative overflow-hidden rounded-2xl border border-line bg-surface p-5 pb-6 shadow-card";
+  return href ? (
+    <Link href={href} className={cn(cls, "transition hover:-translate-y-0.5 hover:border-brand/50")}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
+
+/** A circular progress ring. `pct` may exceed 100; the arc stops at a full circle. */
+export function Ring({
+  pct,
+  size = 132,
+  tone = "brand",
+  children,
+  label,
+}: {
+  pct: number;
+  size?: number;
+  tone?: Tone;
+  children?: ReactNode;
+  label: string;
+}) {
+  const stroke = Math.max(8, Math.round(size / 13));
+  const r = (size - stroke) / 2;
+  const length = 2 * Math.PI * r;
+  const shown = Math.min(Math.max(pct, 0), 100);
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={label}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth={stroke} />
+        <circle
+          className="ring-arc"
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={tones[tone].stroke}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={length}
+          strokeDashoffset={length * (1 - shown / 100)}
+          style={{ "--ring-length": length } as React.CSSProperties}
+        />
+      </svg>
+      <div className="absolute inset-0 grid place-items-center text-center">{children}</div>
+    </div>
+  );
+}
+
+/** The stages a lot moves through, with the finished ones ticked. */
+export function Journey({ steps, current }: { steps: string[]; current: number }) {
+  return (
+    <ol className="flex items-start">
+      {steps.map((step, i) => {
+        const done = i < current;
+        const now = i === current;
+        return (
+          <li key={step} className="relative flex flex-1 flex-col items-center gap-2 text-center" aria-current={now ? "step" : undefined}>
+            {i > 0 && (
+              <span
+                aria-hidden="true"
+                className={cn("absolute right-1/2 top-4 h-0.5 w-full -translate-y-1/2", i <= current ? "bg-ok" : "bg-line")}
+              />
+            )}
+            <span
+              className={cn(
+                "relative z-10 grid size-8 place-items-center rounded-full border-2 text-xs font-semibold",
+                done && "border-ok bg-ok text-white",
+                now && "border-brand bg-surface text-brand ring-4 ring-brand/15",
+                !done && !now && "border-line bg-surface text-muted",
+              )}
+            >
+              {done ? <Check className="size-4" aria-hidden="true" /> : i + 1}
+            </span>
+            <span className={cn("px-1 text-xs", now ? "font-semibold text-ink" : "text-muted")}>{step}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 const badgeTones = {
-  neutral: "border-line text-muted",
-  info: "border-brand/40 text-brand",
-  ok: "border-ok/40 text-ok",
-  warn: "border-warn/40 text-warn",
-  danger: "border-danger/40 text-danger",
+  neutral: "bg-muted/10 text-muted",
+  info: "bg-slate/12 text-slate",
+  ok: "bg-ok/12 text-ok",
+  warn: "bg-accent/15 text-warn",
+  danger: "bg-danger/10 text-danger",
 };
 
 export function Badge({ tone = "neutral", children }: { tone?: keyof typeof badgeTones; children: ReactNode }) {
   return (
-    <span className={cn("inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium", badgeTones[tone])}>
+    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold", badgeTones[tone])}>
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
       {children}
     </span>
   );
@@ -96,20 +284,20 @@ export function Badge({ tone = "neutral", children }: { tone?: keyof typeof badg
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="px-5 py-10 text-center">
-      <p className="text-sm font-medium">{title}</p>
-      {children && <div className="mt-1 text-sm text-muted">{children}</div>}
+    <div className="px-5 py-12 text-center">
+      <p className="font-display text-lg font-semibold">{title}</p>
+      {children && <div className="mx-auto mt-1 max-w-sm text-sm text-muted">{children}</div>}
     </div>
   );
 }
 
 export function ErrorNote({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="rounded-lg border border-danger/40 bg-danger/10 p-4 text-sm text-danger">
+    <p role="alert" className="rounded-2xl border border-danger/40 bg-danger/10 p-4 text-sm text-danger">
       {children}
     </p>
   );
 }
 
-export const th = "px-5 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-muted";
-export const td = "px-5 py-3 text-sm";
+export const th = "px-5 py-3 text-left text-xs font-semibold text-muted";
+export const td = "px-5 py-3.5 text-sm";

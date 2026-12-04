@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { Badge, Card, EmptyState, ErrorNote, LinkButton, td, th } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { settlementLabels, statusLabels, statusTone, type Lot, type LotStatus, type WeightCheck } from "@/lib/types";
-import { cn, formatDate, formatKg, formatPct } from "@/lib/utils";
+import { cn, formatDate, formatKg, formatPct, formatTime, tonnesNumber } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Lots" };
 
@@ -82,10 +82,10 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
                 <thead className="border-b border-line">
                   <tr>
                     <th className={th}>Lot</th>
-                    <th className={th}>Date</th>
+                    <th className={th}>Arrived</th>
                     <th className={th}>From</th>
                     <th className={th}>Ore</th>
-                    <th className={cn(th, "text-right")}>Net weight</th>
+                    <th className={cn(th, "text-right")}>Net (tonnes)</th>
                     <th className={th}>Settlement</th>
                     <th className={th}>Status</th>
                     <th className={cn(th, "text-right")}>Recovery</th>
@@ -101,10 +101,16 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
                             {l.lot_no}
                           </Link>
                         </td>
-                        <td className={cn(td, "whitespace-nowrap")}>{formatDate(l.arrival_date)}</td>
-                        <td className={td}>{l.source === "own_purchase" ? "ED (own ore)" : (l.customer?.name ?? "—")}</td>
+                        <td className={cn(td, "whitespace-nowrap")}>
+                          {formatDate(l.arrival_date)}
+                          {l.arrival_time && <span className="block text-xs text-muted">{formatTime(l.arrival_time)}</span>}
+                        </td>
+                        <td className={td}>{l.source === "own_purchase" ? "Wendish stock" : (l.customer?.name ?? "—")}</td>
                         <td className={td}>{l.mineral?.name ?? "—"}</td>
-                        <td className={cn(td, "tabular whitespace-nowrap text-right")}>{formatKg(l.net_kg)}</td>
+                        <td className={cn(td, "tabular whitespace-nowrap text-right")}>
+                          <span className="font-display text-base font-semibold">{tonnesNumber(l.net_kg)} t</span>
+                          <span className="block text-xs text-muted">{formatKg(l.net_kg)}</span>
+                        </td>
                         <td className={td}>{l.settlement ? settlementLabels[l.settlement] : <span className="text-warn">Not decided</span>}</td>
                         <td className={td}>
                           <span className="flex items-center gap-1.5">

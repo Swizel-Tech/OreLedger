@@ -11,9 +11,9 @@ export default function PaymentsPage() {
       description="Money in and money out, each linked to what it paid for."
       features={[
         "In: separation fees, sales",
-        "Out: buy-out payouts (net of separation fee), raw ore purchases, the ED's ore purchases, investor dividends",
+        "Out: buy-out payouts (net of separation fee), raw ore purchases, Wendish's own ore purchases, investor dividends",
         "Method and reference (transfer, cash, POS)",
-        "Who owes the ED, and what the ED owes",
+        "Who owes Wendish, and what Wendish owes",
       ]}
     />
   );

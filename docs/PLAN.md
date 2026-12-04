@@ -40,6 +40,11 @@ invoices, investment invoices, investor statements and free-form invoices.
 - Raw buy-outs: customers can sell ore without separation.
 - No grade testing after separation. Grade is only noted at intake.
 - Investments: flexible terms, with an invoice for every investment.
+- Wording: the company's own ore and holdings are called **Wendish stock** (not "the ED's own ore").
+- Times are logged: arrival time at weigh-in, the moment a lot is marked separated, when each output is weighed, and an activity list on every lot.
+- "Other" on the ore and mineral pick-lists lets a new name be typed; it joins the list from then on.
+- Weights are shown in tonnes first, with kg underneath.
+- Dashboard: monthly intake target (set in Settings), clean weight streak and milestones.
 - Minerals: a flexible list, because what comes out varies. The input ore and each output are
   recorded by weight. Starting list: mixed ore, iron ore, tin (cassiterite), columbite, tantalite,
   ilmenite, rutile, zircon, monazite, copper, lead, zinc, wolframite, and tailings (waste).

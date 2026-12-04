@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { Card, EmptyState, ErrorNote, td, th } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { cn, formatDate, formatKg, todayISO } from "@/lib/utils";
+import { cn, formatDate, formatKg, formatTonnes, todayISO } from "@/lib/utils";
 import { AdjustForm } from "./adjust-form";
 
 export const metadata: Metadata = { title: "Stock" };
@@ -31,7 +31,7 @@ export default async function StockPage() {
     <>
       <PageHeader
         title="Stock"
-        description="Minerals the company owns: separated buy-outs, raw ore bought as delivered, and the ED's own lots."
+        description="What Wendish holds: separated buy-outs, raw ore bought as delivered, and its own lots."
       />
 
       {stockRes.error ? (
@@ -41,7 +41,7 @@ export default async function StockPage() {
           <Card title="On hand">
             {held.length === 0 ? (
               <EmptyState title="No stock yet">
-                Stock appears when the company buys a lot, or the ED&apos;s own ore is separated.
+                Stock appears when Wendish buys a lot, or its own ore is separated.
               </EmptyState>
             ) : (
               <table className="w-full">
@@ -56,7 +56,8 @@ export default async function StockPage() {
                     <tr key={s.mineral_id}>
                       <td className={td}>{s.name}</td>
                       <td className={cn(td, "tabular text-right", Number(s.on_hand_kg) < 0 && "text-danger")}>
-                        {formatKg(Number(s.on_hand_kg))}
+                        <span className="font-display text-base font-semibold">{formatTonnes(Number(s.on_hand_kg))}</span>
+                        <span className="block text-xs text-muted">{formatKg(Number(s.on_hand_kg))}</span>
                       </td>
                     </tr>
                   ))}
@@ -64,7 +65,7 @@ export default async function StockPage() {
                 <tfoot className="border-t border-line">
                   <tr>
                     <td className={cn(td, "font-semibold")}>Total</td>
-                    <td className={cn(td, "tabular text-right font-semibold")}>{formatKg(total)}</td>
+                    <td className={cn(td, "font-display tabular text-right text-lg font-semibold")}>{formatTonnes(total)}</td>
                   </tr>
                 </tfoot>
               </table>

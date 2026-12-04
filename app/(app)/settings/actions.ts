@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/lib/types";
+import { nameRule } from "@/lib/validation";
 
 const optionalText = z
   .string()
@@ -12,7 +13,7 @@ const optionalText = z
   .transform((v) => (v === "" ? null : v));
 
 const schema = z.object({
-  business_name: z.string().trim().min(1, "Business name is required").max(120),
+  business_name: nameRule("Business name"),
   legal_name: optionalText,
   rc_number: optionalText,
   address: optionalText,
@@ -27,6 +28,7 @@ const schema = z.object({
   account_name: optionalText,
   account_number: optionalText,
   default_separation_rate_per_tonne: z.coerce.number().min(0, "Cannot be negative"),
+  monthly_target_tonnes: z.coerce.number().min(0, "Cannot be negative").max(100000, "Too large"),
   weight_tolerance_pct: z.coerce.number().min(0).max(100, "Must be between 0 and 100"),
   invoice_footer: optionalText,
 });

@@ -49,7 +49,7 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
     <nav aria-label="Main" className="flex flex-col gap-5">
       {groups.map((group) => (
         <div key={group}>
-          <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-side-muted">
+          <p className="px-3 pb-1.5 text-xs font-medium text-side-muted">
             {group}
           </p>
           <ul className="flex flex-col gap-0.5">

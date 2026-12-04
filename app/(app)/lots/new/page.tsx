@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
-import { todayISO } from "@/lib/utils";
+import { nowTime, todayISO } from "@/lib/utils";
 import { loadLotFormData } from "../form-data";
 import { LotForm } from "../lot-form";
 
@@ -10,8 +10,8 @@ export default async function NewLotPage() {
   const data = await loadLotFormData();
   return (
     <>
-      <PageHeader title="New lot" description="Record a truckload at weigh-in. It gets its lot number when you save." />
-      <LotForm {...data} today={todayISO()} />
+      <PageHeader title="New lot" description="Record a truckload at the scale. It gets its lot number when you save." />
+      <LotForm {...data} today={todayISO()} now={nowTime()} />
     </>
   );
 }

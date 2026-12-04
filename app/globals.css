@@ -8,43 +8,52 @@
  * Placeholder palette: deep teal (Handswell family) with a brass accent for ore/metal.
  */
 :root {
-  --bg: #f5f4ef;
+  --bg: #edf1ee;
   --surface: #ffffff;
-  --surface-2: #faf9f5;
-  --ink: #16211f;
-  --muted: #5b6a66;
-  --line: #e2dfd6;
+  --surface-2: #f5f8f6;
+  --ink: #13201e;
+  --muted: #5a6b67;
+  --line: #d9e1dc;
   --brand: #0f4c4a;
   --brand-strong: #0a3836;
   --brand-ink: #ffffff;
   --accent: #b5862f;
-  --danger: #b42318;
-  --ok: #1f7a4d;
-  --warn: #a15c07;
-  --side: #0c2f2e;
+  --danger: #b4233c;
+  --ok: #1f8a5b;
+  --warn: #a8620a;
+  /* Mineral colours, used to tell figures and categories apart */
+  --copper: #c4622d;
+  --slate: #44709a;
+  --plum: #7a4b8f;
+  --side: #0b2b2a;
   --side-ink: #d7e4e1;
-  --side-muted: #86a39e;
+  --side-muted: #8eaaa5;
   --side-active: #164947;
+  --shadow-card: 0 1px 0 rgb(15 76 74 / 0.04), 0 10px 28px -16px rgb(15 76 74 / 0.28);
 }
 
 .dark {
-  --bg: #0b1312;
-  --surface: #111c1b;
-  --surface-2: #0e1817;
-  --ink: #e7ecea;
-  --muted: #92a39f;
-  --line: #22312f;
-  --brand: #2a8a82;
-  --brand-strong: #34a197;
+  --bg: #091211;
+  --surface: #101c1a;
+  --surface-2: #0d1716;
+  --ink: #e8eeec;
+  --muted: #93a6a1;
+  --line: #20302d;
+  --brand: #2a8f86;
+  --brand-strong: #35a79c;
   --brand-ink: #ffffff;
-  --accent: #d4a54b;
-  --danger: #f0786b;
-  --ok: #4fbf86;
-  --warn: #e0a043;
-  --side: #08100f;
+  --accent: #d9ab52;
+  --danger: #f27d8d;
+  --ok: #55c58d;
+  --warn: #e5a54a;
+  --copper: #e58a57;
+  --slate: #7fa9d1;
+  --plum: #b58bc8;
+  --side: #070f0e;
   --side-ink: #d7e4e1;
   --side-muted: #7d9893;
   --side-active: #13302e;
+  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.3), 0 12px 30px -18px rgb(0 0 0 / 0.8);
 }
 
 @theme inline {
@@ -65,7 +74,12 @@
   --color-side-ink: var(--side-ink);
   --color-side-muted: var(--side-muted);
   --color-side-active: var(--side-active);
+  --color-copper: var(--copper);
+  --color-slate: var(--slate);
+  --color-plum: var(--plum);
   --font-sans: var(--font-geist-sans);
+  --font-display: "Fraunces Variable", Georgia, serif;
+  --shadow-card: var(--shadow-card);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -84,4 +98,40 @@ body {
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Headings and big figures use the display face. */
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.015em;
+}
+
+/* A field turns red once the user has typed something invalid into it. */
+input:user-invalid,
+select:user-invalid,
+textarea:user-invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+/* Keyboard focus is always visible. */
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+@keyframes ring-draw {
+  from {
+    stroke-dashoffset: var(--ring-length);
+  }
+}
+.ring-arc {
+  animation: ring-draw 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring-arc {
+    animation: none;
+  }
 }

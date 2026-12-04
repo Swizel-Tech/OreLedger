@@ -29,6 +29,7 @@ export type Lot = {
   id: string;
   lot_no: string;
   arrival_date: string;
+  arrival_time: string | null;
   source: LotSource;
   settlement: LotSettlement | null;
   customer_id: string | null;
@@ -47,7 +48,9 @@ export type Lot = {
   raw_price_per_kg: number | null;
   raw_buy_amount: number;
   separated_on: string | null;
+  separated_at: string | null;
   status: LotStatus;
+  created_at: string;
   notes: string | null;
   voided_at: string | null;
   void_reason: string | null;
@@ -63,6 +66,7 @@ export type LotOutput = {
   buy_amount: number;
   notes: string | null;
   voided_at: string | null;
+  created_at: string;
 };
 
 export type WeightCheck = {
@@ -91,9 +95,9 @@ export type FormState = { ok?: boolean; error?: string; fieldErrors?: Record<str
 
 export const settlementLabels: Record<LotSettlement, string> = {
   separation_fee: "Customer pays separation fee",
-  company_buyout: "Company buys separated minerals",
-  raw_buyout: "Company buys raw ore",
-  company_own: "ED's own ore",
+  company_buyout: "Wendish buys separated minerals",
+  raw_buyout: "Wendish buys raw ore",
+  company_own: "Wendish stock",
 };
 
 export const statusLabels: Record<LotStatus, string> = {
@@ -107,7 +111,7 @@ export const statusLabels: Record<LotStatus, string> = {
 
 export const destinationLabels: Record<OutputDestination, string> = {
   returned_to_customer: "Returned to customer",
-  company_stock: "Company stock",
+  company_stock: "Wendish stock",
   discarded: "Discarded",
 };
 

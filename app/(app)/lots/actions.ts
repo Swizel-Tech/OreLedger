@@ -5,36 +5,30 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState, LotSettlement, LotStatus } from "@/lib/types";
+import { resolveMineral } from "@/lib/minerals";
 import { todayISO } from "@/lib/utils";
+import { optionalNumber, optionalPerson, optionalPhone, optionalPlate, optionalText } from "@/lib/validation";
 
-const text = (max = 200) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .transform((v) => (v === "" ? null : v));
-
-const optionalNumber = (min: number, max: number, message: string) =>
-  z
-    .string()
-    .trim()
-    .transform((v) => (v === "" ? null : Number(v)))
-    .refine((v) => v === null || (Number.isFinite(v) && v >= min && v <= max), message);
+const text = optionalText;
 
 const lotSchema = z
   .object({
-    arrival_date: z.iso.date("Enter the arrival date"),
+    arrival_date: z.iso.date("Enter the arrival date").refine((d) => d <= todayISO(), "The arrival date cannot be in the future"),
+    arrival_time: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, "Enter the arrival time"),
     source: z.enum(["customer", "own_purchase"]),
     customer_id: z.string().transform((v) => (v === "" ? null : v)),
     settlement: z
       .enum(["", "separation_fee", "company_buyout", "raw_buyout"])
       .transform((v) => (v === "" ? null : v)),
-    input_mineral_id: z.uuid("Choose what is on the truck"),
-    gross_kg: z.coerce.number("Enter the gross weight").positive("Must be more than 0"),
+    input_mineral_id: z.string().min(1, "Choose what is on the truck"),
+    input_mineral_other: z.string(),
+    gross_kg: z.coerce.number("Enter the gross weight").positive("Must be more than 0").max(200000, "That is more than 200 tonnes. Check the weight"),
     tare_kg: z.coerce.number("Enter a number").min(0, "Cannot be negative"),
-    truck_plate: text(40),
-    driver_name: text(120),
-    driver_phone: text(40),
+    truck_plate: optionalPlate,
+    driver_name: optionalPerson,
+    driver_phone: optionalPhone,
     input_grade_pct: optionalNumber(0, 100, "Must be between 0 and 100"),
     input_grade_note: text(300),
     separation_rate_per_tonne: z.coerce.number("Enter a number").min(0, "Cannot be negative"),
@@ -57,7 +51,7 @@ const lotSchema = z
 export async function saveLot(id: string | null, _prev: FormState, formData: FormData): Promise<FormState> {
   const raw = Object.fromEntries(
     [
-      "arrival_date", "source", "customer_id", "settlement", "input_mineral_id", "gross_kg", "tare_kg",
+      "arrival_date", "arrival_time", "input_mineral_other", "source", "customer_id", "settlement", "input_mineral_id", "gross_kg", "tare_kg",
       "truck_plate", "driver_name", "driver_phone", "input_grade_pct", "input_grade_note",
       "separation_rate_per_tonne", "raw_price_per_kg", "notes",
     ].map((k) => [k, String(formData.get(k) ?? "")]),
@@ -72,7 +66,7 @@ export async function saveLot(id: string | null, _prev: FormState, formData: For
     return { error: "Check the highlighted fields.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
   }
 
-  const v = parsed.data;
+  const { input_mineral_other, ...v } = parsed.data;
   const own = v.source === "own_purchase";
   const settlement: LotSettlement | null = own ? "company_own" : v.settlement;
   const row = {
@@ -83,6 +77,13 @@ export async function saveLot(id: string | null, _prev: FormState, formData: For
   };
 
   const supabase = await createClient();
+  const mineral = await resolveMineral(supabase, v.input_mineral_id, input_mineral_other, "input");
+  if ("error" in mineral) {
+    const key = v.input_mineral_id === "other" ? "input_mineral_other" : "input_mineral_id";
+    return { error: "Check the highlighted fields.", fieldErrors: { [key]: [mineral.error] } };
+  }
+  row.input_mineral_id = mineral.id;
+
   const { data, error } = id
     ? await supabase.from("lots").update(row).eq("id", id).is("voided_at", null).select("id")
     : await supabase.from("lots").insert(row).select("id");
@@ -138,7 +139,10 @@ export async function setLotStatus(lotId: string, status: LotStatus, _prev: Form
   }
 
   const patch: Record<string, unknown> = { status };
-  if (status === "separated" && !lot.separated_on) patch.separated_on = todayISO();
+  if (status === "separated" && !lot.separated_on) {
+    patch.separated_on = todayISO();
+    patch.separated_at = new Date().toISOString();
+  }
 
   const { error } = await supabase.from("lots").update(patch).eq("id", lotId);
   if (error) return { error: error.message };
@@ -169,7 +173,8 @@ export async function voidLot(lotId: string, _prev: FormState, formData: FormDat
 }
 
 const outputSchema = z.object({
-  mineral_id: z.uuid("Choose the mineral"),
+  mineral_id: z.string().min(1, "Choose the mineral"),
+  mineral_other: z.string(),
   weight_kg: z.coerce.number("Enter the weight").positive("Must be more than 0"),
   destination: z.enum(["returned_to_customer", "company_stock", "discarded"]),
   buy_price_per_kg: optionalNumber(0, 1e9, "Cannot be negative"),
@@ -179,6 +184,7 @@ const outputSchema = z.object({
 export async function addOutput(lotId: string, _prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = outputSchema.safeParse({
     mineral_id: String(formData.get("mineral_id") ?? ""),
+    mineral_other: String(formData.get("mineral_other") ?? ""),
     weight_kg: String(formData.get("weight_kg") ?? ""),
     destination: String(formData.get("destination") ?? ""),
     buy_price_per_kg: String(formData.get("buy_price_per_kg") ?? ""),
@@ -189,13 +195,24 @@ export async function addOutput(lotId: string, _prev: FormState, formData: FormD
   }
 
   const supabase = await createClient();
-  const { data: lot } = await supabase.from("lots").select("settlement, voided_at").eq("id", lotId).maybeSingle();
+  const { data: lot } = await supabase.from("lots").select("settlement, net_kg, voided_at").eq("id", lotId).maybeSingle();
   if (!lot || lot.voided_at) return { error: "This lot is void or missing." };
   if (lot.settlement === "raw_buyout") return { error: "Raw buy-out lots are not separated." };
+  if (parsed.data.weight_kg > Number(lot.net_kg)) {
+    return { error: "Check the highlighted fields.", fieldErrors: { weight_kg: ["That is more than the whole load weighed in"] } };
+  }
+
+  const { mineral_other, ...output } = parsed.data;
+  const mineral = await resolveMineral(supabase, output.mineral_id, mineral_other, "output");
+  if ("error" in mineral) {
+    const key = output.mineral_id === "other" ? "mineral_other" : "mineral_id";
+    return { error: "Check the highlighted fields.", fieldErrors: { [key]: [mineral.error] } };
+  }
 
   const { error } = await supabase.from("lot_outputs").insert({
     lot_id: lotId,
-    ...parsed.data,
+    ...output,
+    mineral_id: mineral.id,
     buy_price_per_kg: lot.settlement === "company_buyout" ? parsed.data.buy_price_per_kg : null,
   });
   if (error) return { error: error.message };

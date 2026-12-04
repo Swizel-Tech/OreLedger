@@ -4,6 +4,7 @@ import { useActionState, useRef, useState } from "react";
 import { useFormAction } from "@/components/use-form-action";
 import { Button, Field, inputClass } from "@/components/ui";
 import type { FormState, LotSettlement, LotStatus, OutputDestination } from "@/lib/types";
+import { hints, patterns } from "@/lib/validation";
 import { addOutput, setLotStatus, voidLot } from "./actions";
 
 type Step = { to: LotStatus; label: string; variant: "primary" | "ok" | "secondary" };
@@ -117,7 +118,7 @@ export function OutputForm({
   const showPrice = settlement === "company_buyout" && !isWaste;
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} className="grid gap-4 border-t border-line p-5 sm:grid-cols-4">
+    <form ref={formRef} onSubmit={onSubmit} className="grid items-start gap-4 border-t border-line bg-surface-2 p-5 sm:grid-cols-4">
       <input type="hidden" name="destination" value={destination} />
       <Field label="Mineral out" error={e.mineral_id?.[0]}>
         <select name="mineral_id" required value={mineralId} onChange={(ev) => setMineralId(ev.target.value)} className={inputClass}>
@@ -127,10 +128,25 @@ export function OutputForm({
               {m.name}
             </option>
           ))}
+          <option value="other">Other (type the name)</option>
         </select>
+        {mineralId === "other" && (
+          <input
+            name="mineral_other"
+            required
+            autoFocus
+            maxLength={60}
+            pattern={patterns.name}
+            title={hints.name}
+            placeholder="Name of the mineral"
+            aria-label="Name of the mineral"
+            className={inputClass}
+          />
+        )}
+        {e.mineral_other?.[0] && <span className="mt-1.5 block text-xs font-normal text-danger">{e.mineral_other[0]}</span>}
       </Field>
       <Field label="Weight (kg)" error={e.weight_kg?.[0]}>
-        <input name="weight_kg" type="number" step="0.001" min="0" required className={inputClass} />
+        <input name="weight_kg" type="number" inputMode="decimal" step="0.001" min="0.001" required className={inputClass} />
       </Field>
       {showPrice ? (
         <Field label="Buy price (₦ per kg)" error={e.buy_price_per_kg?.[0]} hint="Can be added later.">
@@ -141,7 +157,7 @@ export function OutputForm({
           <input name="notes" className={inputClass} />
         </Field>
       )}
-      <div className="flex flex-col justify-end">
+      <div className="flex flex-col sm:pt-[1.625rem]">
         <Button type="submit" disabled={pending}>
           {pending ? "Adding…" : "Add output"}
         </Button>
