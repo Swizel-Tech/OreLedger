@@ -10,7 +10,7 @@ export default async function NewLotPage() {
   const data = await loadLotFormData();
   return (
     <>
-      <PageHeader title="New lot" description="Record a truckload at the scale. It gets its lot number when you save." />
+      <PageHeader back={{ href: "/lots", label: "Lots" }} title="New lot" description="Record a truckload at the scale. It gets its lot number when you save." />
       <LotForm {...data} today={todayISO()} now={nowTime()} />
     </>
   );

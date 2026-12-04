@@ -5,54 +5,58 @@
 
 /*
  * Brand colours. Change these to re-skin the whole app.
- * Placeholder palette: deep teal (Handswell family) with a brass accent for ore/metal.
+ * Palette: sky blue leads, on a deep navy sidebar, with brass and copper as mineral accents.
  */
 :root {
-  --bg: #edf1ee;
+  --bg: #edf3f9;
   --surface: #ffffff;
-  --surface-2: #f5f8f6;
-  --ink: #13201e;
-  --muted: #5a6b67;
-  --line: #d9e1dc;
-  --brand: #0f4c4a;
-  --brand-strong: #0a3836;
+  --surface-2: #f4f8fc;
+  --ink: #0f1f33;
+  --muted: #566a82;
+  --line: #d5e0ec;
+  /* Sky blue is the lead colour. --brand is deep enough for white text on buttons;
+     --highlight is the bright sky used on dark panels and for accents. */
+  --brand: #0a7cc9;
+  --brand-strong: #0667ab;
   --brand-ink: #ffffff;
+  --highlight: #5cc8ff;
   --accent: #b5862f;
   --danger: #b4233c;
   --ok: #1f8a5b;
   --warn: #a8620a;
   /* Mineral colours, used to tell figures and categories apart */
   --copper: #c4622d;
-  --slate: #44709a;
+  --slate: #4a6fa5;
   --plum: #7a4b8f;
-  --side: #0b2b2a;
-  --side-ink: #d7e4e1;
-  --side-muted: #8eaaa5;
-  --side-active: #164947;
-  --shadow-card: 0 1px 0 rgb(15 76 74 / 0.04), 0 10px 28px -16px rgb(15 76 74 / 0.28);
+  --side: #0b2545;
+  --side-ink: #d9e6f5;
+  --side-muted: #8fa8c6;
+  --side-active: #143a66;
+  --shadow-card: 0 1px 0 rgb(11 37 69 / 0.04), 0 10px 28px -16px rgb(10 124 201 / 0.35);
 }
 
 .dark {
-  --bg: #091211;
-  --surface: #101c1a;
-  --surface-2: #0d1716;
-  --ink: #e8eeec;
-  --muted: #93a6a1;
-  --line: #20302d;
-  --brand: #2a8f86;
-  --brand-strong: #35a79c;
+  --bg: #07121f;
+  --surface: #0d1b2d;
+  --surface-2: #0a1626;
+  --ink: #e6eef8;
+  --muted: #8fa3bb;
+  --line: #1c2f47;
+  --brand: #1f96e6;
+  --brand-strong: #3aa8f2;
   --brand-ink: #ffffff;
+  --highlight: #5cc8ff;
   --accent: #d9ab52;
   --danger: #f27d8d;
   --ok: #55c58d;
   --warn: #e5a54a;
   --copper: #e58a57;
-  --slate: #7fa9d1;
+  --slate: #8fb0df;
   --plum: #b58bc8;
-  --side: #070f0e;
-  --side-ink: #d7e4e1;
-  --side-muted: #7d9893;
-  --side-active: #13302e;
+  --side: #050d18;
+  --side-ink: #d9e6f5;
+  --side-muted: #7f97b5;
+  --side-active: #10233b;
   --shadow-card: 0 1px 0 rgb(0 0 0 / 0.3), 0 12px 30px -18px rgb(0 0 0 / 0.8);
 }
 
@@ -74,6 +78,7 @@
   --color-side-ink: var(--side-ink);
   --color-side-muted: var(--side-muted);
   --color-side-active: var(--side-active);
+  --color-highlight: var(--highlight);
   --color-copper: var(--copper);
   --color-slate: var(--slate);
   --color-plum: var(--plum);

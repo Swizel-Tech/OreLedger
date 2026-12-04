@@ -105,6 +105,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
   return (
     <>
       <PageHeader
+        back={{ href: "/lots", label: "Lots" }}
         title={lot.lot_no}
         description={`${lot.mineral?.name ?? "Ore"} ${
           lot.source === "own_purchase" ? "for Wendish stock" : `from ${lot.customer?.name ?? "customer"}`
@@ -144,7 +145,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
             </div>
             <p className="mt-2 flex items-baseline gap-2">
               <span className="font-display tabular text-6xl font-semibold leading-none text-white">{tonnesNumber(lot.net_kg)}</span>
-              <span className="text-lg font-medium text-[var(--accent)]">tonnes</span>
+              <span className="text-lg font-medium text-highlight">tonnes</span>
             </p>
             <p className="tabular mt-2 text-sm text-side-muted">{formatKg(lot.net_kg)}</p>
           </div>

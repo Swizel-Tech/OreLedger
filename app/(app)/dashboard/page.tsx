@@ -13,7 +13,7 @@ import {
   Wallet,
   XCircle,
 } from "lucide-react";
-import { Badge, Card, EmptyState, LinkButton, Ring, StatCard } from "@/components/ui";
+import { Badge, Card, LinkButton, Ring, StatCard } from "@/components/ui";
 import { appConfig } from "@/config/app";
 import { createClient } from "@/lib/supabase/server";
 import { statusLabels, statusTone, type LotStatus } from "@/lib/types";
@@ -115,6 +115,33 @@ async function load() {
   };
 }
 
+/** A truck standing on a weighbridge: fills the lots panel while it is empty. */
+function WeighbridgeArt({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 320 120" className={className} role="img" aria-label="A truck on a weighbridge">
+      <rect x="20" y="92" width="280" height="10" rx="5" fill="var(--line)" />
+      <rect x="60" y="84" width="200" height="8" rx="3" fill="var(--brand)" opacity=".85" />
+      <rect x="92" y="102" width="12" height="10" fill="var(--line)" />
+      <rect x="216" y="102" width="12" height="10" fill="var(--line)" />
+      <path d="M96 76V44h88l10 32z" fill="var(--accent)" />
+      <path d="M104 44c10-16 28-20 40-12s26 4 34 12z" fill="var(--copper)" opacity=".9" />
+      <path d="M194 76V52h30l18 14v10z" fill="var(--slate)" />
+      <path d="M204 58h18l10 8h-28z" fill="var(--surface)" opacity=".85" />
+      <circle cx="122" cy="80" r="9" fill="var(--ink)" />
+      <circle cx="122" cy="80" r="3.5" fill="var(--surface)" />
+      <circle cx="166" cy="80" r="9" fill="var(--ink)" />
+      <circle cx="166" cy="80" r="3.5" fill="var(--surface)" />
+      <circle cx="222" cy="80" r="9" fill="var(--ink)" />
+      <circle cx="222" cy="80" r="3.5" fill="var(--surface)" />
+      <rect x="268" y="34" width="34" height="24" rx="5" fill="var(--side)" />
+      <rect x="283" y="58" width="4" height="34" fill="var(--side)" />
+      <text x="285" y="50" textAnchor="middle" fontSize="11" fontWeight="600" fill="var(--highlight)" fontFamily="var(--font-display)">
+        0.00
+      </text>
+    </svg>
+  );
+}
+
 const stateIcon = {
   ok: <CheckCircle2 className="size-5 text-ok" aria-label="Done" />,
   todo: <CircleDashed className="size-5 text-warn" aria-label="To do" />,
@@ -142,7 +169,6 @@ export default async function DashboardPage() {
     <>
       <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[15px] text-muted">{formatDate(new Date())}</p>
           <h1 className="font-display text-[2rem] font-semibold leading-tight sm:text-4xl">{greeting()}</h1>
           <p className="mt-1.5 text-[15px] text-muted">
             {d.todayCount === 0
@@ -151,15 +177,12 @@ export default async function DashboardPage() {
             {d.openCount > 0 && `${d.openCount} ${d.openCount === 1 ? "lot is" : "lots are"} still open.`}
           </p>
         </div>
-        <LinkButton href="/lots/new">
-          <Plus className="size-4" aria-hidden="true" /> New lot
-        </LinkButton>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
         {/* The month's tonnage against the target: the one figure the shed runs on. */}
         <section className="flex flex-wrap items-center gap-6 rounded-2xl bg-side p-6 text-side-ink shadow-card lg:col-span-2">
-          <Ring pct={pct} size={156} tone="brass" label={d.target > 0 ? `${Math.round(pct)}% of the monthly target` : "No monthly target set"}>
+          <Ring pct={pct} size={156} tone="sky" label={d.target > 0 ? `${Math.round(pct)}% of the monthly target` : "No monthly target set"}>
             <div>
               <p className="font-display tabular text-4xl font-semibold leading-none text-white">{d.target > 0 ? `${Math.round(pct)}%` : "—"}</p>
               <p className="mt-1 text-xs text-side-muted">of target</p>
@@ -169,7 +192,7 @@ export default async function DashboardPage() {
             <p className="text-sm text-side-muted">Weighed in this {d.monthName}</p>
             <p className="mt-1 flex items-baseline gap-2">
               <span className="font-display tabular text-6xl font-semibold leading-none text-white">{tonnesNumber(d.monthKg)}</span>
-              <span className="text-lg font-medium text-[var(--accent)]">tonnes</span>
+              <span className="text-lg font-medium text-highlight">tonnes</span>
             </p>
             <p className="mt-3 text-sm text-side-ink">
               {d.target <= 0 ? (
@@ -225,27 +248,66 @@ export default async function DashboardPage() {
       <div className="mt-5 grid gap-5 lg:grid-cols-3">
         <Card title="Latest lots" className="lg:col-span-2" actions={<Link href="/lots" className="text-sm font-medium text-brand hover:underline">See all</Link>}>
           {d.recent.length === 0 ? (
-            <EmptyState title="No lots yet">Record the first truckload with “New lot”.</EmptyState>
+            <div className="flex flex-col items-center px-6 py-10 text-center">
+              <WeighbridgeArt className="w-full max-w-sm" />
+              <p className="font-display mt-5 text-xl font-semibold">The scale is clear</p>
+              <p className="mx-auto mt-1 max-w-sm text-sm text-muted">
+                When a truck is weighed in, it shows up here with its tonnage and where it has got to.
+              </p>
+              <ol className="mt-5 flex flex-wrap justify-center gap-2 text-xs font-medium text-muted">
+                {["Weigh in", "Separate", "Settle"].map((step, i) => (
+                  <li key={step} className="flex items-center gap-1.5 rounded-full border border-line bg-surface-2 py-1 pl-1 pr-3">
+                    <span className="grid size-5 place-items-center rounded-full bg-brand text-[11px] text-brand-ink">{i + 1}</span>
+                    {step}
+                  </li>
+                ))}
+              </ol>
+              <LinkButton href="/lots/new" className="mt-6">
+                <Plus className="size-4" aria-hidden="true" /> Record the first lot
+              </LinkButton>
+            </div>
           ) : (
-            <ul className="divide-y divide-line">
-              {d.recent.map((l) => (
-                <li key={l.id}>
-                  <Link href={`/lots/${l.id}`} className="flex items-center gap-4 px-5 py-3.5 transition hover:bg-surface-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15px] font-semibold">
-                        {l.lot_no} <span className="font-normal text-muted">from {l.source === "own_purchase" ? "Wendish stock" : (l.customer?.name ?? "customer")}</span>
-                      </p>
-                      <p className="text-xs text-muted">
-                        {formatDate(l.arrival_date)}
-                        {l.arrival_time ? ` at ${formatTime(l.arrival_time)}` : ""}
-                      </p>
-                    </div>
-                    <p className="font-display tabular whitespace-nowrap text-lg font-semibold">{tonnesNumber(l.net_kg)} t</p>
-                    <Badge tone={statusTone[l.status]}>{statusLabels[l.status]}</Badge>
+            <>
+              <ul className="divide-y divide-line">
+                {d.recent.map((l) => (
+                  <li key={l.id}>
+                    <Link href={`/lots/${l.id}`} className="flex items-center gap-4 px-5 py-3.5 transition hover:bg-surface-2">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-slate/12 text-slate">
+                        <Truck className="size-5" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[15px] font-semibold">
+                          {l.lot_no} <span className="font-normal text-muted">from {l.source === "own_purchase" ? "Wendish stock" : (l.customer?.name ?? "customer")}</span>
+                        </p>
+                        <p className="text-xs text-muted">
+                          {formatDate(l.arrival_date)}
+                          {l.arrival_time ? ` at ${formatTime(l.arrival_time)}` : ""}
+                        </p>
+                      </div>
+                      <p className="font-display tabular whitespace-nowrap text-lg font-semibold">{tonnesNumber(l.net_kg)} t</p>
+                      <Badge tone={statusTone[l.status]}>{statusLabels[l.status]}</Badge>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {d.recent.length < 5 && (
+                <div className="border-t border-line p-4">
+                  <Link
+                    href="/lots/new"
+                    className="flex items-center gap-4 rounded-xl border-2 border-dashed border-line px-4 py-4 text-sm text-muted transition hover:border-brand/50 hover:text-ink"
+                  >
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                      <Plus className="size-5" aria-hidden="true" />
+                    </span>
+                    <span>
+                      <span className="block text-[15px] font-semibold text-ink">Next truck</span>
+                      Weigh in the next load and it lands here.
+                    </span>
+                    <WeighbridgeArt className="ml-auto hidden h-14 w-auto opacity-70 sm:block" />
                   </Link>
-                </li>
-              ))}
-            </ul>
+                </div>
+              )}
+            </>
           )}
         </Card>
 

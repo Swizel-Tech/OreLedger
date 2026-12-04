@@ -248,7 +248,7 @@ export function LotForm({
             <p className="text-sm text-side-muted">Net weight</p>
             <p className="mt-1 flex items-baseline gap-2" aria-live="polite">
               <span className="font-display tabular text-6xl font-semibold leading-none text-white">{tonnesNumber(net)}</span>
-              <span className="text-lg font-medium text-[var(--accent)]">tonnes</span>
+              <span className="text-lg font-medium text-highlight">tonnes</span>
             </p>
             <p className="tabular mt-2 text-sm text-side-muted">
               {formatKg(net)} = {formatKg(num(gross))} gross − {formatKg(num(tare))} tare

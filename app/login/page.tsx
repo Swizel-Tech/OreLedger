@@ -21,10 +21,10 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <section className="relative hidden flex-col justify-between overflow-hidden bg-side p-12 text-side-ink lg:flex">
         <div className="flex items-center gap-3 text-white">
           <BrandMark className="size-10" />
-          <span className="text-lg font-semibold tracking-tight">{appConfig.name}</span>
+          <span className="font-display text-xl font-semibold">{appConfig.name}</span>
         </div>
         <div className="max-w-md">
-          <p className="text-3xl font-semibold leading-tight text-white">
+          <p className="font-display text-4xl font-semibold leading-tight text-white">
             Every truckload, weighed in, separated and settled.
           </p>
           <p className="mt-4 text-side-muted">
@@ -48,10 +48,10 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
             <BrandMark className="size-10" />
-            <span className="text-lg font-semibold tracking-tight">{appConfig.name}</span>
+            <span className="font-display text-xl font-semibold">{appConfig.name}</span>
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
-          <p className="mt-1 text-sm text-muted">Use the email and password set up for you.</p>
+          <h1 className="font-display text-4xl font-semibold">Welcome back</h1>
+          <p className="mt-1.5 text-[15px] text-muted">Sign in with the email and password set up for you.</p>
 
           {configured ? (
             <LoginForm next={safeNext(params.next)} />

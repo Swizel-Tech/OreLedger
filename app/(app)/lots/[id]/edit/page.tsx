@@ -20,7 +20,7 @@ export default async function EditLotPage({ params }: { params: Promise<{ id: st
   const formData = await loadLotFormData();
   return (
     <>
-      <PageHeader title={`Edit ${lot.lot_no}`} description="Changes are recorded in the audit log." />
+      <PageHeader back={{ href: `/lots/${lot.id}`, label: lot.lot_no }} title={`Edit ${lot.lot_no}`} description="Changes are recorded in the audit log." />
       <LotForm lot={lot} {...formData} today={todayISO()} now={nowTime()} />
     </>
   );

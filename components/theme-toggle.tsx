@@ -23,33 +23,32 @@ function setTheme(dark: boolean) {
   }
 }
 
-/** Light / dark switch. Two buttons so the current mode is always visible. */
+/** Light / dark switch. Both choices stay visible so the current mode is obvious. */
 export function ThemeToggle({ className }: { className?: string }) {
   const dark = useSyncExternalStore(subscribe, isDark, () => false);
 
-  const base =
-    "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors";
+  const base = "grid size-8 place-items-center rounded-full transition-colors";
   return (
-    <div
-      role="group"
-      aria-label="Colour mode"
-      className={cn("inline-flex rounded-lg border border-line bg-surface p-0.5", className)}
-    >
+    <div role="group" aria-label="Colour mode" className={cn("inline-flex gap-0.5 rounded-full border border-line bg-surface-2 p-0.5", className)}>
       <button
         type="button"
         onClick={() => setTheme(false)}
         aria-pressed={!dark}
-        className={cn(base, !dark ? "bg-brand text-brand-ink" : "text-muted hover:text-ink")}
+        aria-label="Light mode"
+        title="Light mode"
+        className={cn(base, !dark ? "bg-surface text-accent shadow-sm" : "text-muted hover:text-ink")}
       >
-        <Sun className="size-3.5" aria-hidden="true" /> Light
+        <Sun className="size-4" aria-hidden="true" />
       </button>
       <button
         type="button"
         onClick={() => setTheme(true)}
         aria-pressed={dark}
-        className={cn(base, dark ? "bg-brand text-brand-ink" : "text-muted hover:text-ink")}
+        aria-label="Dark mode"
+        title="Dark mode"
+        className={cn(base, dark ? "bg-brand text-brand-ink shadow-sm" : "text-muted hover:text-ink")}
       >
-        <Moon className="size-3.5" aria-hidden="true" /> Dark
+        <Moon className="size-4" aria-hidden="true" />
       </button>
     </div>
   );

@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
@@ -39,10 +40,17 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  // Do not put code between createServerClient and getUser(): getUser refreshes the session.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Do not put code between createServerClient and this call: it refreshes the session.
+  // A brief loss of connection to Supabase must not sign anyone out, so a retryable
+  // network error falls back to the saved session (the database still checks the real token).
+  let user: { id: string } | null = null;
+  try {
+    const { data, error } = await supabase.auth.getClaims();
+    if (data?.claims?.sub) user = { id: data.claims.sub };
+    else if (error && isAuthRetryableFetchError(error)) user = (await supabase.auth.getSession()).data.session?.user ?? null;
+  } catch (error) {
+    if (isAuthRetryableFetchError(error)) user = (await supabase.auth.getSession()).data.session?.user ?? null;
+  }
 
   if (!user && !isPublic(pathname)) {
     const url = new URL("/login", request.url);

@@ -106,6 +106,7 @@ export function Card({
 
 export const tones = {
   brand: { text: "text-brand", bg: "bg-brand/10", bar: "bg-brand", stroke: "var(--brand)" },
+  sky: { text: "text-brand", bg: "bg-brand/10", bar: "bg-highlight", stroke: "var(--highlight)" },
   brass: { text: "text-accent", bg: "bg-accent/15", bar: "bg-accent", stroke: "var(--accent)" },
   copper: { text: "text-copper", bg: "bg-copper/12", bar: "bg-copper", stroke: "var(--copper)" },
   slate: { text: "text-slate", bg: "bg-slate/12", bar: "bg-slate", stroke: "var(--slate)" },
@@ -212,7 +213,7 @@ export function Ring({
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={label}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeOpacity={0.14} strokeWidth={stroke} />
         <circle
           className="ring-arc"
           cx={size / 2}

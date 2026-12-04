@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0c2f2e",
+  themeColor: "#0b2545",
 };
 
 // Applies the saved light/dark choice before first paint, so the page never flashes.

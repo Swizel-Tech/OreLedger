@@ -1,24 +1,32 @@
 import { appConfig } from "@/config/app";
 import { cn } from "@/lib/utils";
 
-/** Placeholder mark: a stylised ore lump. Swap for the ED's logo when it exists. */
+/**
+ * Wendish mark: two cut stones side by side that read as a W.
+ * Each stone has a lit face and a shaded face, like a separated mineral.
+ * Replace with the official logo when the ED supplies one.
+ */
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" className={cn("size-8", className)}>
-      <rect width="32" height="32" rx="8" fill="var(--accent)" />
-      <path d="M8 20.5 12.5 10l6 2.5L24 9l-1.5 11.5L15 24z" fill="var(--side)" opacity=".9" />
-      <path d="M12.5 10 15 24l3.5-11.5z" fill="#fff" opacity=".25" />
+    <svg viewBox="0 0 40 40" aria-hidden="true" className={cn("size-10 shrink-0", className)}>
+      <rect width="40" height="40" rx="11" fill="#0f3a6b" />
+      <rect x=".5" y=".5" width="39" height="39" rx="10.5" fill="none" stroke="#5cc8ff" strokeOpacity=".4" />
+      <path d="M7 12h6.5v17z" fill="#a8e1ff" />
+      <path d="M13.5 12H20l-6.5 17z" fill="#2ea3ec" />
+      <path d="M20 12h6.5v17z" fill="#a8e1ff" />
+      <path d="M26.5 12H33l-6.5 17z" fill="#2ea3ec" />
+      <path d="M7 12h26" stroke="#ffffff" strokeOpacity=".8" strokeWidth="1.2" strokeLinecap="round" />
     </svg>
   );
 }
 
 export function BrandName({ className }: { className?: string }) {
   return (
-    <span className={cn("flex items-center gap-2.5", className)}>
+    <span className={cn("flex items-center gap-3", className)}>
       <BrandMark />
-      <span className="leading-tight">
-        <span className="block font-semibold tracking-tight">{appConfig.name}</span>
-        <span className="block text-xs opacity-70">{appConfig.tagline}</span>
+      <span className="min-w-0 leading-tight">
+        <span className="font-display block truncate text-[17px] font-semibold text-white">{appConfig.name}</span>
+        <span className="block text-xs text-side-muted">{appConfig.tagline}</span>
       </span>
     </span>
   );

@@ -27,7 +27,7 @@ export default async function PartyPage({ params }: { params: Promise<{ id: stri
 
   return (
     <>
-      <PageHeader title={(party as Party).name} description="Edit this contact's details." />
+      <PageHeader back={{ href: "/parties", label: "Customers & contacts" }} title={(party as Party).name} description="Edit this contact's details." />
       <PartyForm party={party as Party} />
 
       <Card title="Lots brought in" className="mt-8 max-w-3xl">
