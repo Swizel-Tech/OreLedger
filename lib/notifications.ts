@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { statusLabels, type LotStatus } from "@/lib/types";
-import { formatDate, formatPct, todayISO } from "@/lib/utils";
+import { formatDate, formatMoney, formatPct, todayISO } from "@/lib/utils";
 
 export type Notice = {
   id: string;
@@ -26,7 +26,7 @@ type Audit = { at: string; action: string; row_id: string; old_data: Record<stri
  */
 export async function loadNotifications(supabase: SupabaseClient): Promise<Notifications> {
   const today = todayISO();
-  const [open, flags, audit] = await Promise.all([
+  const [open, flags, audit, unpaid] = await Promise.all([
     supabase
       .from("lots")
       .select("id, lot_no, status, settlement, arrival_date")
@@ -40,6 +40,13 @@ export async function loadNotifications(supabase: SupabaseClient): Promise<Notif
       .eq("table_name", "lots")
       .order("at", { ascending: false })
       .limit(15),
+    supabase
+      .from("invoice_summary")
+      .select("id, invoice_no, party_name, direction, balance, due_date, issue_date")
+      .is("voided_at", null)
+      .gt("balance", 0.004)
+      .order("issue_date")
+      .limit(30),
   ]);
 
   const attention: Notice[] = [];
@@ -81,6 +88,23 @@ export async function loadNotifications(supabase: SupabaseClient): Promise<Notif
         href: `/lots/${l.id}`,
       });
     }
+  }
+
+  type Unpaid = { id: string; invoice_no: string; party_name: string; direction: "in" | "out"; balance: number; due_date: string | null; issue_date: string };
+  for (const i of (unpaid.data ?? []) as Unpaid[]) {
+    const overdue = i.due_date !== null && i.due_date < today;
+    // Money owed to Wendish is always worth chasing; money Wendish owes is flagged once it is a day old.
+    if (i.direction === "out" && i.issue_date >= today) continue;
+    attention.push({
+      id: `inv-${i.id}`,
+      tone: overdue ? "danger" : i.direction === "in" ? "warn" : "info",
+      title:
+        i.direction === "in"
+          ? `${i.party_name} owes ${formatMoney(Number(i.balance))}`
+          : `Wendish owes ${i.party_name} ${formatMoney(Number(i.balance))}`,
+      detail: `${i.invoice_no}${overdue ? `, due ${formatDate(i.due_date)}` : `, issued ${formatDate(i.issue_date)}`}`,
+      href: `/invoices/${i.id}`,
+    });
   }
 
   const activity: Notice[] = [];

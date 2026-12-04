@@ -1,0 +1,145 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { Button, Field, inputClass } from "@/components/ui";
+import { useFormAction } from "@/components/use-form-action";
+import type { FormState } from "@/lib/types";
+import { formatMoney } from "@/lib/utils";
+
+type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
+
+/** Records a payment against an invoice or a purchase. */
+export function PaymentForm({
+  action,
+  balance,
+  today,
+  submitLabel,
+}: {
+  action: Action;
+  balance: number;
+  today: string;
+  submitLabel: string;
+}) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [amount, setAmount] = useState("");
+  const { state, pending, onSubmit } = useFormAction(action, () => {
+    formRef.current?.reset();
+    setAmount("");
+  });
+  const e = state.fieldErrors ?? {};
+  const tooMuch = Number(amount) > balance + 0.004;
+
+  return (
+    <form ref={formRef} onSubmit={onSubmit} className="grid gap-4 p-5">
+      <Field
+        label="Amount (₦)"
+        required
+        error={e.amount?.[0] ?? (tooMuch ? `That is more than the ${formatMoney(balance)} outstanding` : undefined)}
+      >
+        <span className="relative block">
+          <input
+            name="amount"
+            type="number"
+            inputMode="decimal"
+            step="0.01"
+            min="0.01"
+            required
+            value={amount}
+            onChange={(ev) => setAmount(ev.target.value)}
+            className={`${inputClass} pr-24`}
+          />
+          <button
+            type="button"
+            onClick={() => setAmount(String(Math.round(balance * 100) / 100))}
+            className="absolute right-1.5 top-3 rounded-lg bg-brand/10 px-2.5 py-1.5 text-xs font-semibold text-brand hover:bg-brand/20"
+          >
+            Pay in full
+          </button>
+        </span>
+      </Field>
+      <Field label="Date" required error={e.payment_date?.[0]}>
+        <input name="payment_date" type="date" required max={today} defaultValue={today} className={inputClass} />
+      </Field>
+      <Field label="How it was paid" required error={e.method?.[0]}>
+        <select name="method" required defaultValue="transfer" className={inputClass}>
+          <option value="transfer">Bank transfer</option>
+          <option value="cash">Cash</option>
+          <option value="pos">POS</option>
+          <option value="cheque">Cheque</option>
+          <option value="other">Other</option>
+        </select>
+      </Field>
+      <Field label="Reference" error={e.reference?.[0]} hint="Transfer reference or receipt number.">
+        <input name="reference" maxLength={80} className={inputClass} />
+      </Field>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" variant="ok" disabled={pending || tooMuch}>
+          {pending ? "Saving…" : submitLabel}
+        </Button>
+        <p role="status" className={state.error ? "text-sm text-danger" : "text-sm text-ok"}>
+          {state.error && !state.fieldErrors ? state.error : state.ok ? "Payment recorded." : ""}
+        </p>
+      </div>
+    </form>
+  );
+}
+
+/** A "void this" button that asks for a reason before it acts. */
+export function VoidWithReason({ action, label, placeholder }: { action: Action; label: string; placeholder?: string }) {
+  const [open, setOpen] = useState(false);
+  const { state, pending, onSubmit } = useFormAction(action, () => setOpen(false));
+
+  if (!open) {
+    return (
+      <Button type="button" variant="danger" small onClick={() => setOpen(true)}>
+        {label}
+      </Button>
+    );
+  }
+  return (
+    <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
+      <label className="min-w-48 flex-1 text-sm font-medium">
+        Reason
+        <input name="reason" required minLength={3} autoFocus className={inputClass} placeholder={placeholder ?? "e.g. entered twice"} />
+      </label>
+      <Button type="submit" variant="danger" disabled={pending}>
+        {pending ? "Voiding…" : "Confirm"}
+      </Button>
+      <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
+        Cancel
+      </Button>
+      {state.error && (
+        <p role="alert" className="w-full text-sm text-danger">
+          {state.error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+/** A button that runs an action with no fields and shows any error under it. */
+export function ActionButton({
+  action,
+  label,
+  pendingLabel,
+  variant = "primary",
+}: {
+  action: (prev: FormState) => Promise<FormState>;
+  label: string;
+  pendingLabel: string;
+  variant?: "primary" | "secondary" | "ok";
+}) {
+  const { state, pending, onSubmit } = useFormAction((prev) => action(prev));
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col items-end gap-1">
+      <Button type="submit" variant={variant} disabled={pending}>
+        {pending ? pendingLabel : label}
+      </Button>
+      {state.error && (
+        <p role="alert" className="max-w-xs text-right text-xs text-danger">
+          {state.error}
+        </p>
+      )}
+    </form>
+  );
+}

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState, LotSettlement, LotStatus } from "@/lib/types";
+import { sendAlert } from "@/lib/email";
 import { resolveMineral } from "@/lib/minerals";
 import { todayISO } from "@/lib/utils";
 import { optionalNumber, optionalPerson, optionalPhone, optionalPlate, optionalText } from "@/lib/validation";
@@ -35,6 +36,7 @@ const lotSchema = z
     separation_fee_waived: z.boolean(),
     raw_price_per_kg: optionalNumber(0, 1e9, "Cannot be negative"),
     notes: text(1000),
+    purchase_id: z.string().transform((v) => (v === "" ? null : v)),
   })
   .superRefine((v, ctx) => {
     if (v.gross_kg <= v.tare_kg) {
@@ -51,7 +53,7 @@ const lotSchema = z
 export async function saveLot(id: string | null, _prev: FormState, formData: FormData): Promise<FormState> {
   const raw = Object.fromEntries(
     [
-      "arrival_date", "arrival_time", "input_mineral_other", "source", "customer_id", "settlement", "input_mineral_id", "gross_kg", "tare_kg",
+      "arrival_date", "arrival_time", "input_mineral_other", "purchase_id", "source", "customer_id", "settlement", "input_mineral_id", "gross_kg", "tare_kg",
       "truck_plate", "driver_name", "driver_phone", "input_grade_pct", "input_grade_note",
       "separation_rate_per_tonne", "raw_price_per_kg", "notes",
     ].map((k) => [k, String(formData.get(k) ?? "")]),
@@ -72,6 +74,7 @@ export async function saveLot(id: string | null, _prev: FormState, formData: For
   const row = {
     ...v,
     customer_id: own ? null : v.customer_id,
+    purchase_id: own ? v.purchase_id : null,
     settlement,
     raw_price_per_kg: settlement === "raw_buyout" ? v.raw_price_per_kg : null,
   };
@@ -106,8 +109,23 @@ export async function saveLot(id: string | null, _prev: FormState, formData: For
     if (sync.error) return { error: `Lot saved, but the outputs could not be updated: ${sync.error.message}` };
   }
 
+  if (!id) {
+    sendAlert(supabase, {
+      subject: `Truck weighed in: ${(row.gross_kg - row.tare_kg) / 1000} tonnes`,
+      heading: "A truck was weighed in",
+      facts: [
+        ["Net weight", `${((row.gross_kg - row.tare_kg) / 1000).toLocaleString("en-NG", { maximumFractionDigits: 3 })} tonnes`],
+        ["From", own ? "Wendish stock" : "Customer"],
+        ["Arrived", `${row.arrival_date} at ${row.arrival_time.slice(0, 5)}`],
+      ],
+      path: `/lots/${lotId}`,
+      linkLabel: "Open the lot",
+    });
+  }
+
   revalidatePath("/lots");
   revalidatePath("/stock");
+  revalidatePath("/purchases");
   redirect(`/lots/${lotId}`);
 }
 
@@ -146,6 +164,27 @@ export async function setLotStatus(lotId: string, status: LotStatus, _prev: Form
 
   const { error } = await supabase.from("lots").update(patch).eq("id", lotId);
   if (error) return { error: error.message };
+
+  if (status === "separated") {
+    const { data: check } = await supabase
+      .from("lot_weight_check")
+      .select("lot_no, flagged, variance_kg, variance_pct, recovery_pct")
+      .eq("lot_id", lotId)
+      .maybeSingle();
+    if (check?.flagged) {
+      sendAlert(supabase, {
+        subject: `Weight check: ${check.lot_no} does not add up`,
+        heading: `${check.lot_no}: the weights do not add up`,
+        note: "What came out of separation does not match what went in, beyond the tolerance set in Settings.",
+        facts: [
+          ["Unaccounted", `${Number(check.variance_kg).toLocaleString("en-NG")} kg (${check.variance_pct}%)`],
+          ["Recovery", `${check.recovery_pct}%`],
+        ],
+        path: `/lots/${lotId}`,
+        linkLabel: "Open the lot",
+      });
+    }
+  }
 
   revalidatePath("/lots");
   revalidatePath(`/lots/${lotId}`);

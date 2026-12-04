@@ -173,7 +173,7 @@ export function StatCard({
         </span>
       </div>
       <p className="mt-3 flex items-baseline gap-1.5">
-        <span className={cn("font-display tabular text-4xl font-semibold leading-none", tone === "danger" && "text-danger")}>
+        <span className={cn("font-display tabular font-semibold leading-none", value.length > 9 ? "text-2xl" : "text-4xl", tone === "danger" && "text-danger")}>
           {value}
         </span>
         {unit && <span className="text-sm font-medium text-muted">{unit}</span>}

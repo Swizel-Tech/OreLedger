@@ -33,6 +33,7 @@ export type Lot = {
   source: LotSource;
   settlement: LotSettlement | null;
   customer_id: string | null;
+  purchase_id: string | null;
   truck_plate: string | null;
   driver_name: string | null;
   driver_phone: string | null;
@@ -129,4 +130,121 @@ export const statusTone: Record<LotStatus, "neutral" | "info" | "ok" | "warn" | 
   settled: "ok",
   closed: "neutral",
   void: "danger",
+};
+
+export type InvoiceKind = "separation_fee" | "buyout_settlement" | "raw_purchase" | "sale" | "investment" | "investor_statement" | "custom";
+export type InvoiceStatus = "draft" | "issued" | "part_paid" | "paid" | "void";
+export type Direction = "in" | "out";
+
+export type InvoiceSummary = {
+  id: string;
+  invoice_no: string;
+  kind: InvoiceKind;
+  party_id: string;
+  party_name: string;
+  lot_id: string | null;
+  lot_no: string | null;
+  sale_id: string | null;
+  issue_date: string;
+  due_date: string | null;
+  status: InvoiceStatus;
+  notes: string | null;
+  voided_at: string | null;
+  void_reason: string | null;
+  created_at: string;
+  direction: Direction;
+  total: number;
+  paid: number;
+  balance: number;
+};
+
+export type InvoiceItem = {
+  id: string;
+  description: string;
+  quantity: number;
+  unit: string | null;
+  unit_price: number;
+  amount: number;
+};
+
+export type Payment = {
+  id: string;
+  payment_date: string;
+  direction: Direction;
+  amount: number;
+  method: string | null;
+  reference: string | null;
+  notes: string | null;
+  invoice_id: string | null;
+  purchase_id: string | null;
+  created_at: string;
+};
+
+export type PurchaseSummary = {
+  id: string;
+  purchase_no: string;
+  purchase_date: string;
+  supplier_id: string | null;
+  supplier_name: string | null;
+  site_location: string | null;
+  mineral_id: string;
+  mineral_name: string;
+  quantity_kg: number;
+  purchase_amount: number;
+  transport_cost: number;
+  other_costs: number;
+  total_cost: number;
+  paid: number;
+  balance: number;
+  notes: string | null;
+  voided_at: string | null;
+  void_reason: string | null;
+  created_at: string;
+  lot_id: string | null;
+  lot_no: string | null;
+};
+
+/** The heading printed on each kind of document. */
+export const invoiceTitles: Record<InvoiceKind, string> = {
+  separation_fee: "Invoice",
+  buyout_settlement: "Settlement statement",
+  raw_purchase: "Purchase statement",
+  sale: "Sales invoice",
+  investment: "Investment invoice",
+  investor_statement: "Investor statement",
+  custom: "Invoice",
+};
+
+export const invoiceKindLabels: Record<InvoiceKind, string> = {
+  separation_fee: "Separation fee",
+  buyout_settlement: "Buy-out",
+  raw_purchase: "Raw ore purchase",
+  sale: "Sale",
+  investment: "Investment",
+  investor_statement: "Investor statement",
+  custom: "Other",
+};
+
+export const invoiceStatusLabels: Record<InvoiceStatus, string> = {
+  draft: "Draft",
+  issued: "Unpaid",
+  part_paid: "Part paid",
+  paid: "Paid",
+  void: "Void",
+};
+
+export const invoiceStatusTone: Record<InvoiceStatus, "neutral" | "info" | "ok" | "warn" | "danger"> = {
+  draft: "neutral",
+  issued: "warn",
+  part_paid: "info",
+  paid: "ok",
+  void: "danger",
+};
+
+export const methodLabels: Record<string, string> = {
+  transfer: "Bank transfer",
+  cash: "Cash",
+  pos: "POS",
+  cheque: "Cheque",
+  other: "Other",
 };

@@ -45,7 +45,7 @@ const icons: Record<string, LucideIcon> = {
 };
 
 /** Build phases already live. Pages from later phases are marked "Soon" in the menu. */
-const LIVE_PHASE = 1;
+const LIVE_PHASE = 2;
 const groups: NavItem["group"][] = ["Operations", "Money", "Investors", "Admin"];
 
 type Person = { name: string; role: string };

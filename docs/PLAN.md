@@ -67,9 +67,25 @@ invoices, investment invoices, investor statements and free-form invoices.
 |---|---|---|
 | 0. Setup | Repo, Supabase, Vercel, login, layout, light/dark mode, settings, full database schema | ✅ Built |
 | 1. Lots | Contacts, weigh-in, separation outputs, weight check, stock | ✅ Built (4 Dec 2026) |
-| 2. Money | Separation invoices, buy-out settlements, ED purchases, sales, payments, PDF invoices | Next |
-| 3. Investors | Investments linked to lots, dividend schedules, investor statements | |
+| 2. Money | Invoices and settlement statements with PDF, payments, ore purchases, sales, email alerts | ✅ Built (4 Dec 2026) |
+| 3. Investors | Investments linked to lots, dividend schedules, investor statements | Next |
 | 4. Overview | Live dashboard, expenses, reports, final polish, handover to the ED | |
+
+## How the money side works (Phase 2)
+
+- **One document per lot**, created from the lot's page: an invoice when the customer pays the
+  separation fee, a settlement statement when Wendish buys the minerals (their value minus the
+  fee), or a purchase statement when Wendish buys the raw ore.
+- **Sales** take minerals out of Wendish stock and create the sales invoice in one step. A sale
+  cannot exceed what is on hand.
+- **Ore purchases** record what Wendish paid for its own ore (price, transport, other costs) and
+  are weighed in as a lot from the purchase page.
+- **Payments** are recorded against an invoice or a purchase. The database refuses a payment
+  that is larger than the balance or goes the wrong way, and sets the invoice to part paid or
+  paid by itself.
+- **Nothing is deleted**: invoices, payments and purchases are voided with a reason.
+- **Notifications**: the bell shows what needs attention and recent activity. Email alerts go
+  out through Resend once `RESEND_API_KEY` is set and an alert address is saved in Settings.
 
 ## Open questions for the ED
 

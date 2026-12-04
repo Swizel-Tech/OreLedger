@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormAction } from "@/components/use-form-action";
-import { Building2, Landmark, SlidersHorizontal } from "lucide-react";
+import { BellRing, Building2, Landmark, SlidersHorizontal } from "lucide-react";
 import { FormSection } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { saveSettings } from "./actions";
@@ -19,6 +19,8 @@ export type SettingsValues = {
   default_separation_rate_per_tonne: number;
   weight_tolerance_pct: number;
   monthly_target_tonnes: number;
+  alert_email: string | null;
+  alerts_enabled: boolean;
   invoice_footer: string | null;
 };
 
@@ -56,10 +58,10 @@ function Field({ name, label, hint, type = "text", step, wide, multiline, defaul
   );
 }
 
-export function SettingsForm({ initial }: { initial: SettingsValues }) {
+export function SettingsForm({ initial, emailReady }: { initial: SettingsValues; emailReady: boolean }) {
   const { state, pending, onSubmit } = useFormAction(saveSettings);
   const e = state.fieldErrors ?? {};
-  const f = (name: keyof SettingsValues) => ({ name, defaultValue: initial[name], errors: e[name] });
+  const f = (name: Exclude<keyof SettingsValues, "alerts_enabled">) => ({ name, defaultValue: initial[name], errors: e[name] });
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-6">
@@ -106,6 +108,21 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
           hint="The dashboard tracks each month's tonnage against this. Leave 0 for no target."
         />
         <Field {...f("invoice_footer")} label="Invoice footer note" wide multiline />
+        </div>
+      </FormSection>
+
+      <FormSection icon={BellRing} tone="plum" title="Email alerts" description="Sent when a truck is weighed in, a lot fails the weight check, an invoice is issued or a payment is recorded.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field {...f("alert_email")} label="Send alerts to" hint="One or more addresses, separated by commas." wide />
+          <label className="flex items-center gap-2.5 text-sm font-medium sm:col-span-2">
+            <input type="checkbox" name="alerts_enabled" defaultChecked={initial.alerts_enabled ?? true} className="size-4 accent-[var(--brand)]" />
+            Alerts switched on
+          </label>
+          <p className={cn("rounded-xl px-4 py-3 text-sm sm:col-span-2", emailReady ? "bg-ok/10 text-ok" : "bg-accent/10 text-warn")}>
+            {emailReady
+              ? "The email service is connected. Alerts go out as things happen."
+              : "The email service is not connected yet, so no emails are sent. Add RESEND_API_KEY in Vercel (see the README) to switch it on. Alerts still show in the bell."}
+          </p>
         </div>
       </FormSection>
 

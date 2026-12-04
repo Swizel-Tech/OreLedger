@@ -74,6 +74,29 @@ is done.
 If you change an environment variable later, redeploy, because `NEXT_PUBLIC_` values are
 baked in at build time.
 
+## Database files
+
+Run every file in `supabase/migrations/` once, in name order, in the Supabase SQL editor:
+
+1. `20261203000000_initial_schema.sql`: tables, rules and views
+2. `20261204000000_data_api_grants.sql`: lets the signed-in app reach the tables
+3. `20261204120000_times_and_targets.sql`: arrival times and the monthly target
+4. `20261204150000_phase2_money.sql`: invoices, payments, purchases and sales
+
+## Email alerts (optional)
+
+Alerts are sent through [Resend](https://resend.com). Without it the app works normally and
+alerts show only in the bell.
+
+1. Create a Resend account and an API key.
+2. In Vercel, add `RESEND_API_KEY` under Settings → Environment Variables, then redeploy.
+3. In the app, open Settings and enter the address alerts should go to.
+4. To send to anyone other than the Resend account's own email, verify a domain in Resend and
+   set `ALERT_FROM_EMAIL`, for example `Wendish ERP <alerts@yourdomain.com>`.
+
+`NEXT_PUBLIC_SITE_URL` (optional) sets the address used in email links and link previews. On
+Vercel the production address is used automatically.
+
 ## How the code is organised
 
 ```

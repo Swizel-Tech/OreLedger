@@ -31,11 +31,21 @@ const schema = z.object({
   monthly_target_tonnes: z.coerce.number().min(0, "Cannot be negative").max(100000, "Too large"),
   weight_tolerance_pct: z.coerce.number().min(0).max(100, "Must be between 0 and 100"),
   invoice_footer: optionalText,
+  alert_email: z
+    .string()
+    .trim()
+    .max(300)
+    .refine(
+      (v) => v === "" || v.split(/[,;\s]+/).filter(Boolean).every((e) => z.email().safeParse(e).success),
+      "Enter valid email addresses, separated by commas",
+    )
+    .transform((v) => (v === "" ? null : v.split(/[,;\s]+/).filter(Boolean).join(", "))),
+  alerts_enabled: z.boolean(),
 });
 
 
 export async function saveSettings(_prev: FormState, formData: FormData): Promise<FormState> {
-  const parsed = schema.safeParse(Object.fromEntries(formData));
+  const parsed = schema.safeParse({ ...Object.fromEntries(formData), alerts_enabled: formData.get("alerts_enabled") === "on" });
   if (!parsed.success) {
     return { error: "Check the highlighted fields.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
   }

@@ -1,0 +1,171 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { sendAlert } from "@/lib/email";
+import { createClient } from "@/lib/supabase/server";
+import { invoiceTitles, type FormState, type InvoiceSummary } from "@/lib/types";
+import { formatMoney, todayISO } from "@/lib/utils";
+import { optionalText } from "@/lib/validation";
+
+function refreshMoney(invoiceId?: string) {
+  revalidatePath("/invoices");
+  revalidatePath("/payments");
+  revalidatePath("/dashboard");
+  revalidatePath("/stock");
+  if (invoiceId) revalidatePath(`/invoices/${invoiceId}`);
+}
+
+/** Creates the invoice or settlement statement for a lot, or opens the one it already has. */
+export async function createLotInvoice(lotId: string, _prev: FormState): Promise<FormState> {
+  void _prev;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("create_lot_invoice", { p_lot: lotId });
+  if (error) return { error: error.message };
+
+  const { data: inv } = await supabase.from("invoice_summary").select("*").eq("id", data).maybeSingle();
+  const invoice = inv as InvoiceSummary | null;
+  if (invoice && invoice.created_at > new Date(Date.now() - 15000).toISOString()) {
+    sendAlert(supabase, {
+      subject: `${invoiceTitles[invoice.kind]} ${invoice.invoice_no} issued`,
+      heading: `${invoiceTitles[invoice.kind]} ${invoice.invoice_no} issued`,
+      facts: [
+        [invoice.direction === "in" ? "Customer owes" : "Wendish pays", formatMoney(Number(invoice.total))],
+        ["Customer", invoice.party_name],
+        ["Lot", invoice.lot_no ?? "—"],
+      ],
+      path: `/invoices/${invoice.id}`,
+      linkLabel: "Open the invoice",
+    });
+  }
+
+  refreshMoney();
+  revalidatePath(`/lots/${lotId}`);
+  redirect(`/invoices/${data}`);
+}
+
+const paymentSchema = z.object({
+  amount: z.coerce.number("Enter the amount").positive("Must be more than 0"),
+  payment_date: z.iso.date("Enter the date").refine((d) => d <= todayISO(), "The date cannot be in the future"),
+  method: z.enum(["transfer", "cash", "pos", "cheque", "other"], "Choose how it was paid"),
+  reference: optionalText(80),
+  notes: optionalText(300),
+});
+
+export async function recordPayment(invoiceId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = paymentSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    return { error: "Check the highlighted fields.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  }
+
+  const supabase = await createClient();
+  const { data: inv } = await supabase.from("invoice_summary").select("*").eq("id", invoiceId).maybeSingle();
+  const invoice = inv as InvoiceSummary | null;
+  if (!invoice || invoice.voided_at) return { error: "This invoice is void or missing." };
+  if (parsed.data.amount > Number(invoice.balance) + 0.004) {
+    return {
+      error: "Check the highlighted fields.",
+      fieldErrors: { amount: [`That is more than the balance of ${formatMoney(Number(invoice.balance))}`] },
+    };
+  }
+
+  const { error } = await supabase.from("payments").insert({ ...parsed.data, invoice_id: invoiceId, direction: invoice.direction });
+  if (error) return { error: error.message };
+
+  const left = Number(invoice.balance) - parsed.data.amount;
+  sendAlert(supabase, {
+    subject: `${formatMoney(parsed.data.amount)} ${invoice.direction === "in" ? "received from" : "paid to"} ${invoice.party_name}`,
+    heading: invoice.direction === "in" ? "Payment received" : "Payment made",
+    facts: [
+      ["Amount", formatMoney(parsed.data.amount)],
+      [invoice.direction === "in" ? "From" : "To", invoice.party_name],
+      ["For", `${invoice.invoice_no}${invoice.lot_no ? ` (${invoice.lot_no})` : ""}`],
+      ["Still to pay", left <= 0.004 ? "Nothing. Paid in full." : formatMoney(left)],
+    ],
+    path: `/invoices/${invoiceId}`,
+    linkLabel: "Open the invoice",
+  });
+
+  refreshMoney(invoiceId);
+  return { ok: true };
+}
+
+export async function voidPayment(paymentId: string, invoiceId: string | null, formData: FormData) {
+  const reason = String(formData.get("reason") ?? "").trim() || "Entered in error";
+  const supabase = await createClient();
+  await supabase
+    .from("payments")
+    .update({ voided_at: new Date().toISOString(), void_reason: reason })
+    .eq("id", paymentId)
+    .is("voided_at", null);
+  refreshMoney(invoiceId ?? undefined);
+  revalidatePath("/purchases");
+}
+
+export async function voidInvoice(invoiceId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (reason.length < 3) return { error: "Give a reason for voiding this invoice." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("void_invoice", { p_invoice: invoiceId, p_reason: reason });
+  if (error) return { error: error.message };
+
+  refreshMoney(invoiceId);
+  revalidatePath("/sales");
+  return { ok: true };
+}
+
+const itemSchema = z.object({
+  description: z.string().trim().min(2, "Describe each line").max(200),
+  quantity: z.coerce.number().positive("Quantity must be more than 0"),
+  unit: z.string().trim().max(20),
+  unit_price: z.coerce.number().min(0, "Price cannot be negative"),
+});
+
+const customSchema = z.object({
+  party_id: z.uuid("Choose who the invoice is for"),
+  issue_date: z.iso.date("Enter the invoice date"),
+  due_date: z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? null : v))
+    .refine((v) => v === null || z.iso.date().safeParse(v).success, "Enter a valid due date"),
+  notes: optionalText(500),
+  items: z.array(itemSchema).min(1, "Add at least one line"),
+});
+
+export async function saveCustomInvoice(_prev: FormState, formData: FormData): Promise<FormState> {
+  let items: unknown = [];
+  try {
+    items = JSON.parse(String(formData.get("items") ?? "[]"));
+  } catch {
+    return { error: "The invoice lines could not be read. Try again." };
+  }
+  const parsed = customSchema.safeParse({
+    party_id: String(formData.get("party_id") ?? ""),
+    issue_date: String(formData.get("issue_date") ?? ""),
+    due_date: String(formData.get("due_date") ?? ""),
+    notes: String(formData.get("notes") ?? ""),
+    items,
+  });
+  if (!parsed.success) {
+    const first = parsed.error.issues[0];
+    return { error: first?.message ?? "Check the form.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  }
+  const v = parsed.data;
+  if (v.due_date && v.due_date < v.issue_date) return { error: "The due date cannot be before the invoice date." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("create_custom_invoice", {
+    p_party: v.party_id,
+    p_issue: v.issue_date,
+    p_due: v.due_date,
+    p_notes: v.notes,
+    p_items: v.items,
+  });
+  if (error) return { error: error.message };
+
+  refreshMoney();
+  redirect(`/invoices/${data}`);
+}

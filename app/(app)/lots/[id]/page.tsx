@@ -2,12 +2,16 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Pencil } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import { Button, Card, EmptyState, Journey, LinkButton, Ring, inputClass, td, th } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Journey, LinkButton, Ring, inputClass, td, th } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import {
   destinationLabels,
   settlementLabels,
   statusLabels,
+  invoiceStatusLabels,
+  invoiceStatusTone,
+  invoiceTitles,
+  type InvoiceSummary,
   type Lot,
   type LotOutput,
   type SettlementSummary,
@@ -15,7 +19,11 @@ import {
 } from "@/lib/types";
 import { cn, formatDate, formatDateTime, formatKg, formatMoney, formatPct, formatTime, tonnesNumber } from "@/lib/utils";
 import { setOutputPrice, voidOutput } from "../actions";
+import { ActionButton } from "@/components/money-forms";
+import { createLotInvoice } from "../../invoices/actions";
 import { OutputForm, StatusActions, VoidLot } from "../lot-controls";
+import Link from "next/link";
+import { FileText } from "lucide-react";
 
 export const metadata: Metadata = { title: "Lot" };
 
@@ -66,7 +74,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
   const { id } = await params;
   const supabase = await createClient();
 
-  const [lotRes, outputsRes, checkRes, summaryRes, mineralsRes, settingsRes, auditRes] = await Promise.all([
+  const [lotRes, outputsRes, checkRes, summaryRes, mineralsRes, settingsRes, auditRes, invoiceRes, purchaseRes] = await Promise.all([
     supabase.from("lots").select("*, customer:parties(id, name), mineral:minerals(name)").eq("id", id).maybeSingle(),
     supabase
       .from("lot_outputs")
@@ -84,7 +92,11 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
       .eq("table_name", "lots")
       .eq("row_id", id)
       .order("at"),
+    supabase.from("invoice_summary").select("id, invoice_no, kind, status, balance, total").eq("lot_id", id).is("voided_at", null).limit(1),
+    supabase.from("purchase_summary").select("id, purchase_no, total_cost").eq("lot_id", id).limit(1),
   ]);
+  const invoice = (invoiceRes.data?.[0] ?? null) as Pick<InvoiceSummary, "id" | "invoice_no" | "kind" | "status" | "balance" | "total"> | null;
+  const purchase = (purchaseRes.data?.[0] ?? null) as { id: string; purchase_no: string; total_cost: number } | null;
 
   if (!lotRes.data) notFound();
   const lot = lotRes.data as unknown as LotRow;
@@ -239,6 +251,52 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
               </>
             )}
           </dl>
+          <div className="border-t border-line p-5">
+            {lot.settlement === "company_own" ? (
+              purchase ? (
+                <p className="text-sm">
+                  Bought as{" "}
+                  <Link href={`/purchases/${purchase.id}`} className="font-medium text-brand hover:underline">
+                    {purchase.purchase_no}
+                  </Link>{" "}
+                  for {formatMoney(Number(purchase.total_cost))}.
+                </p>
+              ) : (
+                <p className="text-sm text-muted">Not linked to an ore purchase.</p>
+              )
+            ) : invoice ? (
+              <Link href={`/invoices/${invoice.id}`} className="flex items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-3 transition hover:border-brand/50">
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <FileText className="size-5 shrink-0 text-brand" aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">{invoice.invoice_no}</span>
+                    <span className="block text-xs text-muted">
+                      {invoiceTitles[invoice.kind]}.{" "}
+                      {Number(invoice.balance) > 0.004 ? `${formatMoney(Number(invoice.balance))} outstanding` : "Paid in full"}
+                    </span>
+                  </span>
+                </span>
+                <Badge tone={invoiceStatusTone[invoice.status]}>{invoiceStatusLabels[invoice.status]}</Badge>
+              </Link>
+            ) : isVoid || !lot.settlement ? (
+              <p className="text-sm text-muted">{isVoid ? "No invoice." : "Choose how the lot settles to create its invoice."}</p>
+            ) : (
+              <div className="flex flex-col items-start gap-2">
+                <ActionButton
+                  action={createLotInvoice.bind(null, lot.id)}
+                  label={lot.settlement === "separation_fee" ? "Create invoice" : "Create settlement statement"}
+                  pendingLabel="Creating…"
+                />
+                <p className="text-xs text-muted">
+                  {lot.settlement === "separation_fee"
+                    ? "Bills the customer for the separation fee."
+                    : lot.settlement === "company_buyout"
+                      ? "Lists the minerals bought, less the separation fee. Every mineral needs a buy price first."
+                      : "States what Wendish pays for the raw ore."}
+                </p>
+              </div>
+            )}
+          </div>
         </Card>
       </div>
 

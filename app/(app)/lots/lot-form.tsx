@@ -31,6 +31,7 @@ export function LotForm({
   defaultRate,
   today,
   now,
+  purchase,
 }: {
   lot?: Lot;
   customers: Option[];
@@ -38,16 +39,18 @@ export function LotForm({
   defaultRate: number;
   today: string;
   now: string;
+  /** Set when weighing in an ore purchase: the lot is tied to it. */
+  purchase?: { id: string; purchase_no: string; mineral_id: string; quantity_kg: number };
 }) {
   const { state, pending, onSubmit } = useFormAction(saveLot.bind(null, lot?.id ?? null));
   const e = state.fieldErrors ?? {};
 
-  const [source, setSource] = useState<LotSource>(lot?.source ?? "customer");
+  const [source, setSource] = useState<LotSource>(lot?.source ?? (purchase ? "own_purchase" : "customer"));
   const [settlement, setSettlement] = useState<string>(
     lot?.settlement && lot.settlement !== "company_own" ? lot.settlement : "",
   );
-  const [mineral, setMineral] = useState(lot?.input_mineral_id ?? "");
-  const [gross, setGross] = useState(String(lot?.gross_kg ?? ""));
+  const [mineral, setMineral] = useState(lot?.input_mineral_id ?? purchase?.mineral_id ?? "");
+  const [gross, setGross] = useState(String(lot?.gross_kg ?? purchase?.quantity_kg ?? ""));
   const [tare, setTare] = useState(String(lot?.tare_kg ?? "0"));
   const [rate, setRate] = useState(String(lot?.separation_rate_per_tonne ?? defaultRate));
   const [waived, setWaived] = useState(lot?.separation_fee_waived ?? false);
@@ -84,6 +87,7 @@ export function LotForm({
   return (
     <form onSubmit={onSubmit} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <input type="hidden" name="source" value={source} />
+      <input type="hidden" name="purchase_id" value={lot?.purchase_id ?? purchase?.id ?? ""} />
 
       <div className="flex min-w-0 flex-col gap-6">
         <FormSection icon={UserRound} tone="slate" title="Who brought it" description="A customer's load, or ore Wendish bought for itself.">
@@ -93,6 +97,7 @@ export function LotForm({
           </div>
           {own ? (
             <p className="mt-4 rounded-xl bg-surface-2 px-4 py-3 text-sm text-muted">
+              {purchase ? `Weighing in purchase ${purchase.purchase_no}. Enter what the shed scale reads. ` : ""}
               No separation fee. Everything that comes out goes into Wendish stock.
             </p>
           ) : (

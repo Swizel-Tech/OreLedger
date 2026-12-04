@@ -141,53 +141,116 @@ button:focus-visible {
   }
 }
 
-/* Sign-in page: the animated panel. */
+/* Sign-in page: the animated mining scene. */
 .login-stage {
   background:
-    radial-gradient(60rem 40rem at 85% -10%, rgb(10 124 201 / 0.55), transparent 60%),
-    radial-gradient(40rem 30rem at -10% 110%, rgb(92 200 255 / 0.18), transparent 60%),
-    #0b2545;
+    radial-gradient(50rem 34rem at 80% 0%, rgb(10 124 201 / 0.5), transparent 62%),
+    linear-gradient(180deg, #0a2040 0%, #0b2545 55%, #0e3158 100%);
 }
-.login-orbit {
-  transform-box: view-box;
-  transform-origin: 50% 50%;
-  animation: login-spin 60s linear infinite;
+.scene-truck {
+  animation: scene-drive 16s linear infinite;
 }
-.login-orbit-slow {
-  animation-duration: 90s;
+.scene-bounce {
+  animation: scene-bounce 0.5s ease-in-out infinite;
 }
-.login-orbit-fast {
-  animation-duration: 9s;
+.scene-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: scene-spin 0.9s linear infinite;
 }
-.login-orbit-a {
-  animation-duration: 28s;
+.scene-spin-slow {
+  animation-duration: 7s;
 }
-.login-orbit-b {
-  animation-duration: 40s;
-  animation-direction: reverse;
+.scene-belt {
+  animation: scene-belt 1.1s linear infinite;
 }
-.login-orbit-c {
-  animation-duration: 18s;
+.scene-road {
+  animation: scene-road 1.2s linear infinite;
 }
-.login-pulse {
-  transform-box: view-box;
-  transform-origin: 50% 50%;
-  animation: login-pulse 6s ease-in-out infinite;
+.scene-dust {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: scene-dust 1.4s ease-out infinite;
 }
-@keyframes login-spin {
+.scene-dust-b {
+  animation-delay: 0.6s;
+}
+.scene-star {
+  animation: scene-twinkle 3.2s ease-in-out infinite;
+}
+.scene-star-b {
+  animation-delay: 1.1s;
+}
+.scene-star-c {
+  animation-delay: 2s;
+}
+.scene-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: scene-glow 7s ease-in-out infinite;
+}
+@keyframes scene-drive {
+  from {
+    transform: translateX(-170px);
+  }
+  to {
+    transform: translateX(660px);
+  }
+}
+@keyframes scene-bounce {
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+@keyframes scene-spin {
   to {
     transform: rotate(360deg);
   }
 }
-@keyframes login-pulse {
+@keyframes scene-belt {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+@keyframes scene-road {
+  to {
+    stroke-dashoffset: 38;
+  }
+}
+@keyframes scene-dust {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-22px, -10px) scale(1.6);
+  }
+}
+@keyframes scene-twinkle {
   50% {
-    transform: scale(1.12);
-    opacity: 0.6;
+    opacity: 0.25;
+  }
+}
+@keyframes scene-glow {
+  50% {
+    transform: scale(1.15);
+    opacity: 0.7;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .login-orbit,
-  .login-pulse {
+  .scene-truck {
+    animation: none;
+    transform: translateX(250px);
+  }
+  .scene-bounce,
+  .scene-spin,
+  .scene-belt,
+  .scene-road,
+  .scene-dust,
+  .scene-star,
+  .scene-glow {
     animation: none;
   }
 }

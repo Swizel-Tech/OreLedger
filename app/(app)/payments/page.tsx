@@ -1,20 +1,126 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/coming-soon";
+import Link from "next/link";
+import { ArrowDownLeft, ArrowUpRight, Scale } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
+import { Card, EmptyState, ErrorNote, StatCard } from "@/components/ui";
+import { createClient } from "@/lib/supabase/server";
+import { methodLabels } from "@/lib/types";
+import { cn, formatDate, formatMoney, todayISO } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Payments" };
 
-export default function PaymentsPage() {
+type Row = {
+  id: string;
+  payment_date: string;
+  direction: "in" | "out";
+  amount: number;
+  method: string | null;
+  reference: string | null;
+  invoice_id: string | null;
+  purchase_id: string | null;
+  party: { name: string } | null;
+  invoice: { invoice_no: string } | null;
+  purchase: { purchase_no: string } | null;
+};
+
+const filters = [
+  { key: "all", label: "All" },
+  { key: "in", label: "Money in" },
+  { key: "out", label: "Money out" },
+];
+
+export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+  const { show } = await searchParams;
+  const active = filters.find((f) => f.key === show)?.key ?? "all";
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("payments")
+    .select("id, payment_date, direction, amount, method, reference, invoice_id, purchase_id, party:parties(name), invoice:invoices(invoice_no), purchase:ore_purchases(purchase_no)")
+    .is("voided_at", null)
+    .order("payment_date", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(500);
+  const all = (data ?? []) as unknown as Row[];
+
+  const monthStart = `${todayISO().slice(0, 7)}-01`;
+  const month = all.filter((p) => p.payment_date >= monthStart);
+  const moneyIn = month.filter((p) => p.direction === "in").reduce((s, p) => s + Number(p.amount), 0);
+  const moneyOut = month.filter((p) => p.direction === "out").reduce((s, p) => s + Number(p.amount), 0);
+  const shown = active === "all" ? all : all.filter((p) => p.direction === active);
+
   return (
-    <ComingSoon
-      title="Payments"
-      phase={2}
-      description="Money in and money out, each linked to what it paid for."
-      features={[
-        "In: separation fees, sales",
-        "Out: buy-out payouts (net of separation fee), raw ore purchases, Wendish's own ore purchases, investor dividends",
-        "Method and reference (transfer, cash, POS)",
-        "Who owes Wendish, and what Wendish owes",
-      ]}
-    />
+    <>
+      <PageHeader title="Payments" description="Every naira in and out, each tied to the invoice or purchase it paid for." />
+
+      <div className="mb-6 grid gap-5 sm:grid-cols-3">
+        <StatCard icon={ArrowDownLeft} tone="ok" label="In this month" value={formatMoney(moneyIn)} hint="Separation fees and sales received" />
+        <StatCard icon={ArrowUpRight} tone="copper" label="Out this month" value={formatMoney(moneyOut)} hint="Buy-outs, raw ore and ore purchases paid" />
+        <StatCard icon={Scale} tone={moneyIn - moneyOut < 0 ? "danger" : "sky"} label="Net this month" value={formatMoney(moneyIn - moneyOut)} hint="Money in minus money out" />
+      </div>
+
+      <div className="mb-4 flex flex-wrap gap-2">
+        {filters.map((f) => (
+          <Link
+            key={f.key}
+            href={f.key === "all" ? "/payments" : `/payments?show=${f.key}`}
+            className={cn(
+              "rounded-full border px-3 py-1 text-xs font-medium",
+              active === f.key ? "border-brand bg-brand text-brand-ink" : "border-line bg-surface text-muted hover:text-ink",
+            )}
+          >
+            {f.label}
+          </Link>
+        ))}
+      </div>
+
+      {error ? (
+        <ErrorNote>Could not load payments: {error.message}</ErrorNote>
+      ) : (
+        <Card>
+          {shown.length === 0 ? (
+            <EmptyState title="No payments yet">Record a payment from an invoice or an ore purchase and it shows here.</EmptyState>
+          ) : (
+            <ul className="divide-y divide-line">
+              {shown.map((p) => {
+                const href = p.invoice_id ? `/invoices/${p.invoice_id}` : p.purchase_id ? `/purchases/${p.purchase_id}` : null;
+                const doc = p.invoice?.invoice_no ?? p.purchase?.purchase_no ?? "Unlinked";
+                const body = (
+                  <>
+                    <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", p.direction === "in" ? "bg-ok/12 text-ok" : "bg-copper/12 text-copper")}>
+                      {p.direction === "in" ? <ArrowDownLeft className="size-5" aria-hidden="true" /> : <ArrowUpRight className="size-5" aria-hidden="true" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-semibold">
+                        {p.direction === "in" ? "From" : "To"} {p.party?.name ?? "—"}
+                      </span>
+                      <span className="block truncate text-xs text-muted">
+                        {formatDate(p.payment_date)}, {doc}, {methodLabels[p.method ?? "other"] ?? "Other"}
+                        {p.reference ? `, ref ${p.reference}` : ""}
+                      </span>
+                    </span>
+                    <span className={cn("font-display tabular whitespace-nowrap text-lg font-semibold", p.direction === "in" ? "text-ok" : "text-ink")}>
+                      {p.direction === "in" ? "+" : "−"}
+                      {formatMoney(Number(p.amount))}
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={p.id}>
+                    {href ? (
+                      <Link href={href} className="flex items-center gap-4 px-5 py-3.5 transition hover:bg-surface-2">
+                        {body}
+                      </Link>
+                    ) : (
+                      <div className="flex items-center gap-4 px-5 py-3.5">{body}</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      )}
+    </>
   );
 }

@@ -18,67 +18,107 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
-      <section className="login-stage relative hidden flex-col justify-between overflow-hidden p-12 text-side-ink lg:flex">
+      <section className="login-stage relative hidden flex-col gap-10 overflow-hidden p-12 text-side-ink lg:flex">
         <div className="relative z-10 flex items-center gap-3 text-white">
           <BrandMark className="size-10" />
           <span className="font-display text-xl font-semibold">{appConfig.name}</span>
         </div>
 
-        {/* The separator: three minerals circling the mark, each on its own track. */}
-        <svg aria-hidden="true" viewBox="0 0 400 400" className="relative z-10 mx-auto w-full max-w-[26rem]">
+        {/* The shed at work: ore rides the belt in, and a loaded truck heads out. */}
+        <svg aria-hidden="true" viewBox="0 0 640 400" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 bottom-0 h-[72%] w-full">
           <defs>
-            <radialGradient id="core" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#5cc8ff" stopOpacity=".35" />
+            <linearGradient id="hill-far" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#1a4f86" />
+              <stop offset="100%" stopColor="#12365f" />
+            </linearGradient>
+            <linearGradient id="hill-near" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#123a66" />
+              <stop offset="100%" stopColor="#0b2545" />
+            </linearGradient>
+            <radialGradient id="moon" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#5cc8ff" stopOpacity=".55" />
               <stop offset="100%" stopColor="#5cc8ff" stopOpacity="0" />
             </radialGradient>
-            <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#5cc8ff" />
-              <stop offset="100%" stopColor="#5cc8ff" stopOpacity="0" />
-            </linearGradient>
           </defs>
 
-          <circle className="login-pulse" cx="200" cy="200" r="150" fill="url(#core)" />
-          <circle cx="200" cy="200" r="178" fill="none" stroke="#ffffff" strokeOpacity=".08" />
-          <circle className="login-orbit login-orbit-slow" cx="200" cy="200" r="178" fill="none" stroke="#5cc8ff" strokeOpacity=".5" strokeDasharray="2 14" strokeLinecap="round" strokeWidth="2" />
-          <circle cx="200" cy="200" r="132" fill="none" stroke="#ffffff" strokeOpacity=".1" />
-          <circle cx="200" cy="200" r="86" fill="none" stroke="#ffffff" strokeOpacity=".12" />
-
-          <g className="login-orbit login-orbit-fast">
-            <path d="M200 22a178 178 0 0 1 154 89" fill="none" stroke="url(#sweep)" strokeWidth="3" strokeLinecap="round" />
+          <circle className="scene-glow" cx="500" cy="70" r="120" fill="url(#moon)" />
+          <circle cx="500" cy="70" r="26" fill="#bfe8ff" />
+          <g fill="#ffffff">
+            <circle className="scene-star" cx="70" cy="40" r="1.6" />
+            <circle className="scene-star scene-star-b" cx="170" cy="86" r="1.2" />
+            <circle className="scene-star scene-star-c" cx="290" cy="34" r="1.5" />
+            <circle className="scene-star scene-star-b" cx="388" cy="110" r="1.1" />
+            <circle className="scene-star scene-star-c" cx="600" cy="150" r="1.4" />
           </g>
 
-          <g className="login-orbit login-orbit-a">
-            <path d="M370 192h8v20z" fill="#a8e1ff" />
-            <path d="M378 192h8l-8 20z" fill="#2ea3ec" />
+          {/* Hills, with the cut benches of an open pit on the far one */}
+          <path d="M0 250 90 170l70 46 96-104 92 96 70-58 120 110 102-50v190H0z" fill="url(#hill-far)" />
+          <g stroke="#5cc8ff" strokeOpacity=".22" strokeWidth="1.5" fill="none">
+            <path d="M196 178h118M180 198h150M166 218h178" />
           </g>
-          <g className="login-orbit login-orbit-b">
-            <path d="M61 190h7v18z" fill="#f0d08a" />
-            <path d="M68 190h7l-7 18z" fill="#b5862f" />
+          <path d="M0 300c80-34 150-40 230-22s150 30 240 4 120-30 170-18v136H0z" fill="url(#hill-near)" />
+
+          {/* Headframe with its winding wheel */}
+          <g stroke="#8fc4ee" strokeWidth="3" strokeLinecap="round" fill="none">
+            <path d="M92 300 112 196M148 300 128 196M112 196h16M100 262h40M106 230h28M104 246l32-16M136 262l-28-16" />
+            <path d="M120 186 196 286" strokeOpacity=".6" />
           </g>
-          <g className="login-orbit login-orbit-c">
-            <path d="M194 107h6v15z" fill="#f2b08a" />
-            <path d="M200 107h6l-6 15z" fill="#c4622d" />
+          <g className="scene-spin scene-spin-slow">
+            <circle cx="120" cy="186" r="13" fill="none" stroke="#bfe8ff" strokeWidth="3" />
+            <path d="M120 173v26M107 186h26" stroke="#bfe8ff" strokeWidth="2" />
           </g>
 
-          <g transform="translate(140 140) scale(3)">
-            <rect width="40" height="40" rx="11" fill="#0f3a6b" />
-            <rect x=".5" y=".5" width="39" height="39" rx="10.5" fill="none" stroke="#5cc8ff" strokeOpacity=".5" />
-            <path d="M7 12h6.5v17z" fill="#a8e1ff" />
-            <path d="M13.5 12H20l-6.5 17z" fill="#2ea3ec" />
-            <path d="M20 12h6.5v17z" fill="#a8e1ff" />
-            <path d="M26.5 12H33l-6.5 17z" fill="#2ea3ec" />
+          {/* The shed, with a belt carrying ore up into it */}
+          <path d="M300 304v-58l62-30 62 30v58z" fill="#16436f" />
+          <path d="M292 250l70-36 70 36" fill="none" stroke="#5cc8ff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          <g stroke="#0b2545" strokeOpacity=".5" strokeWidth="2">
+            <path d="M318 256v48M334 250v54M350 244v60M374 244v60M390 250v54M406 256v48" />
           </g>
+          <rect x="350" y="270" width="24" height="34" rx="2" fill="#0b2545" />
+          <path d="M196 300 318 236" stroke="#0b2545" strokeWidth="9" strokeLinecap="round" />
+          <path className="scene-belt" d="M196 300 318 236" stroke="#f0d08a" strokeWidth="4" strokeLinecap="round" strokeDasharray="5 15" />
+          <path d="M206 306v14M262 278v32M300 258v46" stroke="#8fc4ee" strokeWidth="3" strokeLinecap="round" />
+
+          {/* What comes out, sorted into three piles */}
+          <path d="M440 304l20-26 20 26z" fill="#5cc8ff" />
+          <path d="M474 304l24-34 24 34z" fill="#e3bb6a" />
+          <path d="M516 304l18-22 18 22z" fill="#e58a57" />
+
+          {/* The road and the truck */}
+          <path d="M0 344h640" stroke="#5cc8ff" strokeOpacity=".25" strokeWidth="2" strokeDasharray="22 16" className="scene-road" />
+          <g className="scene-truck">
+            <g className="scene-bounce">
+              <circle className="scene-dust" cx="-6" cy="330" r="6" fill="#ffffff" />
+              <circle className="scene-dust scene-dust-b" cx="-20" cy="326" r="9" fill="#ffffff" />
+              <path d="M8 304c8-16 22-20 34-14s22 2 30-4 18-2 22 18z" fill="#e58a57" />
+              <path d="M30 300c6-8 14-9 20-5s12 2 16-2 10 0 12 7z" fill="#e3bb6a" />
+              <path d="M2 304h96l-8 22H12z" fill="#2ea3ec" />
+              <path d="M100 326v-30h26l16 14v16z" fill="#a8e1ff" />
+              <path d="M108 302h16l10 9h-26z" fill="#0b2545" fillOpacity=".75" />
+              <rect x="10" y="324" width="134" height="6" rx="2" fill="#0f3a6b" />
+            </g>
+            <g className="scene-spin scene-spin-fast">
+              <circle cx="34" cy="334" r="11" fill="#061729" />
+              <circle cx="34" cy="334" r="4.5" fill="#8fc4ee" />
+              <circle cx="40" cy="334" r="1.6" fill="#061729" />
+            </g>
+            <g className="scene-spin scene-spin-fast">
+              <circle cx="70" cy="334" r="11" fill="#061729" />
+              <circle cx="70" cy="334" r="4.5" fill="#8fc4ee" />
+              <circle cx="76" cy="334" r="1.6" fill="#061729" />
+            </g>
+            <g className="scene-spin scene-spin-fast">
+              <circle cx="122" cy="334" r="11" fill="#061729" />
+              <circle cx="122" cy="334" r="4.5" fill="#8fc4ee" />
+              <circle cx="128" cy="334" r="1.6" fill="#061729" />
+            </g>
+          </g>
+          <rect x="0" y="346" width="640" height="54" fill="#0b2545" />
         </svg>
 
         <div className="relative z-10">
-          <p className="font-display text-5xl font-semibold leading-[1.05] text-white">
-            Weighed.
-            <br />
-            Separated.
-            <br />
-            Settled.
-          </p>
-          <p className="mt-5 text-xs text-side-muted">Private system. Authorised users only.</p>
+          <p className="font-display text-4xl font-semibold leading-tight text-white">Weighed. Separated. Settled.</p>
+          <p className="mt-3 text-xs text-side-muted">Private system. Authorised users only.</p>
         </div>
       </section>
 

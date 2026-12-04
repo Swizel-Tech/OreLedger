@@ -16,7 +16,7 @@ import { Badge, Card, LinkButton, Ring, StatCard } from "@/components/ui";
 import { appConfig } from "@/config/app";
 import { createClient } from "@/lib/supabase/server";
 import { statusLabels, statusTone, type LotStatus } from "@/lib/types";
-import { cn, formatDate, formatTime, todayISO, tonnesNumber } from "@/lib/utils";
+import { cn, formatDate, formatMoney, formatTime, todayISO, tonnesNumber } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -44,7 +44,7 @@ async function load() {
   const today = todayISO();
   const monthStart = `${today.slice(0, 7)}-01`;
 
-  const [settings, member, lots, stock, checks] = await Promise.all([
+  const [settings, member, lots, stock, checks, invoices, purchases] = await Promise.all([
     supabase.from("settings").select("*").maybeSingle(),
     supabase.rpc("is_app_user"),
     supabase
@@ -56,7 +56,14 @@ async function load() {
       .limit(1000),
     supabase.from("stock_on_hand").select("on_hand_kg"),
     supabase.from("lot_weight_check").select("lot_no, flagged").not("flagged", "is", null).order("lot_no", { ascending: false }).limit(200),
+    supabase.from("invoice_summary").select("direction, balance").is("voided_at", null).gt("balance", 0.004),
+    supabase.from("purchase_summary").select("balance").is("voided_at", null).gt("balance", 0.004),
   ]);
+  const unpaid = (invoices.data ?? []) as { direction: "in" | "out"; balance: number }[];
+  const owedIn = unpaid.filter((i) => i.direction === "in").reduce((sum, i) => sum + Number(i.balance), 0);
+  const owedOut =
+    unpaid.filter((i) => i.direction === "out").reduce((sum, i) => sum + Number(i.balance), 0) +
+    ((purchases.data ?? []) as { balance: number }[]).reduce((sum, p) => sum + Number(p.balance), 0);
 
   const tablesOk = !settings.error;
   const isMember = member.data === true;
@@ -109,6 +116,9 @@ async function load() {
     stockKg,
     flagged,
     streak,
+    owedIn,
+    owedOut,
+    moneyReady: !invoices.error,
     target: Number(s.monthly_target_tonnes ?? 0),
     monthName: new Intl.DateTimeFormat(appConfig.locale, { month: "long", timeZone: appConfig.timeZone }).format(new Date()),
   };
@@ -241,7 +251,14 @@ export default async function DashboardPage() {
           hint={d.flagged ? "Lots with weight unaccounted for" : "Every separated lot adds up"}
           href="/lots?show=all"
         />
-        <StatCard icon={Wallet} tone="plum" label="Owed to Wendish" value="—" hint="Arrives with invoices in Phase 2" />
+        <StatCard
+          icon={Wallet}
+          tone="plum"
+          label="Owed to Wendish"
+          value={d.moneyReady ? formatMoney(d.owedIn) : "—"}
+          hint={d.moneyReady ? `Wendish owes ${formatMoney(d.owedOut)}` : "Run the Phase 2 database file to switch this on"}
+          href="/invoices"
+        />
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-3">

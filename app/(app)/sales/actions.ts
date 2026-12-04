@@ -1,0 +1,72 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { sendAlert } from "@/lib/email";
+import { createClient } from "@/lib/supabase/server";
+import type { FormState } from "@/lib/types";
+import { formatMoney, todayISO } from "@/lib/utils";
+import { optionalText } from "@/lib/validation";
+
+const schema = z.object({
+  buyer_id: z.uuid("Choose the buyer"),
+  sale_date: z.iso.date("Enter the date").refine((d) => d <= todayISO(), "The date cannot be in the future"),
+  notes: optionalText(500),
+  items: z
+    .array(
+      z.object({
+        mineral_id: z.uuid("Choose a mineral on every line"),
+        weight_kg: z.coerce.number().positive("Weight must be more than 0"),
+        price_per_kg: z.coerce.number().positive("Enter a price on every line"),
+      }),
+    )
+    .min(1, "Add at least one mineral"),
+});
+
+export async function saveSale(_prev: FormState, formData: FormData): Promise<FormState> {
+  let items: unknown = [];
+  try {
+    items = JSON.parse(String(formData.get("items") ?? "[]"));
+  } catch {
+    return { error: "The sale lines could not be read. Try again." };
+  }
+  const parsed = schema.safeParse({
+    buyer_id: String(formData.get("buyer_id") ?? ""),
+    sale_date: String(formData.get("sale_date") ?? ""),
+    notes: String(formData.get("notes") ?? ""),
+    items,
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Check the form.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  }
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("create_sale", {
+    p_buyer: v.buyer_id,
+    p_date: v.sale_date,
+    p_notes: v.notes,
+    p_items: v.items,
+  });
+  if (error) return { error: error.message };
+
+  const total = v.items.reduce((sum, i) => sum + Math.round(i.weight_kg * i.price_per_kg * 100) / 100, 0);
+  const kg = v.items.reduce((sum, i) => sum + i.weight_kg, 0);
+  sendAlert(supabase, {
+    subject: `Sale recorded: ${formatMoney(total)}`,
+    heading: "Stock sold",
+    facts: [
+      ["Value", formatMoney(total)],
+      ["Weight", `${kg.toLocaleString("en-NG")} kg`],
+    ],
+    path: `/invoices/${data}`,
+    linkLabel: "Open the sales invoice",
+  });
+
+  revalidatePath("/sales");
+  revalidatePath("/invoices");
+  revalidatePath("/stock");
+  revalidatePath("/dashboard");
+  redirect(`/invoices/${data}`);
+}
