@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { appConfig } from "@/config/app";
+import { loadNotifications } from "@/lib/notifications";
 import { createClient, getSignedInUser } from "@/lib/supabase/server";
 
 const roleNames: Record<string, string> = { owner: "Owner", admin: "Administrator", clerk: "Clerk" };
@@ -22,7 +23,10 @@ export default async function SignedInLayout({ children }: LayoutProps<"/">) {
   if (!user) redirect("/login");
 
   const supabase = await createClient();
-  const { data: profile } = await supabase.from("app_users").select("full_name, role").eq("user_id", user.id).maybeSingle();
+  const [{ data: profile }, notifications] = await Promise.all([
+    supabase.from("app_users").select("full_name, role").eq("user_id", user.id).maybeSingle(),
+    loadNotifications(supabase),
+  ]);
 
   const today = new Intl.DateTimeFormat(appConfig.locale, {
     weekday: "long",
@@ -36,6 +40,7 @@ export default async function SignedInLayout({ children }: LayoutProps<"/">) {
     <AppShell
       person={{ name: firstName(profile?.full_name, user.email), role: roleNames[profile?.role ?? ""] ?? "No access yet" }}
       today={today}
+      notifications={notifications}
     >
       {children}
     </AppShell>

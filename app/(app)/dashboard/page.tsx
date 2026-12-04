@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   Award,
   Boxes,
-  CheckCircle2,
   CircleDashed,
   Flame,
   Lock,
@@ -143,14 +142,14 @@ function WeighbridgeArt({ className }: { className?: string }) {
 }
 
 const stateIcon = {
-  ok: <CheckCircle2 className="size-5 text-ok" aria-label="Done" />,
+  ok: null,
   todo: <CircleDashed className="size-5 text-warn" aria-label="To do" />,
   fail: <XCircle className="size-5 text-danger" aria-label="Needs attention" />,
 };
 
 export default async function DashboardPage() {
   const d = await load();
-  const setupDone = d.setup.every((c) => c.state === "ok");
+  const todo = d.setup.filter((c) => c.state !== "ok");
   const monthTonnes = d.monthKg / 1000;
   const pct = d.target > 0 ? (monthTonnes / d.target) * 100 : 0;
   const toGo = Math.max(d.target - monthTonnes, 0);
@@ -181,17 +180,17 @@ export default async function DashboardPage() {
 
       <div className="grid gap-5 lg:grid-cols-3">
         {/* The month's tonnage against the target: the one figure the shed runs on. */}
-        <section className="flex flex-wrap items-center gap-6 rounded-2xl bg-side p-6 text-side-ink shadow-card lg:col-span-2">
+        <section className="flex flex-col items-center gap-6 rounded-2xl bg-side p-6 text-center text-side-ink shadow-card sm:flex-row sm:text-left lg:col-span-2">
           <Ring pct={pct} size={156} tone="sky" label={d.target > 0 ? `${Math.round(pct)}% of the monthly target` : "No monthly target set"}>
             <div>
               <p className="font-display tabular text-4xl font-semibold leading-none text-white">{d.target > 0 ? `${Math.round(pct)}%` : "—"}</p>
               <p className="mt-1 text-xs text-side-muted">of target</p>
             </div>
           </Ring>
-          <div className="min-w-0 flex-1">
+          <div className="w-full min-w-0 flex-1">
             <p className="text-sm text-side-muted">Weighed in this {d.monthName}</p>
-            <p className="mt-1 flex items-baseline gap-2">
-              <span className="font-display tabular text-6xl font-semibold leading-none text-white">{tonnesNumber(d.monthKg)}</span>
+            <p className="mt-1 flex items-baseline justify-center gap-2 sm:justify-start">
+              <span className="font-display tabular text-5xl font-semibold leading-none text-white sm:text-6xl">{tonnesNumber(d.monthKg)}</span>
               <span className="text-lg font-medium text-highlight">tonnes</span>
             </p>
             <p className="mt-3 text-sm text-side-ink">
@@ -271,12 +270,12 @@ export default async function DashboardPage() {
               <ul className="divide-y divide-line">
                 {d.recent.map((l) => (
                   <li key={l.id}>
-                    <Link href={`/lots/${l.id}`} className="flex items-center gap-4 px-5 py-3.5 transition hover:bg-surface-2">
-                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-slate/12 text-slate">
+                    <Link href={`/lots/${l.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 transition hover:bg-surface-2">
+                      <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-slate/12 text-slate sm:grid">
                         <Truck className="size-5" aria-hidden="true" />
                       </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[15px] font-semibold">
+                      <div className="min-w-0 flex-1 basis-48">
+                        <p className="text-[15px] font-semibold sm:truncate">
                           {l.lot_no} <span className="font-normal text-muted">from {l.source === "own_purchase" ? "Wendish stock" : (l.customer?.name ?? "customer")}</span>
                         </p>
                         <p className="text-xs text-muted">
@@ -332,25 +331,23 @@ export default async function DashboardPage() {
         </Card>
       </div>
 
-      {!setupDone && (
-        <Card title="Finish setting up" className="mt-5">
-          <ul className="divide-y divide-line">
-            {d.setup.map((c) => (
-              <li key={c.label} className="flex items-start gap-3 px-5 py-3.5">
-                {stateIcon[c.state]}
-                <div className="flex-1">
-                  <p className="text-sm font-medium">{c.label}</p>
-                  <p className="text-sm text-muted">{c.detail}</p>
-                </div>
-                {c.href && c.state !== "ok" && (
-                  <Link href={c.href} className="text-sm font-medium text-brand hover:underline">
-                    Open
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        </Card>
+      {/* Only what is still outstanding is shown, and it disappears once done. */}
+      {todo.length > 0 && (
+        <ul className="mt-5 flex flex-col gap-2">
+          {todo.map((c) => (
+            <li key={c.label} className="flex flex-wrap items-center gap-3 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3">
+              {stateIcon[c.state]}
+              <p className="min-w-0 flex-1 text-sm">
+                <span className="font-semibold">{c.label}.</span> <span className="text-muted">{c.detail}</span>
+              </p>
+              {c.href && (
+                <Link href={c.href} className="rounded-full bg-brand px-3.5 py-1.5 text-sm font-medium text-brand-ink hover:bg-brand-strong">
+                  Open
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </>
   );

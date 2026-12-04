@@ -3,7 +3,8 @@ import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
-const PUBLIC_PATHS = ["/login", "/auth"];
+// The share-preview picture must be reachable without signing in, or link previews stay blank.
+const PUBLIC_PATHS = ["/login", "/auth", "/opengraph-image", "/twitter-image"];
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));

@@ -259,7 +259,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
                       <th className={th}>Mineral</th>
                       <th className={cn(th, "text-right")}>Weight</th>
                       <th className={th}>Goes to</th>
-                      <th className={th}>Weighed at</th>
+                      <th className={cn(th, "hidden md:table-cell")}>Weighed at</th>
                       {buyout && <th className={th}>Buy price (₦/kg)</th>}
                       {buyout && <th className={cn(th, "text-right")}>Value</th>}
                       {!locked && <th className={th}></th>}
@@ -271,10 +271,11 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
                         <td className={td}>
                           {o.mineral?.name ?? "—"}
                           {o.notes && <span className="block text-xs text-muted">{o.notes}</span>}
+                          <span className="block text-xs text-muted md:hidden">{formatDateTime(o.created_at)}</span>
                         </td>
                         <td className={cn(td, "tabular whitespace-nowrap text-right")}>{formatKg(o.weight_kg)}</td>
                         <td className={td}>{destinationLabels[o.destination]}</td>
-                        <td className={cn(td, "whitespace-nowrap text-muted")}>{formatDateTime(o.created_at)}</td>
+                        <td className={cn(td, "hidden whitespace-nowrap text-muted md:table-cell")}>{formatDateTime(o.created_at)}</td>
                         {buyout && (
                           <td className={td}>
                             {o.mineral?.is_waste ? (

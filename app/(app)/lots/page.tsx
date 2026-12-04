@@ -77,7 +77,36 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
               {active.key === "open" ? "Record a truckload with “New lot”." : "Nothing matches this filter."}
             </EmptyState>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <ul className="divide-y divide-line md:hidden">
+              {lots.map((l) => {
+                const check = checks.get(l.id);
+                return (
+                  <li key={l.id}>
+                    <Link href={`/lots/${l.id}`} className="flex items-start justify-between gap-3 px-4 py-3.5">
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-1.5 text-[15px] font-semibold text-brand">
+                          {l.lot_no}
+                          {check?.flagged && <AlertTriangle className="size-4 text-danger" aria-label="Weight check flagged" />}
+                        </p>
+                        <p className="truncate text-sm">
+                          {l.mineral?.name ?? "Ore"} from {l.source === "own_purchase" ? "Wendish stock" : (l.customer?.name ?? "customer")}
+                        </p>
+                        <p className="text-xs text-muted">
+                          {formatDate(l.arrival_date)}
+                          {l.arrival_time ? ` at ${formatTime(l.arrival_time)}` : ""}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1.5">
+                        <span className="font-display tabular text-lg font-semibold leading-none">{tonnesNumber(l.net_kg)} t</span>
+                        <Badge tone={statusTone[l.status]}>{statusLabels[l.status]}</Badge>
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full">
                 <thead className="border-b border-line">
                   <tr>
@@ -131,6 +160,7 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </Card>
       )}

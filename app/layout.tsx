@@ -5,10 +5,30 @@ import { appConfig } from "@/config/app";
 import "@fontsource-variable/fraunces/opsz.css";
 import "./globals.css";
 
+// Where the site lives, so shared links carry a full address for the preview picture.
+// NEXT_PUBLIC_SITE_URL wins if set; otherwise Vercel's own production address is used.
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
+
+const shareTitle = "Wendish Global Limited | Tin Shed ERP";
+const shareDescription = "Every truckload, from the scale to settlement: lots, separation, stock, invoices and investors in one private system.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: { default: appConfig.name, template: `%s · ${appConfig.name}` },
-  description: appConfig.tagline,
+  description: shareDescription,
+  applicationName: appConfig.name,
   robots: { index: false, follow: false },
+  openGraph: {
+    type: "website",
+    siteName: "Wendish Global Limited",
+    title: shareTitle,
+    description: shareDescription,
+    locale: "en_NG",
+    url: "/",
+  },
+  twitter: { card: "summary_large_image", title: shareTitle, description: shareDescription },
 };
 
 export const viewport: Viewport = {

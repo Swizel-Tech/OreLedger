@@ -24,7 +24,9 @@ import {
 } from "lucide-react";
 import { navItems, type NavItem } from "@/config/app";
 import { BrandName } from "@/components/brand-mark";
+import { NotificationBell } from "@/components/notification-bell";
 import { ThemeToggle } from "@/components/theme-toggle";
+import type { Notifications } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
 const icons: Record<string, LucideIcon> = {
@@ -153,7 +155,17 @@ function Sidebar({ person, onNavigate, onClose }: { person: Person; onNavigate?:
   );
 }
 
-export function AppShell({ person, today, children }: { person: Person; today: string; children: ReactNode }) {
+export function AppShell({
+  person,
+  today,
+  notifications,
+  children,
+}: {
+  person: Person;
+  today: string;
+  notifications: Notifications;
+  children: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const section = navItems.find((item) => isActive(pathname, item.href));
@@ -192,13 +204,15 @@ export function AppShell({ person, today, children }: { person: Person; today: s
           {pathname !== "/lots/new" && (
             <Link
               href="/lots/new"
-              className="hidden items-center gap-1.5 rounded-full bg-brand px-3.5 py-2 text-sm font-medium text-brand-ink shadow-sm transition hover:bg-brand-strong sm:inline-flex"
+              aria-label="New lot"
+              className="inline-flex size-9 items-center justify-center gap-1.5 rounded-full bg-brand text-sm font-medium text-brand-ink shadow-sm transition hover:bg-brand-strong sm:size-auto sm:px-3.5 sm:py-2"
             >
-              <Plus className="size-4" aria-hidden="true" /> New lot
+              <Plus className="size-4" aria-hidden="true" /> <span className="hidden sm:inline">New lot</span>
             </Link>
           )}
+          <NotificationBell notifications={notifications} />
           <ThemeToggle />
-          <span className="hidden items-center gap-2 border-l border-line pl-3 sm:flex">
+          <span className="hidden items-center gap-2 border-l border-line pl-3 md:flex">
             <Avatar name={person.name} className="size-8 text-sm" />
             <span className="text-sm font-medium">{person.name}</span>
           </span>

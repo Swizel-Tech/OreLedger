@@ -140,3 +140,54 @@ button:focus-visible {
     animation: none;
   }
 }
+
+/* Sign-in page: the animated panel. */
+.login-stage {
+  background:
+    radial-gradient(60rem 40rem at 85% -10%, rgb(10 124 201 / 0.55), transparent 60%),
+    radial-gradient(40rem 30rem at -10% 110%, rgb(92 200 255 / 0.18), transparent 60%),
+    #0b2545;
+}
+.login-orbit {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: login-spin 60s linear infinite;
+}
+.login-orbit-slow {
+  animation-duration: 90s;
+}
+.login-orbit-fast {
+  animation-duration: 9s;
+}
+.login-orbit-a {
+  animation-duration: 28s;
+}
+.login-orbit-b {
+  animation-duration: 40s;
+  animation-direction: reverse;
+}
+.login-orbit-c {
+  animation-duration: 18s;
+}
+.login-pulse {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: login-pulse 6s ease-in-out infinite;
+}
+@keyframes login-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes login-pulse {
+  50% {
+    transform: scale(1.12);
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-orbit,
+  .login-pulse {
+    animation: none;
+  }
+}
