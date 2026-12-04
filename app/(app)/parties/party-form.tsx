@@ -10,6 +10,14 @@ import { saveParty } from "./actions";
 
 const roles = Object.keys(roleLabels) as PartyRole[];
 
+// Each role keeps the colour it has in the contacts list.
+const roleChecked: Record<PartyRole, string> = {
+  customer: "has-checked:border-slate has-checked:bg-slate/12 has-checked:text-slate",
+  supplier: "has-checked:border-copper has-checked:bg-copper/12 has-checked:text-copper",
+  buyer: "has-checked:border-ok has-checked:bg-ok/12 has-checked:text-ok",
+  investor: "has-checked:border-plum has-checked:bg-plum/12 has-checked:text-plum",
+};
+
 export function PartyForm({ party, defaultRole }: { party?: Party; defaultRole?: PartyRole }) {
   const { state, pending, onSubmit } = useFormAction(saveParty.bind(null, party?.id ?? null));
   const e = state.fieldErrors ?? {};
@@ -27,7 +35,7 @@ export function PartyForm({ party, defaultRole }: { party?: Party; defaultRole?:
           <legend className="text-sm font-medium">Roles</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {roles.map((r) => (
-              <label key={r} className={cn("flex cursor-pointer items-center gap-2 rounded-full border border-line px-3.5 py-1.5 text-sm transition has-checked:border-brand has-checked:bg-brand/10 has-checked:font-medium")}>
+              <label key={r} className={cn("flex cursor-pointer items-center gap-2 rounded-full border border-line px-3.5 py-1.5 text-sm transition has-checked:font-medium", roleChecked[r])}>
                 <input type="checkbox" name="roles" value={r} defaultChecked={ticked.includes(r)} className="size-4 accent-[var(--brand)]" />
                 {roleLabels[r]}
               </label>

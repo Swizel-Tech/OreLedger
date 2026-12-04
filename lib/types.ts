@@ -116,6 +116,13 @@ export const destinationLabels: Record<OutputDestination, string> = {
   discarded: "Discarded",
 };
 
+export const roleTone: Record<PartyRole, "info" | "copper" | "ok" | "plum"> = {
+  customer: "info",
+  supplier: "copper",
+  buyer: "ok",
+  investor: "plum",
+};
+
 export const roleLabels: Record<PartyRole, string> = {
   customer: "Customer",
   supplier: "Supplier",

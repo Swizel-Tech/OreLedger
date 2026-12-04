@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, Scale } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import { Card, EmptyState, ErrorNote, StatCard } from "@/components/ui";
+import { Card, EmptyState, LoadProblem, StatCard } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { methodLabels } from "@/lib/types";
 import { cn, formatDate, formatMoney, todayISO } from "@/lib/utils";
@@ -75,7 +75,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
       </div>
 
       {error ? (
-        <ErrorNote>Could not load payments: {error.message}</ErrorNote>
+        <LoadProblem error={error} what="payments" />
       ) : (
         <Card>
           {shown.length === 0 ? (

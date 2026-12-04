@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import { Badge, Card, EmptyState, ErrorNote, LinkButton, td, th } from "@/components/ui";
+import { Badge, Card, EmptyState, LoadProblem, LinkButton, td, th } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import type { PurchaseSummary } from "@/lib/types";
 import { cn, formatDate, formatMoney, formatTonnes } from "@/lib/utils";
@@ -33,7 +33,7 @@ export default async function PurchasesPage() {
       />
 
       {error ? (
-        <ErrorNote>Could not load purchases: {error.message}</ErrorNote>
+        <LoadProblem error={error} what="purchases" />
       ) : (
         <Card>
           {purchases.length === 0 ? (

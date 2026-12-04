@@ -409,6 +409,42 @@ $$;
 
 
 -- ---------------------------------------------------------------------------
+-- Stock cannot go below zero
+-- ---------------------------------------------------------------------------
+
+-- A stock adjustment that removes weight is refused when there is not that
+-- much of the mineral on hand.
+create or replace function public.check_stock_adjustment()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_name text;
+  v_on_hand numeric;
+begin
+  if new.weight_kg >= 0 then
+    return new;
+  end if;
+
+  select name, on_hand_kg into v_name, v_on_hand
+  from public.stock_on_hand
+  where mineral_id = new.mineral_id;
+
+  if coalesce(v_on_hand, 0) + new.weight_kg < 0 then
+    raise exception 'Only % kg of % is in stock, so % kg cannot be removed.',
+      coalesce(v_on_hand, 0), coalesce(v_name, 'that mineral'), abs(new.weight_kg);
+  end if;
+  return new;
+end;
+$$;
+
+create trigger stock_adjustments_check
+before insert on public.stock_adjustments
+for each row execute function public.check_stock_adjustment();
+
+
+-- ---------------------------------------------------------------------------
 -- Access for signed-in users (row-level security still applies underneath)
 -- ---------------------------------------------------------------------------
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Check } from "lucide-react";
+import { Check, Hourglass } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const inputClass =
@@ -272,6 +272,9 @@ const badgeTones = {
   ok: "bg-ok/12 text-ok",
   warn: "bg-accent/15 text-warn",
   danger: "bg-danger/10 text-danger",
+  copper: "bg-copper/12 text-copper",
+  plum: "bg-plum/12 text-plum",
+  brand: "bg-brand/10 text-brand",
 };
 
 export function Badge({ tone = "neutral", children }: { tone?: keyof typeof badgeTones; children: ReactNode }) {
@@ -302,3 +305,28 @@ export function ErrorNote({ children }: { children: ReactNode }) {
 
 export const th = "px-5 py-3 text-left text-xs font-semibold text-muted";
 export const td = "px-5 py-3.5 text-sm";
+
+/**
+ * Shown when a page's data cannot be loaded. If the reason is that its part of
+ * the database has not been installed yet, a calm placeholder says so instead
+ * of a raw error.
+ */
+export function LoadProblem({ error, what }: { error: { message: string; code?: string }; what: string }) {
+  const notInstalled = error.code === "PGRST205" || error.code === "42P01" || /schema cache|does not exist/i.test(error.message);
+  if (!notInstalled) return <ErrorNote>Could not load {what}: {error.message}</ErrorNote>;
+  return (
+    <div className="rounded-2xl border border-dashed border-line bg-surface px-6 py-14 text-center shadow-card">
+      <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-brand/10 text-brand">
+        <Hourglass className="size-7" aria-hidden="true" />
+      </span>
+      <p className="font-display mt-4 text-2xl font-semibold">Almost ready</p>
+      <p className="mx-auto mt-2 max-w-md text-[15px] text-muted">
+        This section switches on once its part of the database is installed. Your {what} will show here after that.
+      </p>
+      <p className="mx-auto mt-4 max-w-md rounded-xl bg-surface-2 px-4 py-3 text-left text-sm text-muted">
+        For the administrator: run the latest file in <span className="font-medium text-ink">supabase/migrations/</span> in the Supabase SQL
+        editor, then reload this page.
+      </p>
+    </div>
+  );
+}

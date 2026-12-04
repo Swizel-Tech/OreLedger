@@ -21,6 +21,22 @@ export async function addAdjustment(_prev: FormState, formData: FormData): Promi
   const { direction, weight_kg, ...rest } = parsed.data;
 
   const supabase = await createClient();
+  if (direction === "remove") {
+    const { data: held } = await supabase.from("stock_on_hand").select("name, on_hand_kg").eq("mineral_id", rest.mineral_id).maybeSingle();
+    const onHand = Number(held?.on_hand_kg ?? 0);
+    if (weight_kg > onHand + 0.0005) {
+      return {
+        error: "Check the highlighted fields.",
+        fieldErrors: {
+          weight_kg: [
+            onHand <= 0
+              ? `There is no ${held?.name ?? "stock of this mineral"} in stock to remove`
+              : `Only ${onHand.toLocaleString("en-NG")} kg is in stock`,
+          ],
+        },
+      };
+    }
+  }
   const { error } = await supabase
     .from("stock_adjustments")
     .insert({ ...rest, weight_kg: direction === "add" ? weight_kg : -weight_kg });

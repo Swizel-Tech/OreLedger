@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, FileText, Plus } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import { Badge, Card, EmptyState, ErrorNote, LinkButton, StatCard, td, th } from "@/components/ui";
+import { Badge, Card, EmptyState, LoadProblem, LinkButton, StatCard, td, th } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { invoiceKindLabels, invoiceStatusLabels, invoiceStatusTone, type InvoiceSummary } from "@/lib/types";
 import { cn, formatDate, formatMoney } from "@/lib/utils";
@@ -83,7 +83,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
       </div>
 
       {error ? (
-        <ErrorNote>Could not load invoices: {error.message}</ErrorNote>
+        <LoadProblem error={error} what="invoices" />
       ) : (
         <Card>
           {shown.length === 0 ? (

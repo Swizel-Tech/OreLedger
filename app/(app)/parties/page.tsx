@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Badge, Card, EmptyState, ErrorNote, LinkButton, td, th } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { roleLabels, type Party, type PartyRole } from "@/lib/types";
+import { roleLabels, roleTone, type Party, type PartyRole } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Customers & contacts" };
@@ -87,7 +87,9 @@ export default async function PartiesPage({
                       <td className={td}>
                         <span className="flex flex-wrap gap-1">
                           {p.roles.map((r) => (
-                            <Badge key={r}>{roleLabels[r]}</Badge>
+                            <Badge key={r} tone={roleTone[r]}>
+                              {roleLabels[r]}
+                            </Badge>
                           ))}
                         </span>
                       </td>

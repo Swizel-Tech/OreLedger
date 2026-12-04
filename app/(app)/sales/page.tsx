@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import { Badge, Card, EmptyState, ErrorNote, LinkButton, td, th } from "@/components/ui";
+import { Badge, Card, EmptyState, LoadProblem, LinkButton, td, th } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { invoiceStatusLabels, invoiceStatusTone, type InvoiceSummary } from "@/lib/types";
 import { cn, formatDate, formatMoney } from "@/lib/utils";
@@ -33,7 +33,7 @@ export default async function SalesPage() {
         }
       />
       {error ? (
-        <ErrorNote>Could not load sales: {error.message}</ErrorNote>
+        <LoadProblem error={error} what="sales" />
       ) : (
         <Card>
           {sales.length === 0 ? (

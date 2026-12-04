@@ -73,7 +73,7 @@ export default async function StockPage() {
           </Card>
 
           <Card title="Adjust stock">
-            <AdjustForm minerals={all.map((s) => ({ id: s.mineral_id, name: s.name }))} today={todayISO()} />
+            <AdjustForm minerals={all.map((s) => ({ id: s.mineral_id, name: s.name, on_hand_kg: Number(s.on_hand_kg) }))} today={todayISO()} />
           </Card>
 
           <Card title="Recent adjustments" className="lg:col-span-2">
