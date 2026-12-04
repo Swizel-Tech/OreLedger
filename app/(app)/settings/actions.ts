@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import type { FormState } from "@/lib/types";
 
 const optionalText = z
   .string()
@@ -30,9 +31,8 @@ const schema = z.object({
   invoice_footer: optionalText,
 });
 
-export type SettingsState = { ok?: boolean; error?: string; fieldErrors?: Record<string, string[]> };
 
-export async function saveSettings(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
+export async function saveSettings(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = schema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return { error: "Check the highlighted fields.", fieldErrors: z.flattenError(parsed.error).fieldErrors };

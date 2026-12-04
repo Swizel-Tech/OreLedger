@@ -1,23 +1,133 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/coming-soon";
+import Link from "next/link";
+import { AlertTriangle, Plus } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
+import { Badge, Card, EmptyState, ErrorNote, LinkButton, td, th } from "@/components/ui";
+import { createClient } from "@/lib/supabase/server";
+import { settlementLabels, statusLabels, statusTone, type Lot, type LotStatus, type WeightCheck } from "@/lib/types";
+import { cn, formatDate, formatKg, formatPct } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Lots" };
 
-export default function LotsPage() {
+type Row = Lot & { customer: { name: string } | null; mineral: { name: string } | null };
+
+const filters: { key: string; label: string; statuses?: LotStatus[] }[] = [
+  { key: "open", label: "Open", statuses: ["received", "processing", "separated"] },
+  { key: "settled", label: "Settled", statuses: ["settled", "closed"] },
+  { key: "all", label: "All" },
+  { key: "void", label: "Void", statuses: ["void"] },
+];
+
+export default async function LotsPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+  const { show } = await searchParams;
+  const active = filters.find((f) => f.key === show) ?? filters[0];
+
+  const supabase = await createClient();
+  let query = supabase
+    .from("lots")
+    .select("*, customer:parties(name), mineral:minerals(name)")
+    .order("arrival_date", { ascending: false })
+    .order("lot_no", { ascending: false })
+    .limit(200);
+  if (active.statuses) query = query.in("status", active.statuses);
+  else query = query.neq("status", "void");
+
+  const [{ data, error }, { data: checkRows }] = await Promise.all([
+    query,
+    supabase.from("lot_weight_check").select("lot_id, recovery_pct, variance_pct, flagged"),
+  ]);
+  const lots = (data ?? []) as unknown as Row[];
+  const checks = new Map(
+    ((checkRows ?? []) as Pick<WeightCheck, "lot_id" | "recovery_pct" | "variance_pct" | "flagged">[]).map((c) => [c.lot_id, c]),
+  );
+
   return (
-    <ComingSoon
-      title="Lots"
-      phase={1}
-      description="Every truckload gets a lot number (LOT-2026-0001) that follows it from weigh-in to settlement."
-      features={[
-        "Weigh-in: truck, driver, ore type, gross and tare weight",
-        "Who brought it: a customer, or the ED's own purchase",
-        "How it settles: customer pays the separation fee, company buys the separated minerals (fee deducted), or company buys the raw ore",
-        "Separation fee: rate per tonne × net tonnes, waivable per lot",
-        "Separation results: each mineral out and its weight (grade noted at intake only)",
-        "Weight check: outputs + tailings against what came in, flagged past the tolerance",
-        "Photos of the weighbridge ticket and number plate",
-      ]}
-    />
+    <>
+      <PageHeader
+        title="Lots"
+        description="Every truckload, from weigh-in to settlement."
+        actions={
+          <LinkButton href="/lots/new">
+            <Plus className="size-4" aria-hidden="true" /> New lot
+          </LinkButton>
+        }
+      />
+
+      <div className="mb-4 flex flex-wrap gap-2">
+        {filters.map((f) => (
+          <Link
+            key={f.key}
+            href={f.key === "open" ? "/lots" : `/lots?show=${f.key}`}
+            className={cn(
+              "rounded-full border px-3 py-1 text-xs font-medium",
+              active.key === f.key ? "border-brand bg-brand text-brand-ink" : "border-line text-muted hover:text-ink",
+            )}
+          >
+            {f.label}
+          </Link>
+        ))}
+      </div>
+
+      {error ? (
+        <ErrorNote>Could not load lots: {error.message}</ErrorNote>
+      ) : (
+        <Card>
+          {lots.length === 0 ? (
+            <EmptyState title="No lots here">
+              {active.key === "open" ? "Record a truckload with “New lot”." : "Nothing matches this filter."}
+            </EmptyState>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="border-b border-line">
+                  <tr>
+                    <th className={th}>Lot</th>
+                    <th className={th}>Date</th>
+                    <th className={th}>From</th>
+                    <th className={th}>Ore</th>
+                    <th className={cn(th, "text-right")}>Net weight</th>
+                    <th className={th}>Settlement</th>
+                    <th className={th}>Status</th>
+                    <th className={cn(th, "text-right")}>Recovery</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {lots.map((l) => {
+                    const check = checks.get(l.id);
+                    return (
+                      <tr key={l.id}>
+                        <td className={td}>
+                          <Link href={`/lots/${l.id}`} className="whitespace-nowrap font-medium text-brand hover:underline">
+                            {l.lot_no}
+                          </Link>
+                        </td>
+                        <td className={cn(td, "whitespace-nowrap")}>{formatDate(l.arrival_date)}</td>
+                        <td className={td}>{l.source === "own_purchase" ? "ED (own ore)" : (l.customer?.name ?? "—")}</td>
+                        <td className={td}>{l.mineral?.name ?? "—"}</td>
+                        <td className={cn(td, "tabular whitespace-nowrap text-right")}>{formatKg(l.net_kg)}</td>
+                        <td className={td}>{l.settlement ? settlementLabels[l.settlement] : <span className="text-warn">Not decided</span>}</td>
+                        <td className={td}>
+                          <span className="flex items-center gap-1.5">
+                            <Badge tone={statusTone[l.status]}>{statusLabels[l.status]}</Badge>
+                            {check?.flagged && (
+                              <span title={`Weight check: ${formatPct(check.variance_pct)} unaccounted`}>
+                                <AlertTriangle className="size-4 text-danger" aria-label="Weight check flagged" />
+                              </span>
+                            )}
+                          </span>
+                        </td>
+                        <td className={cn(td, "tabular text-right")}>
+                          {check && l.status !== "received" ? formatPct(check.recovery_pct) : "—"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      )}
+    </>
   );
 }

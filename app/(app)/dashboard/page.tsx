@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CheckCircle2, CircleDashed, XCircle } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
+import { cn, formatKg } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -29,7 +30,7 @@ async function setupChecks(): Promise<Check[]> {
       state: tablesOk ? "ok" : "fail",
       detail: tablesOk
         ? "The database schema is installed."
-        : "Run supabase/migrations/…_initial_schema.sql in the Supabase SQL editor.",
+        : "Run both files in supabase/migrations/ in the Supabase SQL editor, in order.",
     },
     {
       label: "Access granted",
@@ -55,35 +56,68 @@ const stateIcon = {
   fail: <XCircle className="size-5 text-danger" aria-label="Needs attention" />,
 };
 
-const tiles = [
-  { label: "Lots in process", hint: "Phase 1" },
-  { label: "Stock on hand", hint: "Phase 1" },
-  { label: "Owed to the ED", hint: "Phase 2" },
-  { label: "Due to investors", hint: "Phase 3" },
-];
+type Tile = { label: string; value: string; hint: string; href?: string; alert?: boolean };
+
+async function loadTiles(): Promise<Tile[]> {
+  const supabase = await createClient();
+  const [open, stock, flagged] = await Promise.all([
+    supabase.from("lots").select("id", { count: "exact", head: true }).in("status", ["received", "processing", "separated"]),
+    supabase.from("stock_on_hand").select("on_hand_kg"),
+    supabase.from("lot_weight_check").select("lot_id", { count: "exact", head: true }).eq("flagged", true),
+  ]);
+  const stockKg = (stock.data ?? []).reduce((sum, r) => sum + Number(r.on_hand_kg), 0);
+  const flaggedCount = flagged.count ?? 0;
+  return [
+    { label: "Lots in process", value: open.error ? "—" : String(open.count ?? 0), hint: "Received, in separation or awaiting settlement", href: "/lots" },
+    { label: "Stock on hand", value: stock.error ? "—" : formatKg(stockKg), hint: "All minerals the company owns", href: "/stock" },
+    {
+      label: "Weight check flags",
+      value: flagged.error ? "—" : String(flaggedCount),
+      hint: flaggedCount ? "Lots with weight unaccounted for" : "No lots outside the tolerance",
+      href: "/lots?show=all",
+      alert: flaggedCount > 0,
+    },
+    { label: "Owed to the ED", value: "—", hint: "Live from Phase 2" },
+  ];
+}
 
 export default async function DashboardPage() {
-  const checks = await setupChecks();
+  const [checks, tiles] = await Promise.all([setupChecks(), loadTiles()]);
+  const setupDone = checks.every((c) => c.state === "ok");
 
   return (
     <>
       <PageHeader
         title="Dashboard"
-        description="The ED's overview. Figures appear here as each module is built."
+        description="The ED's overview of the shed. More figures appear as each module is built."
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {tiles.map((t) => (
-          <div key={t.label} className="rounded-xl border border-line bg-surface p-4">
-            <p className="text-sm text-muted">{t.label}</p>
-            <p className="tabular mt-2 text-2xl font-semibold">—</p>
-            <p className="mt-1 text-xs text-muted">Live from {t.hint}</p>
-          </div>
-        ))}
+        {tiles.map((t) => {
+          const body = (
+            <>
+              <p className="text-sm text-muted">{t.label}</p>
+              <p className={cn("tabular mt-2 text-2xl font-semibold", t.alert && "text-danger")}>{t.value}</p>
+              <p className="mt-1 text-xs text-muted">{t.hint}</p>
+            </>
+          );
+          const cls = "rounded-xl border border-line bg-surface p-4";
+          return t.href ? (
+            <Link key={t.label} href={t.href} className={cn(cls, "transition hover:border-brand")}>
+              {body}
+            </Link>
+          ) : (
+            <div key={t.label} className={cls}>
+              {body}
+            </div>
+          );
+        })}
       </div>
 
       <section className="mt-8 rounded-xl border border-line bg-surface">
-        <h2 className="border-b border-line px-5 py-3 text-sm font-semibold">Setup checklist</h2>
+        <h2 className="border-b border-line px-5 py-3 text-sm font-semibold">
+          Setup checklist{setupDone && <span className="ml-2 font-normal text-ok">All done</span>}
+        </h2>
         <ul className="divide-y divide-line">
           {checks.map((c) => (
             <li key={c.label} className="flex items-start gap-3 px-5 py-3.5">

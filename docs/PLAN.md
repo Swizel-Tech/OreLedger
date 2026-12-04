@@ -61,8 +61,8 @@ invoices, investment invoices, investor statements and free-form invoices.
 | Phase | Scope | Status |
 |---|---|---|
 | 0. Setup | Repo, Supabase, Vercel, login, layout, light/dark mode, settings, full database schema | ✅ Built |
-| 1. Lots | Contacts, weigh-in, separation outputs, weight check, stock | Next |
-| 2. Money | Separation invoices, buy-out settlements, ED purchases, sales, payments, PDF invoices | |
+| 1. Lots | Contacts, weigh-in, separation outputs, weight check, stock | ✅ Built (4 Dec 2026) |
+| 2. Money | Separation invoices, buy-out settlements, ED purchases, sales, payments, PDF invoices | Next |
 | 3. Investors | Investments linked to lots, dividend schedules, investor statements | |
 | 4. Overview | Live dashboard, expenses, reports, final polish, handover to the ED | |
 

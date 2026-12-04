@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useFormAction } from "@/components/use-form-action";
 import { cn } from "@/lib/utils";
-import { saveSettings, type SettingsState } from "./actions";
+import { saveSettings } from "./actions";
 
 export type SettingsValues = {
   business_name: string;
@@ -63,12 +63,12 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export function SettingsForm({ initial }: { initial: SettingsValues }) {
-  const [state, action, pending] = useActionState<SettingsState, FormData>(saveSettings, {});
+  const { state, pending, onSubmit } = useFormAction(saveSettings);
   const e = state.fieldErrors ?? {};
   const f = (name: keyof SettingsValues) => ({ name, defaultValue: initial[name], errors: e[name] });
 
   return (
-    <form action={action} className="flex flex-col gap-6">
+    <form onSubmit={onSubmit} className="flex flex-col gap-6">
       <Section title="Business details (shown on invoices)">
         <Field {...f("business_name")} label="Business name" hint="Trading name at the top of invoices." />
         <Field {...f("legal_name")} label="Registered name" />
