@@ -27,6 +27,10 @@ export function PaymentForm({
     setAmount("");
   });
   const e = state.fieldErrors ?? {};
+  // A problem with a field this form does not show must still be visible.
+  const shown = ["amount", "payment_date", "method", "reference", "notes"];
+  const hidden = Object.entries(e).find(([key, list]) => !shown.includes(key) && list?.length);
+  const message = hidden ? `${hidden[0]}: ${hidden[1]?.[0]}` : state.error && !Object.keys(e).length ? state.error : "";
   const tooMuch = Number(amount) > balance + 0.004;
 
   return (
@@ -72,12 +76,15 @@ export function PaymentForm({
       <Field label="Reference" error={e.reference?.[0]} hint="Transfer reference or receipt number.">
         <input name="reference" maxLength={80} className={inputClass} />
       </Field>
+      <Field label="Note" error={e.notes?.[0]}>
+        <input name="notes" maxLength={300} className={inputClass} />
+      </Field>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="ok" disabled={pending || tooMuch}>
           {pending ? "Saving…" : submitLabel}
         </Button>
-        <p role="status" className={state.error ? "text-sm text-danger" : "text-sm text-ok"}>
-          {state.error && !state.fieldErrors ? state.error : state.ok ? "Payment recorded." : ""}
+        <p role="status" className={message ? "text-sm text-danger" : "text-sm text-ok"}>
+          {message || (state.ok ? "Payment recorded. The receipt is in the list." : "")}
         </p>
       </div>
     </form>

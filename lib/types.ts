@@ -184,6 +184,8 @@ export type Payment = {
   notes: string | null;
   invoice_id: string | null;
   purchase_id: string | null;
+  /** Set once the receipts database update has been run. */
+  receipt_no?: string | null;
   created_at: string;
 };
 
@@ -255,3 +257,48 @@ export const methodLabels: Record<string, string> = {
   cheque: "Cheque",
   other: "Other",
 };
+
+export type Staff = {
+  id: string;
+  full_name: string;
+  job_title: string | null;
+  phone: string | null;
+  monthly_salary: number;
+  start_date: string | null;
+  active: boolean;
+  notes: string | null;
+};
+
+export type SalaryPayment = {
+  id: string;
+  staff_id: string;
+  /** First day of the month the pay is for. */
+  period: string;
+  kind: "salary" | "advance" | "bonus";
+  amount: number;
+  payment_date: string;
+  method: string;
+  reference: string | null;
+  notes: string | null;
+  voided_at: string | null;
+  created_at: string;
+};
+
+export type LabourEntry = {
+  id: string;
+  work_date: string;
+  worker_name: string;
+  phone: string | null;
+  task: string;
+  lot_id: string | null;
+  time_in: string | null;
+  time_out: string | null;
+  amount: number;
+  method: string;
+  reference: string | null;
+  notes: string | null;
+  logged_at: string;
+  voided_at: string | null;
+};
+
+export const salaryKindLabels: Record<SalaryPayment["kind"], string> = { salary: "Salary", advance: "Advance", bonus: "Bonus" };

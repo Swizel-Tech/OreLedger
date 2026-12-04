@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, Scale } from "lucide-react";
+import { ReceiptLink } from "@/components/receipt-link";
 import { PageHeader } from "@/components/page-header";
 import { Card, EmptyState, LoadProblem, StatCard } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -18,6 +19,7 @@ type Row = {
   reference: string | null;
   invoice_id: string | null;
   purchase_id: string | null;
+  receipt_no?: string | null;
   party: { name: string } | null;
   invoice: { invoice_no: string } | null;
   purchase: { purchase_no: string } | null;
@@ -36,7 +38,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("payments")
-    .select("id, payment_date, direction, amount, method, reference, invoice_id, purchase_id, party:parties(name), invoice:invoices(invoice_no), purchase:ore_purchases(purchase_no)")
+    .select("*, party:parties(name), invoice:invoices(invoice_no), purchase:ore_purchases(purchase_no)")
     .is("voided_at", null)
     .order("payment_date", { ascending: false })
     .order("created_at", { ascending: false })
@@ -95,6 +97,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                         {p.direction === "in" ? "From" : "To"} {p.party?.name ?? "—"}
                       </span>
                       <span className="block truncate text-xs text-muted">
+                        {p.receipt_no ? `${p.receipt_no}, ` : ""}
                         {formatDate(p.payment_date)}, {doc}, {methodLabels[p.method ?? "other"] ?? "Other"}
                         {p.reference ? `, ref ${p.reference}` : ""}
                       </span>
@@ -106,14 +109,15 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                   </>
                 );
                 return (
-                  <li key={p.id}>
+                  <li key={p.id} className="flex items-center gap-2 pr-4 transition hover:bg-surface-2">
                     {href ? (
-                      <Link href={href} className="flex items-center gap-4 px-5 py-3.5 transition hover:bg-surface-2">
+                      <Link href={href} className="flex min-w-0 flex-1 items-center gap-4 py-3.5 pl-5">
                         {body}
                       </Link>
                     ) : (
-                      <div className="flex items-center gap-4 px-5 py-3.5">{body}</div>
+                      <div className="flex min-w-0 flex-1 items-center gap-4 py-3.5 pl-5">{body}</div>
                     )}
+                    <ReceiptLink paymentId={p.id} receiptNo={p.receipt_no} voucher={p.direction === "out"} />
                   </li>
                 );
               })}

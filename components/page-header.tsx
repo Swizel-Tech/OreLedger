@@ -20,7 +20,7 @@ export function PageHeader({
         {back && (
           <Link
             href={back.href}
-            className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface py-1.5 pl-2.5 pr-3.5 text-sm font-medium text-muted transition hover:border-brand/50 hover:text-ink"
+            className="mb-3 inline-flex items-center gap-1.5 glass rounded-full py-1.5 pl-2.5 pr-3.5 text-sm font-medium text-muted transition hover:border-brand/50 hover:text-ink"
           >
             <ArrowLeft className="size-4" aria-hidden="true" /> {back.label}
           </Link>

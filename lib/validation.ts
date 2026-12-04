@@ -27,6 +27,12 @@ export const hints = {
 
 const blankToNull = (v: string) => (v === "" ? null : v);
 
+/**
+ * Optional fields: a field that is missing from the form counts as blank.
+ * Without this, a form that simply has no "notes" box fails with no message.
+ */
+const lenient = <T extends z.ZodType>(schema: T) => z.preprocess((v) => (v == null ? "" : v), schema);
+
 export const nameRule = (label = "Name") =>
   z
     .string()
@@ -36,37 +42,43 @@ export const nameRule = (label = "Name") =>
     .regex(/^[\p{L}\p{N} .,'&()/\-]+$/u, `${label} has characters that are not allowed`)
     .regex(twoLetters, `${label} needs letters, not just numbers`);
 
-export const optionalPerson = z
+const optionalPersonRule = z
   .string()
   .trim()
   .max(120)
   .refine((v) => v === "" || /^[\p{L} .'\-]{2,}$/u.test(v), "Use letters only for a person's name")
   .transform(blankToNull);
 
-export const optionalPhone = z
+const optionalPhoneRule = z
   .string()
   .trim()
   .refine((v) => v === "" || /^\+?[0-9][0-9 ()\-]{6,19}$/.test(v), "Enter a valid phone number")
   .transform(blankToNull);
 
-export const optionalPlate = z
+const optionalPlateRule = z
   .string()
   .trim()
   .refine((v) => v === "" || /^[A-Za-z0-9][A-Za-z0-9 \-]{2,11}$/.test(v), "Enter a valid plate number")
   .transform((v) => (v === "" ? null : v.toUpperCase()));
 
-export const optionalEmail = z
+const optionalEmailRule = z
   .string()
   .trim()
   .max(200)
   .refine((v) => v === "" || z.email().safeParse(v).success, "Enter a valid email")
   .transform((v) => (v === "" ? null : v.toLowerCase()));
 
-export const optionalText = (max = 300) => z.string().trim().max(max, "Too long").transform(blankToNull);
+export const optionalText = (max = 300) => lenient(z.string().trim().max(max, "Too long").transform(blankToNull));
 
 export const optionalNumber = (min: number, max: number, message: string) =>
-  z
-    .string()
-    .trim()
-    .transform((v) => (v === "" ? null : Number(v)))
-    .refine((v) => v === null || (Number.isFinite(v) && v >= min && v <= max), message);
+  lenient(
+    z
+      .string()
+      .trim()
+      .transform((v) => (v === "" ? null : Number(v)))
+      .refine((v) => v === null || (Number.isFinite(v) && v >= min && v <= max), message),
+  );
+export const optionalPerson = lenient(optionalPersonRule);
+export const optionalPhone = lenient(optionalPhoneRule);
+export const optionalPlate = lenient(optionalPlateRule);
+export const optionalEmail = lenient(optionalEmailRule);

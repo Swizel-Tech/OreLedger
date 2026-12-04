@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { sendAlert } from "@/lib/email";
+import { requireFeature } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/lib/types";
 import { formatMoney, todayISO } from "@/lib/utils";
@@ -25,6 +26,7 @@ const schema = z.object({
 });
 
 export async function saveSale(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireFeature("sales");
   let items: unknown = [];
   try {
     items = JSON.parse(String(formData.get("items") ?? "[]"));

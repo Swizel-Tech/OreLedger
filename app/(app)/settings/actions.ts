@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { requireFeature } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/lib/types";
 import { nameRule } from "@/lib/validation";
@@ -45,6 +46,7 @@ const schema = z.object({
 
 
 export async function saveSettings(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireFeature("settings");
   const parsed = schema.safeParse({ ...Object.fromEntries(formData), alerts_enabled: formData.get("alerts_enabled") === "on" });
   if (!parsed.success) {
     return { error: "Check the highlighted fields.", fieldErrors: z.flattenError(parsed.error).fieldErrors };

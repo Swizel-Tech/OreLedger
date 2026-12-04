@@ -190,7 +190,7 @@ export default async function DashboardPage() {
 
       <div className="grid gap-5 lg:grid-cols-3">
         {/* The month's tonnage against the target: the one figure the shed runs on. */}
-        <section className="flex flex-col items-center gap-6 rounded-2xl bg-side p-6 text-center text-side-ink shadow-card sm:flex-row sm:text-left lg:col-span-2">
+        <section className="flex flex-col items-center gap-6 side-glass rounded-2xl border border-white/10 p-6 text-center text-side-ink shadow-xl shadow-brand/25 sm:flex-row sm:text-left lg:col-span-2">
           <Ring pct={pct} size={156} tone="sky" label={d.target > 0 ? `${Math.round(pct)}% of the monthly target` : "No monthly target set"}>
             <div>
               <p className="font-display tabular text-4xl font-semibold leading-none text-white">{d.target > 0 ? `${Math.round(pct)}%` : "—"}</p>

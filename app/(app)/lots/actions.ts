@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { requireFeature } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState, LotSettlement, LotStatus } from "@/lib/types";
 import { sendAlert } from "@/lib/email";
@@ -51,6 +52,7 @@ const lotSchema = z
   });
 
 export async function saveLot(id: string | null, _prev: FormState, formData: FormData): Promise<FormState> {
+  await requireFeature("lots");
   const raw = Object.fromEntries(
     [
       "arrival_date", "arrival_time", "input_mineral_other", "purchase_id", "source", "customer_id", "settlement", "input_mineral_id", "gross_kg", "tare_kg",
@@ -132,6 +134,7 @@ export async function saveLot(id: string | null, _prev: FormState, formData: For
 const nextStatuses: LotStatus[] = ["received", "processing", "separated", "settled", "closed"];
 
 export async function setLotStatus(lotId: string, status: LotStatus, _prev: FormState): Promise<FormState> {
+  await requireFeature("lots");
   void _prev;
   if (!nextStatuses.includes(status)) return { error: "Unknown status." };
 
@@ -192,6 +195,7 @@ export async function setLotStatus(lotId: string, status: LotStatus, _prev: Form
 }
 
 export async function voidLot(lotId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  await requireFeature("lots");
   const reason = String(formData.get("reason") ?? "").trim();
   if (reason.length < 3) return { error: "Give a reason for voiding this lot." };
 
@@ -221,6 +225,7 @@ const outputSchema = z.object({
 });
 
 export async function addOutput(lotId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  await requireFeature("lots");
   const parsed = outputSchema.safeParse({
     mineral_id: String(formData.get("mineral_id") ?? ""),
     mineral_other: String(formData.get("mineral_other") ?? ""),
@@ -263,6 +268,7 @@ export async function addOutput(lotId: string, _prev: FormState, formData: FormD
 }
 
 export async function setOutputPrice(outputId: string, lotId: string, formData: FormData) {
+  await requireFeature("lots");
   const value = String(formData.get("buy_price_per_kg") ?? "").trim();
   const price = value === "" ? null : Number(value);
   if (price !== null && (!Number.isFinite(price) || price < 0)) return;
@@ -273,6 +279,7 @@ export async function setOutputPrice(outputId: string, lotId: string, formData: 
 }
 
 export async function voidOutput(outputId: string, lotId: string, formData: FormData) {
+  await requireFeature("lots");
   const reason = String(formData.get("reason") ?? "").trim() || "Entered in error";
   const supabase = await createClient();
   await supabase

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Scale } from "lucide-react";
 import { PaymentForm, VoidWithReason } from "@/components/money-forms";
+import { ReceiptLink } from "@/components/receipt-link";
 import { PageHeader } from "@/components/page-header";
 import { Button, Card, EmptyState, LinkButton } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -147,13 +148,16 @@ export default async function PurchasePage({ params }: { params: Promise<{ id: s
                         {pay.reference ? `, ref ${pay.reference}` : ""}
                       </p>
                     </div>
-                    {!isVoid && (
-                      <form action={voidPayment.bind(null, pay.id, null)}>
-                        <Button type="submit" variant="danger" small>
-                          Remove
-                        </Button>
-                      </form>
-                    )}
+                    <div className="flex shrink-0 items-center gap-2">
+                      <ReceiptLink paymentId={pay.id} receiptNo={pay.receipt_no} voucher />
+                      {!isVoid && (
+                        <form action={voidPayment.bind(null, pay.id, null)}>
+                          <Button type="submit" variant="danger" small>
+                            Remove
+                          </Button>
+                        </form>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>

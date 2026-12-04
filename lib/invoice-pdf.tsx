@@ -14,10 +14,10 @@ Font.register({
 Font.register({ family: "Fraunces", src: join(fonts, "Fraunces-SemiBold.woff"), fontWeight: 600 });
 Font.registerHyphenationCallback((word) => [word]);
 
-const navy = "#0b2545";
-const sky = "#0a7cc9";
-const muted = "#566a82";
-const line = "#d5e0ec";
+export const navy = "#0b2545";
+export const sky = "#0a7cc9";
+export const muted = "#566a82";
+export const line = "#d5e0ec";
 
 const s = StyleSheet.create({
   page: { fontFamily: "Geist", fontSize: 10, color: "#0f1f33", paddingBottom: 56 },
@@ -51,10 +51,10 @@ const s = StyleSheet.create({
 });
 
 // The ₦ sign is not in the PDF fonts, so amounts are written with the currency code.
-const num = new Intl.NumberFormat("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const ngn = (v: number) => `${v < 0 ? "-" : ""}NGN ${num.format(Math.abs(v))}`;
+export const num = new Intl.NumberFormat("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const ngn = (v: number) => `${v < 0 ? "-" : ""}NGN ${num.format(Math.abs(v))}`;
 const qty = new Intl.NumberFormat("en-NG", { maximumFractionDigits: 3 });
-const day = (v: string | null) =>
+export const day = (v: string | null) =>
   v ? new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" }).format(new Date(v)) : "";
 
 export type Business = {

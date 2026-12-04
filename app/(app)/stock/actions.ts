@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { requireFeature } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/lib/types";
 
@@ -14,6 +15,7 @@ const schema = z.object({
 });
 
 export async function addAdjustment(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireFeature("stock");
   const parsed = schema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return { error: "Check the highlighted fields.", fieldErrors: z.flattenError(parsed.error).fieldErrors };

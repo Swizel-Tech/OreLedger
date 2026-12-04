@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { resolveMineral } from "@/lib/minerals";
+import { requireFeature } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState, PurchaseSummary } from "@/lib/types";
 import { formatMoney, todayISO } from "@/lib/utils";
@@ -25,6 +26,7 @@ const schema = z.object({
 });
 
 export async function savePurchase(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireFeature("purchases");
   const raw = Object.fromEntries(
     ["purchase_date", "supplier_id", "site_location", "mineral_id", "mineral_other", "quantity_kg", "purchase_amount", "transport_cost", "other_costs", "notes"].map(
       (k) => [k, String(formData.get(k) ?? "")],
@@ -67,6 +69,7 @@ const paymentSchema = z.object({
 });
 
 export async function recordPurchasePayment(purchaseId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  await requireFeature("purchases");
   const parsed = paymentSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return { error: "Check the highlighted fields.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
@@ -100,6 +103,7 @@ export async function recordPurchasePayment(purchaseId: string, _prev: FormState
 }
 
 export async function voidPurchase(purchaseId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  await requireFeature("purchases");
   const reason = String(formData.get("reason") ?? "").trim();
   if (reason.length < 3) return { error: "Give a reason for voiding this purchase." };
 

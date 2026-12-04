@@ -1,10 +1,13 @@
 import { redirect } from "next/navigation";
+import { LockKeyhole } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
+import { BrandMark } from "@/components/brand-mark";
 import { appConfig } from "@/config/app";
-import { loadNotifications } from "@/lib/notifications";
-import { createClient, getSignedInUser } from "@/lib/supabase/server";
+import { canUse, getAccess } from "@/lib/access";
+import { loadNotifications, type Notifications } from "@/lib/notifications";
+import { createClient } from "@/lib/supabase/server";
 
-const roleNames: Record<string, string> = { owner: "Owner", admin: "Administrator", clerk: "Clerk" };
+const roleNames: Record<string, string> = { owner: "Owner", admin: "Administrator", staff: "Staff" };
 
 /** "Engr. Tochukwu Nnamdi" -> "Tochukwu". Titles are dropped; a one-word name is kept as it is. */
 function firstName(fullName: string | null | undefined, email: string | null) {
@@ -17,16 +20,50 @@ function firstName(fullName: string | null | undefined, email: string | null) {
   return local ? local.charAt(0).toUpperCase() + local.slice(1) : "You";
 }
 
+/** Signed in, but not on the staff list or switched off. */
+function NoAccount({ email }: { email: string | null }) {
+  return (
+    <main className="app-backdrop grid min-h-dvh place-items-center p-6">
+      <div className="glass w-full max-w-md rounded-3xl p-8 text-center">
+        <BrandMark className="mx-auto size-14" />
+        <span className="mx-auto mt-6 grid size-12 place-items-center rounded-2xl bg-warn/15 text-warn">
+          <LockKeyhole className="size-6" aria-hidden="true" />
+        </span>
+        <h1 className="font-display mt-4 text-2xl font-semibold">No access yet</h1>
+        <p className="mt-2 text-[15px] text-muted">
+          {email ?? "This account"} is signed in, but it has not been given access to {appConfig.name}, or its access was switched off. Ask the{" "}
+          {appConfig.ownerLabel} to switch it on.
+        </p>
+        <form action="/auth/signout" method="post" className="mt-6">
+          <button type="submit" className="rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-brand-ink hover:bg-brand-strong">
+            Sign out
+          </button>
+        </form>
+      </div>
+    </main>
+  );
+}
+
+/** A person only gets notices for the sections they can open. */
+function visibleNotices(all: Notifications, can: (href: string) => boolean): Notifications {
+  return { attention: all.attention.filter((n) => can(n.href)), activity: all.activity.filter((n) => can(n.href)) };
+}
+
 export default async function SignedInLayout({ children }: LayoutProps<"/">) {
   // The proxy already redirects signed-out visitors; this is a second check on the server.
-  const user = await getSignedInUser();
-  if (!user) redirect("/login");
+  const access = await getAccess();
+  if (!access) redirect("/login");
+  if (!access.role) return <NoAccount email={access.email} />;
 
   const supabase = await createClient();
-  const [{ data: profile }, notifications] = await Promise.all([
-    supabase.from("app_users").select("full_name, role").eq("user_id", user.id).maybeSingle(),
-    loadNotifications(supabase),
-  ]);
+  const notifications = visibleNotices(await loadNotifications(supabase), (href) => {
+    if (href.startsWith("/invoices") || href.startsWith("/payments")) return canUse(access, "invoices");
+    if (href.startsWith("/lots")) return canUse(access, "lots");
+    if (href.startsWith("/purchases")) return canUse(access, "purchases");
+    if (href.startsWith("/sales")) return canUse(access, "sales");
+    if (href.startsWith("/stock")) return canUse(access, "stock");
+    return true;
+  });
 
   const today = new Intl.DateTimeFormat(appConfig.locale, {
     weekday: "long",
@@ -38,7 +75,9 @@ export default async function SignedInLayout({ children }: LayoutProps<"/">) {
 
   return (
     <AppShell
-      person={{ name: firstName(profile?.full_name, user.email), role: roleNames[profile?.role ?? ""] ?? "No access yet" }}
+      person={{ name: firstName(access.fullName, access.email), role: roleNames[access.role] }}
+      allowed={access.allowed}
+      isManager={access.isManager}
       today={today}
       notifications={notifications}
     >

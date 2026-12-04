@@ -16,25 +16,50 @@ export const appConfig = {
   timeZone: "Africa/Lagos",
 } as const;
 
+/**
+ * Features a staff account can be given. The owner and admins have all of them.
+ * The keys are stored in the database (app_users.permissions), so do not rename them.
+ */
+export const features = [
+  { key: "lots", label: "Lots", hint: "Weigh trucks in, record separation and settle lots." },
+  { key: "purchases", label: "Ore purchases", hint: "Ore that Wendish buys from mining sites." },
+  { key: "stock", label: "Stock", hint: "See and adjust Wendish stock." },
+  { key: "sales", label: "Sales", hint: "Sell stock to buyers." },
+  { key: "invoices", label: "Invoices & payments", hint: "Invoices, payments in and out, receipts." },
+  { key: "payroll", label: "Salaries & wages", hint: "Permanent staff salaries and the daily labour register." },
+  { key: "expenses", label: "Expenses", hint: "Running costs of the shed." },
+  { key: "investors", label: "Investors", hint: "Investments and dividends. Keep this off for most staff." },
+  { key: "contacts", label: "Customers & contacts", hint: "Customers, suppliers, buyers and investors." },
+  { key: "reports", label: "Reports", hint: "Totals and profit reports." },
+  { key: "settings", label: "Settings", hint: "Business details, rates and alerts." },
+] as const;
+
+export type FeatureKey = (typeof features)[number]["key"];
+export const featureKeys = features.map((f) => f.key) as FeatureKey[];
+
 export type NavItem = {
   href: string;
   label: string;
   phase: number;
   group: "Operations" | "Money" | "Investors" | "Admin";
+  /** Feature needed to see the page. "manager" = owner and admins only. None = everyone. */
+  feature?: FeatureKey | "manager";
 };
 
 /** Sidebar menu. `phase` is the build phase in docs/PLAN.md that delivers the page. */
 export const navItems: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", phase: 4, group: "Operations" },
-  { href: "/lots", label: "Lots", phase: 1, group: "Operations" },
-  { href: "/purchases", label: "Ore purchases", phase: 2, group: "Operations" },
-  { href: "/stock", label: "Stock", phase: 1, group: "Operations" },
-  { href: "/sales", label: "Sales", phase: 2, group: "Money" },
-  { href: "/invoices", label: "Invoices", phase: 2, group: "Money" },
-  { href: "/payments", label: "Payments", phase: 2, group: "Money" },
-  { href: "/expenses", label: "Expenses", phase: 4, group: "Money" },
-  { href: "/investors", label: "Investors", phase: 3, group: "Investors" },
-  { href: "/parties", label: "Customers & contacts", phase: 1, group: "Admin" },
-  { href: "/reports", label: "Reports", phase: 4, group: "Admin" },
-  { href: "/settings", label: "Settings", phase: 0, group: "Admin" },
+  { href: "/lots", label: "Lots", phase: 1, group: "Operations", feature: "lots" },
+  { href: "/purchases", label: "Ore purchases", phase: 2, group: "Operations", feature: "purchases" },
+  { href: "/stock", label: "Stock", phase: 1, group: "Operations", feature: "stock" },
+  { href: "/sales", label: "Sales", phase: 2, group: "Money", feature: "sales" },
+  { href: "/invoices", label: "Invoices", phase: 2, group: "Money", feature: "invoices" },
+  { href: "/payments", label: "Payments", phase: 2, group: "Money", feature: "invoices" },
+  { href: "/payroll", label: "Salaries & wages", phase: 2, group: "Money", feature: "payroll" },
+  { href: "/expenses", label: "Expenses", phase: 4, group: "Money", feature: "expenses" },
+  { href: "/investors", label: "Investors", phase: 3, group: "Investors", feature: "investors" },
+  { href: "/parties", label: "Customers & contacts", phase: 1, group: "Admin", feature: "contacts" },
+  { href: "/reports", label: "Reports", phase: 4, group: "Admin", feature: "reports" },
+  { href: "/team", label: "Team & access", phase: 2, group: "Admin", feature: "manager" },
+  { href: "/settings", label: "Settings", phase: 0, group: "Admin", feature: "settings" },
 ];

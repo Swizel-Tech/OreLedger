@@ -29,11 +29,9 @@ export default async function OpengraphImage() {
         <div style={{ position: "absolute", right: -160, top: -160, width: 640, height: 640, borderRadius: 640, border: "2px solid rgba(92,200,255,0.25)", display: "flex" }} />
         <div style={{ position: "absolute", right: -60, top: -60, width: 440, height: 440, borderRadius: 440, border: "2px solid rgba(92,200,255,0.35)", display: "flex" }} />
         <div style={{ position: "absolute", right: 40, top: 40, width: 240, height: 240, borderRadius: 240, background: "rgba(92,200,255,0.12)", border: "2px solid rgba(92,200,255,0.5)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <svg width="150" height="150" viewBox="0 0 40 40">
-            <path d="M7 12h6.5v17z" fill="#a8e1ff" />
-            <path d="M13.5 12H20l-6.5 17z" fill="#2ea3ec" />
-            <path d="M20 12h6.5v17z" fill="#a8e1ff" />
-            <path d="M26.5 12H33l-6.5 17z" fill="#2ea3ec" />
+          <svg width="150" height="150" viewBox="0 0 48 48">
+            <path d="M10.5 15.5 17 33l7-14.5L31 33l6.5-17.5" fill="none" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="24" cy="12.5" r="2.6" fill="#ffd36b" />
           </svg>
         </div>
 

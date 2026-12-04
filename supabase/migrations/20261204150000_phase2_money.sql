@@ -144,6 +144,7 @@ begin
 end;
 $$;
 
+drop trigger if exists payments_check on public.payments;
 create trigger payments_check
 before insert on public.payments
 for each row execute function public.check_payment();
@@ -177,6 +178,7 @@ begin
 end;
 $$;
 
+drop trigger if exists payments_refresh_invoice on public.payments;
 create trigger payments_refresh_invoice
 after insert or update on public.payments
 for each row execute function public.refresh_invoice_status();
@@ -439,6 +441,7 @@ begin
 end;
 $$;
 
+drop trigger if exists stock_adjustments_check on public.stock_adjustments;
 create trigger stock_adjustments_check
 before insert on public.stock_adjustments
 for each row execute function public.check_stock_adjustment();

@@ -94,3 +94,10 @@ invoices, investment invoices, investor statements and free-form invoices.
 - The business name, RC number and bank details for invoice headers (Settings page).
 - Fixed-rate investments: is the rate per week, per month, per year or for the whole term?
   The schema supports all four.
+
+## Added on 4 December 2026 (after Phase 2)
+
+- **Receipts.** Every payment gets a receipt number (RCT-2026-0001). Money in prints as a Receipt, money out as a Payment voucher: `/payments/[id]/receipt`.
+- **Salaries & wages** (`/payroll`). Permanent staff on a monthly salary with pay history, and a daily register for labourers (who, what for, how much, time logged).
+- **Team & access** (`/team`). The owner and admins create staff sign-ins and switch sections on or off per person. Investors, payroll, expenses and settings are also locked in the database (row level security), not only hidden in the menu. Needs `SUPABASE_SECRET_KEY` on the server to create sign-ins.
+- **Database file:** `supabase/migrations/20261205000000_receipts_payroll_access.sql`.

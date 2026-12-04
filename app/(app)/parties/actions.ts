@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { requireFeature } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/lib/types";
 import { nameRule, optionalEmail, optionalPhone, optionalText } from "@/lib/validation";
@@ -18,6 +19,7 @@ const schema = z.object({
 });
 
 export async function saveParty(id: string | null, _prev: FormState, formData: FormData): Promise<FormState> {
+  await requireFeature("contacts");
   const parsed = schema.safeParse({
     name: formData.get("name") ?? "",
     roles: formData.getAll("roles"),

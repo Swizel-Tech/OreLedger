@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { sendAlert } from "@/lib/email";
+import { canUse, getAccess, requireFeature } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { invoiceTitles, type FormState, type InvoiceSummary } from "@/lib/types";
 import { formatMoney, todayISO } from "@/lib/utils";
@@ -19,6 +20,7 @@ function refreshMoney(invoiceId?: string) {
 
 /** Creates the invoice or settlement statement for a lot, or opens the one it already has. */
 export async function createLotInvoice(lotId: string, _prev: FormState): Promise<FormState> {
+  await requireFeature("invoices");
   void _prev;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_lot_invoice", { p_lot: lotId });
@@ -54,6 +56,7 @@ const paymentSchema = z.object({
 });
 
 export async function recordPayment(invoiceId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  await requireFeature("invoices");
   const parsed = paymentSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return { error: "Check the highlighted fields.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
@@ -92,6 +95,9 @@ export async function recordPayment(invoiceId: string, _prev: FormState, formDat
 }
 
 export async function voidPayment(paymentId: string, invoiceId: string | null, formData: FormData) {
+  // Payments are removed from an invoice or from an ore purchase.
+  const access = await getAccess();
+  if (!canUse(access, "invoices") && !canUse(access, "purchases")) redirect("/no-access");
   const reason = String(formData.get("reason") ?? "").trim() || "Entered in error";
   const supabase = await createClient();
   await supabase
@@ -104,6 +110,7 @@ export async function voidPayment(paymentId: string, invoiceId: string | null, f
 }
 
 export async function voidInvoice(invoiceId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  await requireFeature("invoices");
   const reason = String(formData.get("reason") ?? "").trim();
   if (reason.length < 3) return { error: "Give a reason for voiding this invoice." };
 
@@ -136,6 +143,7 @@ const customSchema = z.object({
 });
 
 export async function saveCustomInvoice(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireFeature("invoices");
   let items: unknown = [];
   try {
     items = JSON.parse(String(formData.get("items") ?? "[]"));

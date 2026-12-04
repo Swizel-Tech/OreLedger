@@ -18,14 +18,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
-      <section className="login-stage relative hidden flex-col gap-10 overflow-hidden p-12 text-side-ink lg:flex">
-        <div className="relative z-10 flex items-center gap-3 text-white">
-          <BrandMark className="size-10" />
-          <span className="font-display text-xl font-semibold">{appConfig.name}</span>
-        </div>
-
+      <section className="login-stage relative hidden flex-col overflow-hidden p-10 text-side-ink lg:flex">
         {/* The shed at work: ore rides the belt in, and a loaded truck heads out. */}
-        <svg aria-hidden="true" viewBox="0 0 640 400" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 bottom-0 h-[72%] w-full">
+        <svg aria-hidden="true" viewBox="0 0 640 400" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 bottom-0 h-[58%] w-full">
           <defs>
             <linearGradient id="hill-far" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#1a4f86" />
@@ -116,9 +111,24 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <rect x="0" y="346" width="640" height="54" fill="#0b2545" />
         </svg>
 
-        <div className="relative z-10">
-          <p className="font-display text-4xl font-semibold leading-tight text-white">Weighed. Separated. Settled.</p>
-          <p className="mt-3 text-xs text-side-muted">Private system. Authorised users only.</p>
+        {/* One card holds the name, the line and the three steps, so the panel reads as a whole. */}
+        <div className="login-glass relative z-10 max-w-lg rounded-[2rem] p-8">
+          <div className="flex items-center gap-4">
+            <BrandMark className="size-14" />
+            <div className="border-l border-white/20 pl-4 leading-none">
+              <p className="font-display text-2xl font-semibold tracking-tight text-white">{appConfig.name}</p>
+              <p className="mt-2 text-sm font-medium text-highlight">{appConfig.tagline}</p>
+            </div>
+          </div>
+          <p className="font-display mt-8 text-[2.6rem] font-semibold leading-[1.05] text-white">
+            Weighed. Separated. Settled.
+          </p>
+          <ul className="mt-6 flex flex-wrap gap-2 text-sm font-medium text-white">
+            <li className="rounded-full border border-white/20 bg-sky-400/25 px-3.5 py-1.5">Trucks on the scale</li>
+            <li className="rounded-full border border-white/20 bg-amber-400/25 px-3.5 py-1.5">Minerals in stock</li>
+            <li className="rounded-full border border-white/20 bg-emerald-400/25 px-3.5 py-1.5">Money in and out</li>
+          </ul>
+          <p className="mt-6 text-xs text-side-ink/70">Private system. Authorised users only.</p>
         </div>
       </section>
 
@@ -126,10 +136,13 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <div className="flex justify-end">
           <ThemeToggle />
         </div>
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center">
+        <div className="glass mx-auto my-auto w-full max-w-md rounded-[2rem] p-7 sm:p-9">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <BrandMark className="size-10" />
-            <span className="font-display text-xl font-semibold">{appConfig.name}</span>
+            <BrandMark className="size-11" />
+            <span className="leading-none">
+              <span className="font-display block text-xl font-semibold">{appConfig.name}</span>
+              <span className="mt-1.5 block text-xs font-medium text-brand">{appConfig.tagline}</span>
+            </span>
           </div>
           <h1 className="font-display text-4xl font-semibold">Welcome back</h1>
           <p className="mt-1.5 text-[15px] text-muted">Sign in with the email and password set up for you.</p>

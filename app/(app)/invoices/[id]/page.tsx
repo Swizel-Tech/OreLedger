@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Download } from "lucide-react";
 import { ActionlessNote } from "./parts";
 import { PaymentForm, VoidWithReason } from "@/components/money-forms";
+import { ReceiptLink } from "@/components/receipt-link";
 import { PageHeader } from "@/components/page-header";
 import { Badge, Button, Card, EmptyState, buttonClass, td, th } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -66,7 +67,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         {/* The document, laid out the way the PDF prints. */}
-        <article className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+        <article className="overflow-hidden rounded-2xl glass">
           <header className="flex flex-wrap items-start justify-between gap-6 bg-side px-6 py-6 text-side-ink sm:px-8">
             <div>
               <p className="font-display text-2xl font-semibold text-white">{biz.business_name ?? "Wendish Global Limited"}</p>
@@ -206,13 +207,16 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                         {p.reference ? `, ref ${p.reference}` : ""}
                       </p>
                     </div>
-                    {!isVoid && (
-                      <form action={voidPayment.bind(null, p.id, inv.id)}>
-                        <Button type="submit" variant="danger" small title="Remove this payment (kept in the audit log)">
-                          Remove
-                        </Button>
-                      </form>
-                    )}
+                    <div className="flex shrink-0 items-center gap-2">
+                      <ReceiptLink paymentId={p.id} receiptNo={p.receipt_no} voucher={!incoming} />
+                      {!isVoid && (
+                        <form action={voidPayment.bind(null, p.id, inv.id)}>
+                          <Button type="submit" variant="danger" small title="Remove this payment (kept in the audit log)">
+                            Remove
+                          </Button>
+                        </form>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>
