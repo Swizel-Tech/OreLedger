@@ -151,7 +151,7 @@ export function NotificationBell({ notifications }: { notifications: Notificatio
       </button>
 
       {open && (
-        <div className="fixed inset-x-3 top-[4.25rem] z-40 max-h-[75dvh] overflow-y-auto rounded-2xl glass sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-[23rem]">
+        <div className="fixed inset-x-3 top-[4.25rem] z-40 max-h-[75dvh] overflow-y-auto rounded-2xl border border-line bg-surface shadow-2xl shadow-black/25 sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-[23rem]">
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
             <p className="font-display text-lg font-semibold">Notifications</p>
             {anything && (

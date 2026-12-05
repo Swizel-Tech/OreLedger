@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Clock, HardHat } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Button, Card, EmptyState, LoadProblem } from "@/components/ui";
+import { getAccess } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { methodLabels, type LabourEntry } from "@/lib/types";
 import { cn, formatDate, formatDateTime, formatMoney, formatTime, nowTime, todayISO } from "@/lib/utils";
@@ -56,6 +57,9 @@ export default async function LabourPage({ searchParams }: { searchParams: Promi
     const rows = week.filter((w) => w.work_date === d);
     return { date: d, count: rows.length, total: rows.reduce((sum, w) => sum + Number(w.amount), 0) };
   });
+  const access = await getAccess();
+  const me = access?.fullName ?? "";
+  const payers = [...new Set([me, ...entries.map((l) => l.paid_by ?? "")].filter(Boolean))];
   const knownNames = [...new Set(((namesRes.data ?? []) as { worker_name: string }[]).map((n) => n.worker_name))].slice(0, 80);
 
   return (
@@ -89,7 +93,7 @@ export default async function LabourPage({ searchParams }: { searchParams: Promi
       </nav>
 
       <div className="flex flex-col gap-6">
-        <LabourForm key={date} date={date} today={today} now={nowTime()} lots={(lotsRes.data ?? []) as { id: string; lot_no: string }[]} knownNames={knownNames} />
+        <LabourForm key={date} payers={payers} me={me} date={date} today={today} now={nowTime()} lots={(lotsRes.data ?? []) as { id: string; lot_no: string }[]} knownNames={knownNames} />
 
         <Card
           title={`Register for ${formatDate(date)}`}
@@ -130,7 +134,10 @@ export default async function LabourPage({ searchParams }: { searchParams: Promi
                           {l.time_out ? ` to ${formatTime(l.time_out)}` : ""}
                         </span>
                       ) : null}
-                      <span>{methodLabels[l.method] ?? "Other"}</span>
+                      <span>
+                        {methodLabels[l.method] ?? "Other"}
+                        {l.paid_by ? `, paid by ${l.paid_by}` : ""}
+                      </span>
                     </p>
                   </div>
                   <span className="font-display tabular whitespace-nowrap text-lg font-semibold">{formatMoney(Number(l.amount))}</span>

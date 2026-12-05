@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, Scale } from "lucide-react";
 import { ReceiptLink } from "@/components/receipt-link";
+import { ListSearch } from "@/components/list-search";
 import { PageHeader } from "@/components/page-header";
 import { Card, EmptyState, LoadProblem, StatCard } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -76,6 +77,8 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
         ))}
       </div>
 
+      <ListSearch placeholder="Search by receipt number, name, invoice, date or amount" />
+
       {error ? (
         <LoadProblem error={error} what="payments" />
       ) : (
@@ -109,7 +112,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                   </>
                 );
                 return (
-                  <li key={p.id} className="flex items-center gap-2 pr-4 transition hover:bg-surface-2">
+                  <li key={p.id} data-row className="flex items-center gap-2 pr-4 transition hover:bg-surface-2">
                     {href ? (
                       <Link href={href} className="flex min-w-0 flex-1 items-center gap-4 py-3.5 pl-5">
                         {body}

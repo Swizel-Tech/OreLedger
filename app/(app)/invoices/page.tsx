@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, FileText, Plus } from "lucide-react";
+import { ListSearch } from "@/components/list-search";
 import { PageHeader } from "@/components/page-header";
 import { Badge, Card, EmptyState, LoadProblem, LinkButton, StatCard, td, th } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -82,6 +83,8 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
         ))}
       </div>
 
+      <ListSearch placeholder="Search by number, name, lot, date or amount" />
+
       {error ? (
         <LoadProblem error={error} what="invoices" />
       ) : (
@@ -94,7 +97,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
             <>
               <ul className="divide-y divide-line md:hidden">
                 {shown.map((i) => (
-                  <li key={i.id}>
+                  <li key={i.id} data-row>
                     <Link href={`/invoices/${i.id}`} className="flex items-start justify-between gap-3 px-4 py-3.5">
                       <div className="min-w-0">
                         <p className="text-[15px] font-semibold text-brand">{i.invoice_no}</p>
@@ -127,7 +130,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                   </thead>
                   <tbody className="divide-y divide-line">
                     {shown.map((i) => (
-                      <tr key={i.id}>
+                      <tr key={i.id} data-row>
                         <td className={td}>
                           <Link href={`/invoices/${i.id}`} className="whitespace-nowrap font-medium text-brand hover:underline">
                             {i.invoice_no}

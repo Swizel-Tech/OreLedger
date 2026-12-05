@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import { ListSearch } from "@/components/list-search";
 import { PageHeader } from "@/components/page-header";
 import { Badge, Card, EmptyState, LoadProblem, LinkButton, td, th } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -32,6 +33,8 @@ export default async function PurchasesPage() {
         }
       />
 
+      <ListSearch placeholder="Search by number, supplier, site, mineral or date" />
+
       {error ? (
         <LoadProblem error={error} what="purchases" />
       ) : (
@@ -42,7 +45,7 @@ export default async function PurchasesPage() {
             <>
               <ul className="divide-y divide-line md:hidden">
                 {purchases.map((p) => (
-                  <li key={p.id}>
+                  <li key={p.id} data-row>
                     <Link href={`/purchases/${p.id}`} className="flex items-start justify-between gap-3 px-4 py-3.5">
                       <div className="min-w-0">
                         <p className="text-[15px] font-semibold text-brand">{p.purchase_no}</p>
@@ -75,7 +78,7 @@ export default async function PurchasesPage() {
                   </thead>
                   <tbody className="divide-y divide-line">
                     {purchases.map((p) => (
-                      <tr key={p.id}>
+                      <tr key={p.id} data-row>
                         <td className={td}>
                           <Link href={`/purchases/${p.id}`} className="whitespace-nowrap font-medium text-brand hover:underline">
                             {p.purchase_no}

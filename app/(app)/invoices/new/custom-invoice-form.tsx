@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { FileText, ListPlus, Plus, Trash2 } from "lucide-react";
 import { Button, Field, FormSection, LinkButton, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
-import { formatMoney } from "@/lib/utils";
+import { cn, formatMoney } from "@/lib/utils";
+import { hints, patterns } from "@/lib/validation";
 import { saveCustomInvoice } from "../actions";
 
 type Line = { key: number; description: string; quantity: string; unit: string; unit_price: string };
@@ -13,10 +13,12 @@ type Line = { key: number; description: string; quantity: string; unit: string; 
 const blank = (key: number): Line => ({ key, description: "", quantity: "1", unit: "", unit_price: "" });
 const amount = (l: Line) => Math.round((Number(l.quantity) || 0) * (Number(l.unit_price) || 0) * 100) / 100;
 
-export function CustomInvoiceForm({ parties, today }: { parties: { id: string; name: string }[]; today: string }) {
+export function CustomInvoiceForm({ parties, staffNames, today }: { parties: { id: string; name: string }[]; staffNames: string[]; today: string }) {
   const { state, pending, onSubmit } = useFormAction(saveCustomInvoice);
   const [lines, setLines] = useState<Line[]>([blank(1)]);
   const [nextKey, setNextKey] = useState(2);
+  const [direction, setDirection] = useState<"in" | "out">("in");
+  const [toKind, setToKind] = useState<"contact" | "staff" | "other">("contact");
   const e = state.fieldErrors ?? {};
 
   const set = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
@@ -29,24 +31,80 @@ export function CustomInvoiceForm({ parties, today }: { parties: { id: string; n
 
       <FormSection icon={FileText} tone="slate" title="Who and when">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Invoice to" required error={e.party_id?.[0]} wide>
-            <select name="party_id" required defaultValue="" className={inputClass}>
-              <option value="">Choose a contact…</option>
-              {parties.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
+          <div className="sm:col-span-2">
+            <p className="text-sm font-medium">Money direction</p>
+            <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
+              {(
+                [
+                  ["in", "They pay Wendish", "An invoice. When they pay, they get a receipt."],
+                  ["out", "Wendish pays them", "A payment request, such as cash given to staff to buy something. Paying it prints a voucher."],
+                ] as const
+              ).map(([value, title, hint]) => (
+                <label key={value} className={cn("flex cursor-pointer gap-3 rounded-2xl border p-3.5 transition", direction === value ? "border-brand bg-brand/8" : "border-line")}>
+                  <input type="radio" name="pays_out" value={value} checked={direction === value} onChange={() => setDirection(value)} className="mt-1 size-4 accent-[var(--brand)]" />
+                  <span>
+                    <span className="block text-sm font-semibold">{title}</span>
+                    <span className="block text-xs text-muted">{hint}</span>
+                  </span>
+                </label>
               ))}
-            </select>
-          </Field>
-          {parties.length === 0 && (
-            <p className="text-sm text-warn sm:col-span-2">
-              No contacts yet.{" "}
-              <Link href="/parties/new" className="font-medium underline">
-                Add one first
-              </Link>
-              .
-            </p>
+            </div>
+          </div>
+
+          <div className="sm:col-span-2">
+            <p className="text-sm font-medium">{direction === "in" ? "Invoice to" : "Pay to"}</p>
+            <div role="radiogroup" aria-label="Who it is for" className="glass mt-1.5 inline-flex rounded-xl p-1">
+              {(
+                [
+                  ["contact", "A contact"],
+                  ["staff", "Staff"],
+                  ["other", "Someone else"],
+                ] as const
+              ).map(([value, title]) => (
+                <label key={value} className={cn("cursor-pointer rounded-lg px-3.5 py-1.5 text-sm font-medium transition", toKind === value ? "bg-brand text-brand-ink shadow-sm" : "text-muted hover:text-ink")}>
+                  <input type="radio" name="to_kind" value={value} checked={toKind === value} onChange={() => setToKind(value)} className="sr-only" />
+                  {title}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {toKind === "contact" ? (
+            <Field label="Contact" required error={e.party_id?.[0]} wide hint="Customers, suppliers, buyers and investors.">
+              <select name="party_id" required defaultValue="" className={inputClass}>
+                <option value="">Choose a contact…</option>
+                {parties.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ) : (
+            <Field
+              label={toKind === "staff" ? "Staff name" : "Name"}
+              required
+              error={e.to_name?.[0]}
+              wide
+              hint={toKind === "staff" ? "They are saved under Contacts as Staff, so the next one is quicker." : "A person or business that is not a regular contact. Saved under Contacts as Other."}
+            >
+              <input
+                name="to_name"
+                required
+                minLength={2}
+                maxLength={160}
+                pattern={patterns.name}
+                title={hints.name}
+                list={toKind === "staff" ? "staff-names" : undefined}
+                placeholder={toKind === "staff" ? "e.g. Ibrahim Sani" : "e.g. Walk-in buyer, Mr Bello"}
+                className={inputClass}
+              />
+              <datalist id="staff-names">
+                {staffNames.map((n) => (
+                  <option key={n} value={n} />
+                ))}
+              </datalist>
+            </Field>
           )}
           <Field label="Invoice date" required error={e.issue_date?.[0]}>
             <input name="issue_date" type="date" required defaultValue={today} className={inputClass} />
@@ -62,7 +120,7 @@ export function CustomInvoiceForm({ parties, today }: { parties: { id: string; n
           {lines.map((l, i) => (
             <div key={l.key} className="grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-[minmax(0,1fr)_6rem_6rem_9rem_auto] sm:items-end sm:border-0 sm:p-0">
               <Field label={i === 0 ? "Description" : "Description"}>
-                <input required minLength={2} maxLength={200} value={l.description} onChange={(ev) => set(l.key, { description: ev.target.value })} placeholder="e.g. Haulage, Jos to shed" className={inputClass} />
+                <input required minLength={2} maxLength={200} value={l.description} onChange={(ev) => set(l.key, { description: ev.target.value })} placeholder={direction === "in" ? "e.g. Haulage, Jos to shed" : "e.g. Cash to buy diesel, 50 litres"} className={inputClass} />
               </Field>
               <Field label="Quantity">
                 <input required type="number" inputMode="decimal" step="0.001" min="0.001" value={l.quantity} onChange={(ev) => set(l.key, { quantity: ev.target.value })} className={inputClass} />
@@ -112,7 +170,7 @@ export function CustomInvoiceForm({ parties, today }: { parties: { id: string; n
 
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending || total <= 0}>
-          {pending ? "Creating…" : "Create invoice"}
+          {pending ? "Creating…" : direction === "in" ? "Create invoice" : "Create payment request"}
         </Button>
         <LinkButton href="/invoices" variant="secondary">
           Cancel

@@ -1,4 +1,4 @@
-export type PartyRole = "customer" | "supplier" | "buyer" | "investor";
+export type PartyRole = "customer" | "supplier" | "buyer" | "investor" | "staff" | "other";
 export type LotSource = "customer" | "own_purchase";
 export type LotSettlement = "separation_fee" | "company_buyout" | "raw_buyout" | "company_own";
 export type LotStatus = "received" | "processing" | "separated" | "settled" | "closed" | "void";
@@ -116,7 +116,9 @@ export const destinationLabels: Record<OutputDestination, string> = {
   discarded: "Discarded",
 };
 
-export const roleTone: Record<PartyRole, "info" | "copper" | "ok" | "plum"> = {
+export const roleTone: Record<PartyRole, "info" | "copper" | "ok" | "plum" | "brand" | "neutral"> = {
+  staff: "brand",
+  other: "neutral",
   customer: "info",
   supplier: "copper",
   buyer: "ok",
@@ -124,6 +126,8 @@ export const roleTone: Record<PartyRole, "info" | "copper" | "ok" | "plum"> = {
 };
 
 export const roleLabels: Record<PartyRole, string> = {
+  staff: "Staff",
+  other: "Other",
   customer: "Customer",
   supplier: "Supplier",
   buyer: "Buyer",
@@ -297,8 +301,15 @@ export type LabourEntry = {
   method: string;
   reference: string | null;
   notes: string | null;
+  /** Who handed over the money. Set once the "paid by" database update has been run. */
+  paid_by?: string | null;
   logged_at: string;
   voided_at: string | null;
 };
 
 export const salaryKindLabels: Record<SalaryPayment["kind"], string> = { salary: "Salary", advance: "Advance", bonus: "Bonus" };
+
+/** The name of a document. A free-form invoice that pays money out is a payment request. */
+export function invoiceTitle(inv: { kind: keyof typeof invoiceTitles; direction?: "in" | "out" }) {
+  return inv.kind === "custom" && inv.direction === "out" ? "Payment request" : invoiceTitles[inv.kind];
+}

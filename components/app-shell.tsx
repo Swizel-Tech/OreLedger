@@ -111,7 +111,7 @@ function Nav({ can, onNavigate }: { can: Can; onNavigate?: () => void }) {
                       <span
                         className={cn(
                           "grid size-7 shrink-0 place-items-center rounded-lg transition-colors",
-                          active ? "gloss bg-gradient-to-br from-highlight to-brand text-white shadow-md shadow-sky-500/40" : cn("bg-white/8", iconTint[item.href] ?? "text-side-ink"),
+                          active ? "gloss bg-gradient-to-br from-highlight via-brand to-leaf text-white shadow-md shadow-sky-500/40" : cn("bg-white/8", iconTint[item.href] ?? "text-side-ink"),
                         )}
                       >
                         <Icon className="size-4" aria-hidden="true" />
@@ -134,7 +134,7 @@ function Avatar({ name, className }: { name: string; className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={cn("gloss font-display grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-highlight to-violet text-base font-semibold text-white shadow-md shadow-sky-500/30", className)}
+      className={cn("gloss font-display grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-highlight to-leaf text-base font-semibold text-white shadow-md shadow-sky-500/30", className)}
     >
       {name.charAt(0).toUpperCase()}
     </span>

@@ -8,7 +8,7 @@ import { canUse, getAccess, requireFeature } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { invoiceTitles, type FormState, type InvoiceSummary } from "@/lib/types";
 import { formatMoney, todayISO } from "@/lib/utils";
-import { optionalText } from "@/lib/validation";
+import { nameRule, optionalText } from "@/lib/validation";
 
 function refreshMoney(invoiceId?: string) {
   revalidatePath("/invoices");
@@ -131,7 +131,11 @@ const itemSchema = z.object({
 });
 
 const customSchema = z.object({
-  party_id: z.uuid("Choose who the invoice is for"),
+  // Who it is made out to: a saved contact, a member of staff, or anyone else by name.
+  to_kind: z.enum(["contact", "staff", "other"], "Choose who it is for"),
+  party_id: z.string(),
+  to_name: z.string().trim().max(160, "Too long"),
+  pays_out: z.boolean(),
   issue_date: z.iso.date("Enter the invoice date"),
   due_date: z
     .string()
@@ -151,7 +155,10 @@ export async function saveCustomInvoice(_prev: FormState, formData: FormData): P
     return { error: "The invoice lines could not be read. Try again." };
   }
   const parsed = customSchema.safeParse({
+    to_kind: String(formData.get("to_kind") ?? "contact"),
     party_id: String(formData.get("party_id") ?? ""),
+    to_name: String(formData.get("to_name") ?? ""),
+    pays_out: formData.get("pays_out") === "out",
     issue_date: String(formData.get("issue_date") ?? ""),
     due_date: String(formData.get("due_date") ?? ""),
     notes: String(formData.get("notes") ?? ""),
@@ -165,8 +172,31 @@ export async function saveCustomInvoice(_prev: FormState, formData: FormData): P
   if (v.due_date && v.due_date < v.issue_date) return { error: "The due date cannot be before the invoice date." };
 
   const supabase = await createClient();
+  let partyId = v.party_id;
+  if (v.to_kind === "contact") {
+    if (!z.uuid().safeParse(partyId).success) return { error: "Check the highlighted fields.", fieldErrors: { party_id: ["Choose who it is for"] } };
+  } else {
+    // Staff and one-off names are kept as contacts marked "Staff" or "Other", so the
+    // invoice, its payments and its receipts all hang off one record. Reuse the name if it exists.
+    const named = nameRule("Name").safeParse(v.to_name);
+    if (!named.success) return { error: "Check the highlighted fields.", fieldErrors: { to_name: [named.error.issues[0]?.message ?? "Enter the name"] } };
+    const { data: existing } = await supabase.from("parties").select("id, roles").ilike("name", named.data.replace(/[%_\\]/g, "\\$&")).limit(1).maybeSingle();
+    if (existing) {
+      partyId = existing.id;
+      const roles = existing.roles as string[];
+      if (!roles.includes(v.to_kind)) await supabase.from("parties").update({ roles: [...roles, v.to_kind] }).eq("id", existing.id);
+    } else {
+      const created = await supabase.from("parties").insert({ name: named.data, roles: [v.to_kind] }).select("id").single();
+      if (created.error) {
+        return { error: /party_role/.test(created.error.message) ? "The database update for staff and other invoices has not been run yet." : created.error.message };
+      }
+      partyId = created.data.id;
+    }
+  }
+
   const { data, error } = await supabase.rpc("create_custom_invoice", {
-    p_party: v.party_id,
+    p_pays_out: v.pays_out,
+    p_party: partyId,
     p_issue: v.issue_date,
     p_due: v.due_date,
     p_notes: v.notes,

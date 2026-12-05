@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   invoiceStatusLabels,
   invoiceStatusTone,
-  invoiceTitles,
+  invoiceTitle,
   methodLabels,
   type InvoiceItem,
   type InvoiceSummary,
@@ -42,7 +42,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const isVoid = Boolean(inv.voided_at);
   const balance = Number(inv.balance);
   const incoming = inv.direction === "in";
-  const title = invoiceTitles[inv.kind];
+  const title = invoiceTitle(inv);
 
   return (
     <>

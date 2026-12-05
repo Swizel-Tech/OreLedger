@@ -106,6 +106,7 @@ const labourSchema = z.object({
   time_out: optionalTime,
   amount: z.coerce.number("Enter the amount").positive("Must be more than 0").max(1e8, "Too large"),
   method,
+  paid_by: optionalText(160),
   notes: optionalText(300),
 });
 
@@ -115,12 +116,14 @@ export async function addLabourEntry(_prev: FormState, formData: FormData): Prom
     work_date: field(formData, "work_date"),
     worker_name: field(formData, "worker_name"),
     phone: field(formData, "phone"),
-    task: field(formData, "task"),
+    // "Other" in the list sends the typed description instead.
+    task: field(formData, "task") === "other" ? field(formData, "task_other") : field(formData, "task"),
     lot_id: field(formData, "lot_id"),
     time_in: field(formData, "time_in"),
     time_out: field(formData, "time_out"),
     amount: field(formData, "amount"),
     method: field(formData, "method"),
+    paid_by: field(formData, "paid_by"),
     notes: field(formData, "notes"),
   });
   if (!parsed.success) return fail(parsed.error);
@@ -130,7 +133,13 @@ export async function addLabourEntry(_prev: FormState, formData: FormData): Prom
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.from("labour_entries").insert(v);
+  let { error } = await supabase.from("labour_entries").insert(v);
+  if (error && /paid_by/.test(error.message)) {
+    // The "paid by" database update has not been run yet: save the entry without it.
+    const { paid_by: _unused, ...rest } = v;
+    void _unused;
+    ({ error } = await supabase.from("labour_entries").insert(rest));
+  }
   if (error) return { error: error.message };
 
   refresh();

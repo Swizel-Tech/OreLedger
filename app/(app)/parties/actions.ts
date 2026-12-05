@@ -10,7 +10,7 @@ import { nameRule, optionalEmail, optionalPhone, optionalText } from "@/lib/vali
 
 const schema = z.object({
   name: nameRule("Name"),
-  roles: z.array(z.enum(["customer", "supplier", "buyer", "investor"])).min(1, "Tick at least one role"),
+  roles: z.array(z.enum(["customer", "supplier", "buyer", "investor", "staff", "other"])).min(1, "Tick at least one role"),
   phone: optionalPhone,
   email: optionalEmail,
   address: optionalText(),

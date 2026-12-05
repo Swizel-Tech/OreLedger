@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle, Plus } from "lucide-react";
+import { ListSearch } from "@/components/list-search";
 import { PageHeader } from "@/components/page-header";
 import { Badge, Card, EmptyState, ErrorNote, LinkButton, td, th } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -68,6 +69,8 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
         ))}
       </div>
 
+      <ListSearch placeholder="Search by lot number, customer, mineral, plate or date" />
+
       {error ? (
         <ErrorNote>Could not load lots: {error.message}</ErrorNote>
       ) : (
@@ -82,7 +85,7 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
               {lots.map((l) => {
                 const check = checks.get(l.id);
                 return (
-                  <li key={l.id}>
+                  <li key={l.id} data-row>
                     <Link href={`/lots/${l.id}`} className="flex items-start justify-between gap-3 px-4 py-3.5">
                       <div className="min-w-0">
                         <p className="flex items-center gap-1.5 text-[15px] font-semibold text-brand">
@@ -124,7 +127,7 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
                   {lots.map((l) => {
                     const check = checks.get(l.id);
                     return (
-                      <tr key={l.id}>
+                      <tr key={l.id} data-row>
                         <td className={td}>
                           <Link href={`/lots/${l.id}`} className="whitespace-nowrap font-medium text-brand hover:underline">
                             {l.lot_no}

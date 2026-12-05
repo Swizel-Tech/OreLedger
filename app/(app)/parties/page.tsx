@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import { ListSearch } from "@/components/list-search";
 import { PageHeader } from "@/components/page-header";
 import { Badge, Card, EmptyState, ErrorNote, LinkButton, td, th } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -58,6 +59,8 @@ export default async function PartiesPage({
         ))}
       </div>
 
+      <ListSearch placeholder="Search by name, phone, email or role" />
+
       {error ? (
         <ErrorNote>Could not load contacts: {error.message}</ErrorNote>
       ) : (
@@ -77,7 +80,7 @@ export default async function PartiesPage({
                 </thead>
                 <tbody className="divide-y divide-line">
                   {parties.map((p) => (
-                    <tr key={p.id} className={cn(!p.is_active && "opacity-60")}>
+                    <tr key={p.id} data-row className={cn(!p.is_active && "opacity-60")}>
                       <td className={td}>
                         <Link href={`/parties/${p.id}`} className="font-medium text-brand hover:underline">
                           {p.name}

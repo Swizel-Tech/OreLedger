@@ -1,7 +1,7 @@
 import "server-only";
 import { Document, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 // Importing the invoice module also registers the PDF fonts.
-import { day, line, muted, navy, ngn, sky, type Business } from "@/lib/invoice-pdf";
+import { PdfLogo, day, line, muted, navy, ngn, sky, type Business } from "@/lib/invoice-pdf";
 import { methodLabels } from "@/lib/types";
 
 export type ReceiptData = {
@@ -9,6 +9,8 @@ export type ReceiptData = {
   direction: "in" | "out";
   amount: number;
   payment_date: string;
+  /** When the payment was entered in the system (ISO date and time). */
+  recorded_at: string | null;
   method: string | null;
   reference: string | null;
   notes: string | null;
@@ -19,6 +21,12 @@ export type ReceiptData = {
   /** Totals of the invoice or purchase this paid, when there is one. */
   doc?: { label: string; total: number; paid: number; balance: number };
 };
+
+/** "5 Dec 2026, 8:17 pm" in Nigerian time. */
+function stamp(iso: string | null) {
+  if (!iso) return "Not recorded";
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" }).format(new Date(iso));
+}
 
 const ones = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
 const tens = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
@@ -72,7 +80,7 @@ const s = StyleSheet.create({
   amount: { fontFamily: "Fraunces", fontSize: 20, fontWeight: 600, color: sky },
   words: { marginTop: 10, padding: 8, borderWidth: 1, borderColor: line, borderRadius: 6 },
   grid: { flexDirection: "row", flexWrap: "wrap", marginTop: 10 },
-  cell: { width: "33.33%", marginBottom: 6, paddingRight: 10 },
+  cell: { width: "25%", marginBottom: 6, paddingRight: 10 },
   strong: { fontWeight: 600 },
   docBox: { marginTop: 2, backgroundColor: "#f4f8fc", borderRadius: 6, padding: 8, flexDirection: "row", justifyContent: "space-between" },
   signs: { flexDirection: "row", gap: 40, marginTop: 26 },
@@ -90,11 +98,14 @@ export function renderReceiptPdf(r: ReceiptData, biz: Business) {
     <Document title={`${title} ${r.receipt_no}`} author={name}>
       <Page size="A5" orientation="landscape" style={s.page}>
         <View style={s.header}>
-          <View>
+          <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
+            <PdfLogo />
+            <View>
             <Text style={s.business}>{name}</Text>
             {biz.rc_number ? <Text style={s.headerMuted}>RC {biz.rc_number}</Text> : null}
             {biz.address ? <Text style={s.headerMuted}>{biz.address.replace(/\s*\n\s*/g, ", ")}</Text> : null}
             {biz.phone || biz.email ? <Text style={s.headerMuted}>{[biz.phone, biz.email].filter(Boolean).join("  |  ")}</Text> : null}
+          </View>
           </View>
           <View>
             <Text style={s.title}>{title}</Text>
@@ -125,6 +136,10 @@ export function renderReceiptPdf(r: ReceiptData, biz: Business) {
             <View style={s.cell}>
               <Text style={s.label}>Date</Text>
               <Text style={s.strong}>{day(r.payment_date)}</Text>
+            </View>
+            <View style={s.cell}>
+              <Text style={s.label}>Time recorded</Text>
+              <Text style={s.strong}>{stamp(r.recorded_at)}</Text>
             </View>
             <View style={s.cell}>
               <Text style={s.label}>How it was paid</Text>
@@ -162,7 +177,9 @@ export function renderReceiptPdf(r: ReceiptData, biz: Business) {
             {name}
             {biz.rc_number ? `  |  RC ${biz.rc_number}` : ""}
           </Text>
-          <Text>{r.receipt_no}</Text>
+          <Text>
+            {r.receipt_no}  |  Recorded {stamp(r.recorded_at)}
+          </Text>
         </View>
       </Page>
     </Document>,

@@ -22,7 +22,10 @@
   --highlight: #5cc8ff;
   --accent: #b5862f;
   --danger: #b4233c;
-  --ok: #1f8a5b;
+  --ok: #0c9a57;
+  /* Leaf: the green of the Wendish logo. Blue leads; leaf is the second colour. */
+  --leaf: #01be64;
+  --leaf-soft: #7fe3b0;
   --warn: #a8620a;
   /* Mineral colours, used to tell figures and categories apart */
   --copper: #c4622d;
@@ -47,8 +50,8 @@
   --glass-shadow: 0 1px 1px rgb(11 37 69 / 0.04), 0 18px 40px -22px rgb(10 90 160 / 0.45);
   --wash-1: rgb(92 200 255 / 0.6);
   --wash-2: rgb(109 90 230 / 0.28);
-  --wash-3: rgb(15 181 186 / 0.32);
-  --wash-4: rgb(240 169 43 / 0.28);
+  --wash-3: rgb(1 190 100 / 0.26);
+  --wash-4: rgb(127 227 176 / 0.34);
 }
 
 .dark {
@@ -64,7 +67,9 @@
   --highlight: #5cc8ff;
   --accent: #d9ab52;
   --danger: #f27d8d;
-  --ok: #55c58d;
+  --ok: #3fd98c;
+  --leaf: #2fd486;
+  --leaf-soft: #7fe3b0;
   --warn: #e5a54a;
   --copper: #e58a57;
   --slate: #8fb0df;
@@ -86,8 +91,8 @@
   --glass-shadow: 0 1px 0 rgb(0 0 0 / 0.3), 0 20px 44px -24px rgb(0 0 0 / 0.9);
   --wash-1: rgb(10 124 201 / 0.4);
   --wash-2: rgb(109 90 230 / 0.26);
-  --wash-3: rgb(15 181 186 / 0.2);
-  --wash-4: rgb(240 169 43 / 0.1);
+  --wash-3: rgb(1 190 100 / 0.16);
+  --wash-4: rgb(1 190 100 / 0.08);
 }
 
 @theme inline {
@@ -113,6 +118,8 @@
   --color-slate: var(--slate);
   --color-plum: var(--plum);
   --color-aqua: var(--aqua);
+  --color-leaf: var(--leaf);
+  --color-leaf-soft: var(--leaf-soft);
   --color-violet: var(--violet);
   --color-sun: var(--sun);
   --color-ember: var(--ember);
@@ -160,6 +167,20 @@ body,
   -webkit-backdrop-filter: blur(18px) saturate(170%);
   backdrop-filter: blur(18px) saturate(170%);
 }
+/* A hairline of sky running into leaf along the top of main panels. */
+.glass-lit {
+  position: relative;
+}
+.glass-lit::before {
+  content: "";
+  position: absolute;
+  inset: 0 1.25rem auto;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--highlight), var(--leaf), transparent);
+  opacity: 0.7;
+  pointer-events: none;
+}
 .glass.border-dashed {
   border-style: dashed;
   border-color: var(--line);
@@ -192,7 +213,7 @@ body,
   background:
     radial-gradient(22rem 16rem at -10% -4%, rgb(92 200 255 / 0.3), transparent 62%),
     radial-gradient(20rem 16rem at 110% 46%, rgb(109 90 230 / 0.26), transparent 62%),
-    radial-gradient(22rem 16rem at 10% 106%, rgb(15 181 186 / 0.24), transparent 62%),
+    radial-gradient(24rem 18rem at 10% 106%, rgb(1 190 100 / 0.3), transparent 62%),
     linear-gradient(180deg, #0c2a50, var(--side) 55%, #081a33);
   border-right: 1px solid rgb(255 255 255 / 0.08);
   box-shadow: inset -1px 0 0 rgb(0 0 0 / 0.25);
@@ -205,11 +226,11 @@ body,
   backdrop-filter: blur(12px);
 }
 .side-active {
-  background: linear-gradient(90deg, rgb(92 200 255 / 0.28), rgb(109 90 230 / 0.16));
+  background: linear-gradient(90deg, rgb(92 200 255 / 0.3), rgb(1 190 100 / 0.2));
   border: 1px solid rgb(255 255 255 / 0.16);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.28),
-    0 8px 22px -12px rgb(92 200 255 / 0.9);
+    0 8px 22px -12px rgb(60 210 170 / 0.9);
 }
 
 .tabular {
@@ -257,7 +278,7 @@ button:focus-visible {
   background:
     radial-gradient(44rem 30rem at 84% -6%, rgb(92 200 255 / 0.5), transparent 62%),
     radial-gradient(30rem 24rem at -6% 30%, rgb(109 90 230 / 0.42), transparent 64%),
-    radial-gradient(30rem 22rem at 60% 60%, rgb(15 181 186 / 0.22), transparent 64%),
+    radial-gradient(32rem 24rem at 64% 62%, rgb(1 190 100 / 0.26), transparent 64%),
     linear-gradient(180deg, #0a1d3d 0%, #0b2545 55%, #0e3158 100%);
 }
 .login-glass {

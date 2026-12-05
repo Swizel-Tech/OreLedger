@@ -1,7 +1,7 @@
 import "server-only";
 import { join } from "node:path";
-import { Document, Font, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
-import { invoiceStatusLabels, invoiceTitles, methodLabels, type InvoiceItem, type InvoiceSummary, type Payment } from "@/lib/types";
+import { Circle, Document, Font, Page, Rect, StyleSheet, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { invoiceStatusLabels, invoiceTitle, methodLabels, type InvoiceItem, type InvoiceSummary, type Payment } from "@/lib/types";
 
 const fonts = join(process.cwd(), "assets");
 Font.register({
@@ -57,6 +57,19 @@ const qty = new Intl.NumberFormat("en-NG", { maximumFractionDigits: 3 });
 export const day = (v: string | null) =>
   v ? new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" }).format(new Date(v)) : "";
 
+/** The company logo for PDF headers, on a white tile. */
+export function PdfLogo({ size = 44 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 48 48" style={{ marginRight: 12 }}>
+      <Rect x="0" y="0" width="48" height="48" rx="10" fill="#ffffff" />
+      <Rect x="9.8" y="8.4" width="14.3" height="14.4" fill="#01be64" />
+      <Rect x="25" y="8.4" width="14.9" height="14.4" fill="#01be64" />
+      <Rect x="24.8" y="24.2" width="15.1" height="15" fill="#01be64" />
+      <Circle cx="16" cy="31.4" r="7.9" fill="#031047" />
+    </Svg>
+  );
+}
+
 export type Business = {
   business_name?: string | null;
   rc_number?: string | null;
@@ -73,18 +86,21 @@ const stampColour = { draft: muted, issued: "#a8620a", part_paid: sky, paid: "#1
 
 export function renderInvoicePdf(inv: InvoiceSummary, items: InvoiceItem[], payments: Payment[], biz: Business) {
   const incoming = inv.direction === "in";
-  const title = invoiceTitles[inv.kind];
+  const title = invoiceTitle(inv);
   const name = biz.business_name || "Wendish Global Limited";
 
   return renderToBuffer(
     <Document title={`${title} ${inv.invoice_no}`} author={name}>
       <Page size="A4" style={s.page}>
         <View style={s.header}>
-          <View>
+          <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
+            <PdfLogo />
+            <View>
             <Text style={s.business}>{name}</Text>
             {biz.rc_number ? <Text style={s.headerMuted}>RC {biz.rc_number}</Text> : null}
             {biz.address ? <Text style={s.headerMuted}>{biz.address.replace(/\s*\n\s*/g, ", ")}</Text> : null}
             {biz.phone || biz.email ? <Text style={s.headerMuted}>{[biz.phone, biz.email].filter(Boolean).join("  |  ")}</Text> : null}
+          </View>
           </View>
           <View>
             <Text style={s.title}>{title}</Text>

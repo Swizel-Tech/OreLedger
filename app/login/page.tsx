@@ -117,7 +117,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             <BrandMark className="size-14" />
             <div className="border-l border-white/20 pl-4 leading-none">
               <p className="font-display text-2xl font-semibold tracking-tight text-white">{appConfig.name}</p>
-              <p className="mt-2 text-sm font-medium text-highlight">{appConfig.tagline}</p>
+              <p className="mt-2 text-sm font-medium text-leaf-soft">{appConfig.tagline}</p>
             </div>
           </div>
           <p className="font-display mt-8 text-[2.6rem] font-semibold leading-[1.05] text-white">
@@ -125,8 +125,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </p>
           <ul className="mt-6 flex flex-wrap gap-2 text-sm font-medium text-white">
             <li className="rounded-full border border-white/20 bg-sky-400/25 px-3.5 py-1.5">Trucks on the scale</li>
-            <li className="rounded-full border border-white/20 bg-amber-400/25 px-3.5 py-1.5">Minerals in stock</li>
-            <li className="rounded-full border border-white/20 bg-emerald-400/25 px-3.5 py-1.5">Money in and out</li>
+            <li className="rounded-full border border-white/20 bg-leaf/30 px-3.5 py-1.5">Minerals in stock</li>
+            <li className="rounded-full border border-white/20 bg-teal-300/25 px-3.5 py-1.5">Money in and out</li>
           </ul>
           <p className="mt-6 text-xs text-side-ink/70">Private system. Authorised users only.</p>
         </div>

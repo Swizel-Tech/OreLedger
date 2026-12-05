@@ -16,6 +16,8 @@ const roleChecked: Record<PartyRole, string> = {
   supplier: "has-checked:border-copper has-checked:bg-copper/12 has-checked:text-copper",
   buyer: "has-checked:border-ok has-checked:bg-ok/12 has-checked:text-ok",
   investor: "has-checked:border-plum has-checked:bg-plum/12 has-checked:text-plum",
+  staff: "has-checked:border-brand has-checked:bg-brand/12 has-checked:text-brand",
+  other: "has-checked:border-muted has-checked:bg-muted/12 has-checked:text-ink",
 };
 
 export function PartyForm({ party, defaultRole }: { party?: Party; defaultRole?: PartyRole }) {

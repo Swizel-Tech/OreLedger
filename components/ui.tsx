@@ -11,7 +11,7 @@ const buttonStyles = {
   primary: "gloss bg-gradient-to-b from-highlight to-brand bg-brand text-brand-ink shadow-lg shadow-brand/30 hover:brightness-110 [text-shadow:0_1px_0_rgb(0_0_0/0.18)]",
   secondary: "glass text-ink hover:brightness-105",
   danger: "border border-danger/40 bg-danger/5 text-danger hover:bg-danger/12",
-  ok: "gloss bg-gradient-to-b from-emerald-400 to-ok text-white shadow-lg shadow-ok/30 hover:brightness-110 [text-shadow:0_1px_0_rgb(0_0_0/0.18)]",
+  ok: "gloss bg-gradient-to-b from-leaf-soft via-leaf to-ok text-white shadow-lg shadow-leaf/30 hover:brightness-110 [text-shadow:0_1px_0_rgb(0_0_0/0.18)]",
 };
 
 export function buttonClass(variant: keyof typeof buttonStyles = "primary", small = false) {
@@ -89,7 +89,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={cn("overflow-hidden rounded-2xl glass", className)}>
+    <section className={cn("glass glass-lit overflow-hidden rounded-2xl", className)}>
       {title && (
         <div className="flex items-center justify-between gap-3 border-b border-line/70 bg-white/30 px-5 py-3.5 dark:bg-white/[0.03]">
           <div>
@@ -106,13 +106,13 @@ export function Card({
 
 // `chip` is the glossy coloured tile behind an icon; `glow` is the soft pool of the same colour in a card's corner.
 export const tones = {
-  brand: { text: "text-brand", bg: "bg-brand/10", bar: "bg-brand", stroke: "var(--brand)", chip: "from-sky-400 to-blue-600 shadow-blue-500/40", glow: "bg-sky-400/25" },
-  sky: { text: "text-brand", bg: "bg-brand/10", bar: "bg-highlight", stroke: "var(--highlight)", chip: "from-cyan-300 to-sky-500 shadow-sky-500/40", glow: "bg-cyan-300/30" },
+  brand: { text: "text-brand", bg: "bg-brand/10", bar: "bg-gradient-to-r from-brand to-leaf", stroke: "var(--brand)", chip: "from-sky-400 to-blue-600 shadow-blue-500/40", glow: "bg-sky-400/25" },
+  sky: { text: "text-brand", bg: "bg-brand/10", bar: "bg-gradient-to-r from-highlight to-leaf", stroke: "var(--highlight)", chip: "from-cyan-300 to-sky-500 shadow-sky-500/40", glow: "bg-cyan-300/30" },
   brass: { text: "text-accent", bg: "bg-accent/15", bar: "bg-accent", stroke: "var(--accent)", chip: "from-amber-300 to-yellow-600 shadow-amber-500/40", glow: "bg-amber-300/30" },
   copper: { text: "text-copper", bg: "bg-copper/12", bar: "bg-copper", stroke: "var(--copper)", chip: "from-orange-300 to-orange-600 shadow-orange-500/40", glow: "bg-orange-300/30" },
   slate: { text: "text-slate", bg: "bg-slate/12", bar: "bg-slate", stroke: "var(--slate)", chip: "from-indigo-300 to-indigo-600 shadow-indigo-500/40", glow: "bg-indigo-300/25" },
   plum: { text: "text-plum", bg: "bg-plum/12", bar: "bg-plum", stroke: "var(--plum)", chip: "from-fuchsia-300 to-purple-600 shadow-purple-500/40", glow: "bg-fuchsia-300/25" },
-  ok: { text: "text-ok", bg: "bg-ok/12", bar: "bg-ok", stroke: "var(--ok)", chip: "from-emerald-300 to-emerald-600 shadow-emerald-500/40", glow: "bg-emerald-300/25" },
+  ok: { text: "text-ok", bg: "bg-ok/12", bar: "bg-ok", stroke: "var(--ok)", chip: "from-leaf-soft to-ok shadow-leaf/40", glow: "bg-leaf/20" },
   danger: { text: "text-danger", bg: "bg-danger/10", bar: "bg-danger", stroke: "var(--danger)", chip: "from-rose-300 to-rose-600 shadow-rose-500/40", glow: "bg-rose-300/25" },
 } as const;
 
@@ -141,7 +141,7 @@ export function FormSection({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-2xl glass">
+    <section className="glass glass-lit rounded-2xl">
       <header className="flex items-center gap-3 border-b border-line px-5 py-4">
         <IconChip icon={Icon} tone={tone} />
         <div>

@@ -1,7 +1,7 @@
 import { canUse, getAccess } from "@/lib/access";
 import { renderReceiptPdf, type ReceiptData } from "@/lib/receipt-pdf";
 import { createClient } from "@/lib/supabase/server";
-import { invoiceTitles, type InvoiceSummary, type PurchaseSummary } from "@/lib/types";
+import { invoiceTitle, type InvoiceSummary, type PurchaseSummary } from "@/lib/types";
 
 export const runtime = "nodejs";
 
@@ -27,8 +27,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   let purpose = pay.notes || "Payment";
   let doc: ReceiptData["doc"];
   if (inv) {
-    purpose = `${invoiceTitles[inv.kind]} ${inv.invoice_no}${inv.lot_no ? ` (lot ${inv.lot_no})` : ""}`;
-    doc = { label: invoiceTitles[inv.kind], total: Number(inv.total), paid: Number(inv.paid), balance: Number(inv.balance) };
+    purpose = `${invoiceTitle(inv)} ${inv.invoice_no}${inv.lot_no ? ` (lot ${inv.lot_no})` : ""}`;
+    doc = { label: invoiceTitle(inv), total: Number(inv.total), paid: Number(inv.paid), balance: Number(inv.balance) };
   } else if (pur) {
     purpose = `Ore purchase ${pur.purchase_no}, ${pur.mineral_name}${pur.site_location ? ` from ${pur.site_location}` : ""}`;
     doc = { label: "Purchase", total: Number(pur.total_cost), paid: Number(pur.paid), balance: Number(pur.balance) };
@@ -41,6 +41,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       direction: pay.direction,
       amount: Number(pay.amount),
       payment_date: pay.payment_date,
+      recorded_at: pay.created_at ?? null,
       method: pay.method,
       reference: pay.reference,
       notes: inv || pur ? pay.notes : null,

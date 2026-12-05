@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import { ListSearch } from "@/components/list-search";
 import { PageHeader } from "@/components/page-header";
 import { Badge, Card, EmptyState, LoadProblem, LinkButton, td, th } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -32,6 +33,8 @@ export default async function SalesPage() {
           </LinkButton>
         }
       />
+      <ListSearch placeholder="Search by number, buyer, date or amount" />
+
       {error ? (
         <LoadProblem error={error} what="sales" />
       ) : (
@@ -53,7 +56,7 @@ export default async function SalesPage() {
                 </thead>
                 <tbody className="divide-y divide-line">
                   {sales.map((s) => (
-                    <tr key={s.id}>
+                    <tr key={s.id} data-row>
                       <td className={td}>
                         <Link href={`/invoices/${s.id}`} className="whitespace-nowrap font-medium text-brand hover:underline">
                           {s.invoice_no}

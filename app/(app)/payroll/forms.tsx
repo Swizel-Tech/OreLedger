@@ -126,13 +126,14 @@ export function SalaryForm({ staffId, today, salary, owedThisMonth }: { staffId:
   );
 }
 
-const commonTasks = ["Offloading truck", "Loading truck", "Bagging", "Sorting", "Washing ore", "Cleaning the shed", "Security", "Machine operator"];
+const commonTasks = ["Offloading truck", "Loading truck", "Bagging", "Sorting", "Washing ore", "Cleaning the shed", "Security", "Machine operator", "Errand or purchase", "Repairs and maintenance"];
 
 /** One line in the daily register. After saving, the date and task stay so the next person is quick to add. */
-export function LabourForm({ date, today, now, lots, knownNames }: { date: string; today: string; now: string; lots: { id: string; lot_no: string }[]; knownNames: string[] }) {
+export function LabourForm({ date, today, now, lots, knownNames, payers, me }: { date: string; today: string; now: string; lots: { id: string; lot_no: string }[]; knownNames: string[]; payers: string[]; me: string }) {
   const nameRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [task, setTask] = useState("");
   const { state, pending, onSubmit } = useFormAction(addLabourEntry, () => {
     setName("");
     setPhone("");
@@ -141,7 +142,7 @@ export function LabourForm({ date, today, now, lots, knownNames }: { date: strin
   const e = state.fieldErrors ?? {};
   return (
     <form onSubmit={onSubmit}>
-      <FormSection icon={HardHat} tone="copper" title="Add to the register" description="One line per person, per job. The time you save it is stamped on the entry.">
+      <FormSection icon={HardHat} tone="copper" title="Add to the register" description="One line per person, per job, whether or not it is for a lot. The time you save it is stamped on the entry.">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Name" required error={e.worker_name?.[0]}>
             <input ref={nameRef} name="worker_name" required minLength={2} maxLength={160} pattern={patterns.name} title={hints.name} list="known-workers" value={name} onChange={(ev) => setName(ev.target.value)} placeholder="e.g. Yakubu Musa" className={inputClass} />
@@ -151,14 +152,22 @@ export function LabourForm({ date, today, now, lots, knownNames }: { date: strin
               ))}
             </datalist>
           </Field>
-          <Field label="Paid for" required error={e.task?.[0]}>
-            <input name="task" required minLength={2} maxLength={200} list="common-tasks" placeholder="e.g. Offloading truck" className={inputClass} />
-            <datalist id="common-tasks">
+          <Field label="Paid for" required error={task === "other" ? undefined : e.task?.[0]}>
+            <select name="task" required value={task} onChange={(ev) => setTask(ev.target.value)} className={inputClass}>
+              <option value="">Choose the job…</option>
               {commonTasks.map((t) => (
-                <option key={t} value={t} />
+                <option key={t} value={t}>
+                  {t}
+                </option>
               ))}
-            </datalist>
+              <option value="other">Other (type it)</option>
+            </select>
           </Field>
+          {task === "other" && (
+            <Field label="Other job" required error={e.task?.[0]}>
+              <input name="task_other" required minLength={2} maxLength={200} autoFocus placeholder="e.g. Fixing the gate, errand to town" className={inputClass} />
+            </Field>
+          )}
           <Field label="Amount (₦)" required error={e.amount?.[0]}>
             <input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required className={inputClass} />
           </Field>
@@ -176,9 +185,17 @@ export function LabourForm({ date, today, now, lots, knownNames }: { date: strin
           <Field label="Time out" error={e.time_out?.[0]}>
             <input name="time_out" type="time" className={inputClass} />
           </Field>
-          <Field label="Lot" error={e.lot_id?.[0]} hint="If the job was for one lot.">
+          <Field label="Paid by" error={e.paid_by?.[0]} hint="Who handed over the money.">
+            <input name="paid_by" maxLength={160} list="payers" defaultValue={me} className={inputClass} />
+            <datalist id="payers">
+              {payers.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
+          </Field>
+          <Field label="Lot (optional)" error={e.lot_id?.[0]} hint="Leave as it is when the job has nothing to do with a lot.">
             <select name="lot_id" defaultValue="" className={inputClass}>
-              <option value="">Not for one lot</option>
+              <option value="">Not tied to a lot</option>
               {lots.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.lot_no}
