@@ -397,3 +397,69 @@ button:focus-visible {
     animation: none;
   }
 }
+
+
+/* ---------------------------------------------------------------------------
+ * Phone app behaviour (installed to the home screen, or in a phone browser)
+ * ------------------------------------------------------------------------- */
+
+/* Space kept clear of the iPhone home bar and Android gesture bar. */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.safe-x {
+  padding-left: max(1rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1rem, env(safe-area-inset-right, 0px));
+}
+/* Page content stops above the bottom tab bar on phones. */
+.above-tabs {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 1024px) {
+  .above-tabs {
+    padding-bottom: 2rem;
+  }
+}
+.install-card {
+  bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 1024px) {
+  .install-card {
+    bottom: 1rem;
+  }
+}
+
+@media (pointer: coarse) {
+  /* iPhone zooms the page when a field's text is under 16px. This stops the jump. */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  /* No grey flash on tap; buttons already show their own pressed state. */
+  a,
+  button,
+  label,
+  summary {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button,
+  a[class*="rounded"] {
+    touch-action: manipulation;
+  }
+}
+
+@media (display-mode: standalone) {
+  /* Installed app: no rubber-band page pull, no accidental text selection on controls. */
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+  nav,
+  header,
+  button {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}

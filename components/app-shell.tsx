@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
   ArrowLeftRight,
   BanknoteArrowDown,
+  ChevronLeft,
   BarChart3,
   Boxes,
   FileText,
@@ -25,7 +26,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { navItems, type NavItem } from "@/config/app";
-import { BrandName } from "@/components/brand-mark";
+import { BrandMark, BrandName } from "@/components/brand-mark";
 import { NotificationBell } from "@/components/notification-bell";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { Notifications } from "@/lib/notifications";
@@ -67,10 +68,22 @@ const iconTint: Record<string, string> = {
 };
 
 /** Build phases already live. Pages from later phases are marked "Soon" in the menu. */
-const LIVE_PHASE = 2;
+const LIVE_PHASE = 4;
 const groups: NavItem["group"][] = ["Operations", "Money", "Investors", "Admin"];
 
 type Person = { name: string; role: string };
+
+// Bottom tab bar on phones, in order of preference; the first four the person may open are shown.
+const tabChoices: { href: string; short: string; feature?: string }[] = [
+  { href: "/dashboard", short: "Home" },
+  { href: "/lots", short: "Lots", feature: "lots" },
+  { href: "/payments", short: "Payments", feature: "invoices" },
+  { href: "/payroll", short: "Wages", feature: "payroll" },
+  { href: "/stock", short: "Stock", feature: "stock" },
+  { href: "/sales", short: "Sales", feature: "sales" },
+  { href: "/purchases", short: "Ore", feature: "purchases" },
+  { href: "/parties", short: "Contacts", feature: "contacts" },
+];
 type Can = { allowed: string[]; isManager: boolean };
 
 function visible(item: NavItem, can: Can) {
@@ -207,6 +220,15 @@ export function AppShell({
   const section = navItems.find((item) => isActive(pathname, item.href));
   const can: Can = { allowed, isManager };
   const titles: Record<string, string> = { "/account": "My account", "/no-access": "Wendish" };
+  const router = useRouter();
+  // Inner pages (/lots/123, /invoices/new) are one or more levels below a section.
+  const nested = pathname.split("/").filter(Boolean).length > 1;
+  const goBack = () => {
+    if (window.history.length > 1) router.back();
+    else router.push(`/${pathname.split("/")[1]}`);
+  };
+  // Up to four sections this person uses most, then "More" for the full menu.
+  const tabs = tabChoices.filter((t) => !t.feature || allowed.includes(t.feature)).slice(0, 4);
 
   return (
     <div className="min-h-dvh lg:pl-[17rem]">
@@ -217,22 +239,24 @@ export function AppShell({
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button type="button" aria-label="Close menu" className="absolute inset-0 bg-[#061224]/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <aside className="side-glass relative flex h-full w-[18rem] flex-col gap-6 px-3 py-5 text-side-ink">
+          <aside className="side-glass safe-bottom relative flex h-full w-[18rem] flex-col gap-4 overflow-y-auto px-3 py-5 text-side-ink">
             <Sidebar person={person} can={can} onNavigate={() => setOpen(false)} onClose={() => setOpen(false)} />
           </aside>
         </div>
       )}
 
-      <header className="glass-bar sticky top-0 z-30 flex h-16 items-center justify-between gap-3 px-4 lg:px-8">
-        <div className="flex min-w-0 items-center gap-3">
-          <button
-            type="button"
-            className="glass grid size-9 place-items-center rounded-xl text-ink lg:hidden"
-            onClick={() => setOpen(true)}
-            aria-label="Open menu"
-          >
-            <Menu className="size-5" />
-          </button>
+      <header className="glass-bar safe-x sticky top-0 z-30 flex h-16 items-center justify-between gap-3 lg:px-8">
+        <div className="flex min-w-0 items-center gap-2">
+          {/* An installed phone app has no browser back button, so inner pages get their own. */}
+          {nested ? (
+            <button type="button" onClick={goBack} aria-label="Back" className="-ml-1.5 grid size-10 place-items-center rounded-full text-brand active:bg-brand/10 lg:hidden">
+              <ChevronLeft className="size-7" strokeWidth={2.25} />
+            </button>
+          ) : (
+            <span className="lg:hidden">
+              <BrandMark className="size-9" />
+            </span>
+          )}
           <div className="min-w-0 leading-tight">
             <p className="font-display truncate text-lg font-semibold">{section?.label ?? titles[pathname] ?? "Wendish"}</p>
             <p className="hidden text-xs text-muted sm:block">{today}</p>
@@ -257,7 +281,35 @@ export function AppShell({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-4 py-6 lg:px-8 lg:py-8">{children}</main>
+      <main className="above-tabs safe-x mx-auto w-full max-w-6xl pt-6 lg:px-8 lg:pt-8">{children}</main>
+
+      {/* Phone: the main sections sit under the thumb, as in any phone app. */}
+      <nav aria-label="Quick menu" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 shadow-[0_-8px_24px_-12px_rgb(11_37_69/0.25)] backdrop-blur-xl lg:hidden">
+        <ul className="mx-auto flex max-w-md items-stretch justify-around px-2">
+          {tabs.map((tab) => {
+            const Icon = icons[tab.href] ?? LayoutDashboard;
+            const active = isActive(pathname, tab.href);
+            return (
+              <li key={tab.href} className="flex-1">
+                <Link href={tab.href} aria-current={active ? "page" : undefined} className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition active:scale-95", active ? "text-brand" : "text-muted")}>
+                  <span className={cn("grid h-7 w-12 place-items-center rounded-full transition", active && "bg-brand/12")}>
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                  {tab.short}
+                </Link>
+              </li>
+            );
+          })}
+          <li className="flex-1">
+            <button type="button" onClick={() => setOpen(true)} aria-label="Open the full menu" className="flex w-full flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-muted transition active:scale-95">
+              <span className="grid h-7 w-12 place-items-center">
+                <Menu className="size-5" aria-hidden="true" />
+              </span>
+              More
+            </button>
+          </li>
+        </ul>
+      </nav>
     </div>
   );
 }

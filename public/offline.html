@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b2545" />
+    <title>No connection | Wendish Global</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #eaf2fb; text-align: center;
+        background: radial-gradient(40rem 26rem at 80% -10%, rgb(92 200 255 / .45), transparent 62%),
+          radial-gradient(30rem 22rem at 10% 110%, rgb(1 190 100 / .3), transparent 62%), #0b2545;
+      }
+      .card { max-width: 22rem; padding: 32px 24px; border-radius: 28px; background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .2); }
+      img { width: 72px; height: 72px; border-radius: 18px; }
+      h1 { font-size: 1.5rem; margin: 20px 0 8px; }
+      p { margin: 0 0 24px; color: #b9cde6; line-height: 1.5; }
+      button { font: inherit; font-weight: 600; color: #fff; border: 0; border-radius: 14px; padding: 12px 22px; background: linear-gradient(180deg, #5cc8ff, #0a7cc9); }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <img src="/icons/icon-192.png" alt="" />
+      <h1>No connection</h1>
+      <p>Wendish needs the internet to show and save records. Check your data or Wi-Fi, then try again. Nothing you saved earlier is lost.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </div>
+  </body>
+</html>

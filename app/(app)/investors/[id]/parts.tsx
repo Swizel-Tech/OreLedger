@@ -1,0 +1,40 @@
+"use client";
+
+import { useRef } from "react";
+import { Button, Field, inputClass } from "@/components/ui";
+import { useFormAction } from "@/components/use-form-action";
+import { addPayout } from "../actions";
+
+/** Enter a payout by hand: the profit share once it is known, or an extra payment. */
+export function PayoutForm({ investmentId, today }: { investmentId: string; today: string }) {
+  const ref = useRef<HTMLFormElement>(null);
+  const { state, pending, onSubmit } = useFormAction(addPayout.bind(null, investmentId), () => ref.current?.reset());
+  const e = state.fieldErrors ?? {};
+  return (
+    <form ref={ref} onSubmit={onSubmit} className="grid gap-4 p-5 sm:grid-cols-2">
+      <Field label="Amount (₦)" required error={e.amount_due?.[0]} wide>
+        <input name="amount_due" type="number" inputMode="decimal" min="0.01" step="0.01" required className={inputClass} />
+      </Field>
+      <Field label="Covers from" required error={e.period_start?.[0]}>
+        <input name="period_start" type="date" required defaultValue={today} className={inputClass} />
+      </Field>
+      <Field label="Covers to" required error={e.period_end?.[0]}>
+        <input name="period_end" type="date" required defaultValue={today} className={inputClass} />
+      </Field>
+      <Field label="Due on" required error={e.due_date?.[0]}>
+        <input name="due_date" type="date" required defaultValue={today} className={inputClass} />
+      </Field>
+      <Field label="Note" error={e.notes?.[0]} hint="e.g. 30% of the profit on LOT-2026-0004">
+        <input name="notes" maxLength={300} className={inputClass} />
+      </Field>
+      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+        <Button type="submit" variant="secondary" disabled={pending}>
+          {pending ? "Saving…" : "Add payout"}
+        </Button>
+        <p role="status" className={state.error ? "text-sm text-danger" : "text-sm text-ok"}>
+          {state.error && !Object.keys(e).length ? state.error : state.ok ? "Added to the list." : ""}
+        </p>
+      </div>
+    </form>
+  );
+}

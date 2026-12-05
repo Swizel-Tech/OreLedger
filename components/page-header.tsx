@@ -19,8 +19,9 @@ export function PageHeader({
       <div>
         {back && (
           <Link
+            // On phones the top bar carries the back arrow, so this one is for larger screens.
             href={back.href}
-            className="mb-3 inline-flex items-center gap-1.5 glass rounded-full py-1.5 pl-2.5 pr-3.5 text-sm font-medium text-muted transition hover:border-brand/50 hover:text-ink"
+            className="mb-3 hidden items-center lg:inline-flex gap-1.5 glass rounded-full py-1.5 pl-2.5 pr-3.5 text-sm font-medium text-muted transition hover:border-brand/50 hover:text-ink"
           >
             <ArrowLeft className="size-4" aria-hidden="true" /> {back.label}
           </Link>

@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/invoices/[id]/pdf": ["./assets/**/*"],
     "/payments/[id]/receipt": ["./assets/**/*"],
+    "/investors/[id]/statement": ["./assets/**/*"],
   },
   turbopack: {
     rules: {

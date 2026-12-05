@@ -62,6 +62,7 @@ export default async function SignedInLayout({ children }: LayoutProps<"/">) {
     if (href.startsWith("/purchases")) return canUse(access, "purchases");
     if (href.startsWith("/sales")) return canUse(access, "sales");
     if (href.startsWith("/stock")) return canUse(access, "stock");
+    if (href.startsWith("/investors")) return canUse(access, "investors");
     return true;
   });
 

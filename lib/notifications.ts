@@ -26,7 +26,7 @@ type Audit = { at: string; action: string; row_id: string; old_data: Record<stri
  */
 export async function loadNotifications(supabase: SupabaseClient): Promise<Notifications> {
   const today = todayISO();
-  const [open, flags, audit, unpaid] = await Promise.all([
+  const [open, flags, audit, unpaid, payouts] = await Promise.all([
     supabase
       .from("lots")
       .select("id, lot_no, status, settlement, arrival_date")
@@ -47,6 +47,8 @@ export async function loadNotifications(supabase: SupabaseClient): Promise<Notif
       .gt("balance", 0.004)
       .order("issue_date")
       .limit(30),
+    // Empty for anyone without the Investors section: the database hides these rows.
+    supabase.from("investment_summary").select("id, investment_no, investor_name, due_now, next_due").is("voided_at", null).gt("due_now", 0.004).limit(20),
   ]);
 
   const attention: Notice[] = [];
@@ -104,6 +106,17 @@ export async function loadNotifications(supabase: SupabaseClient): Promise<Notif
           : `Wendish owes ${i.party_name} ${formatMoney(Number(i.balance))}`,
       detail: `${i.invoice_no}${overdue ? `, due ${formatDate(i.due_date)}` : `, issued ${formatDate(i.issue_date)}`}`,
       href: `/invoices/${i.id}`,
+    });
+  }
+
+  type Payout = { id: string; investment_no: string; investor_name: string; due_now: number; next_due: string | null };
+  for (const p of (payouts.data ?? []) as Payout[]) {
+    attention.push({
+      id: `payout-${p.id}-${p.next_due}`,
+      tone: "danger",
+      title: `Payout of ${formatMoney(Number(p.due_now))} due to ${p.investor_name}`,
+      detail: `${p.investment_no}${p.next_due ? `, due ${formatDate(p.next_due)}` : ""}`,
+      href: `/investors/${p.id}`,
     });
   }
 

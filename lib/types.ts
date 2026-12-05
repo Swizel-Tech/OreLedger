@@ -167,6 +167,8 @@ export type InvoiceSummary = {
   total: number;
   paid: number;
   balance: number;
+  /** Set once the investors database update has been run. */
+  investment_id?: string | null;
 };
 
 export type InvoiceItem = {
@@ -313,3 +315,73 @@ export const salaryKindLabels: Record<SalaryPayment["kind"], string> = { salary:
 export function invoiceTitle(inv: { kind: keyof typeof invoiceTitles; direction?: "in" | "out" }) {
   return inv.kind === "custom" && inv.direction === "out" ? "Payment request" : invoiceTitles[inv.kind];
 }
+
+export type ReturnType = "fixed_rate" | "profit_share";
+export type RatePeriod = "per_week" | "per_month" | "per_annum" | "whole_term";
+export type PayoutFrequency = "weekly" | "monthly" | "at_maturity";
+
+export type InvestmentSummary = {
+  id: string;
+  investment_no: string;
+  investor_id: string;
+  investor_name: string;
+  amount: number;
+  start_date: string;
+  end_date: string | null;
+  purpose: string | null;
+  return_type: ReturnType;
+  rate_pct: number | null;
+  rate_period: RatePeriod | null;
+  profit_share_pct: number | null;
+  payout_frequency: PayoutFrequency;
+  status: "active" | "matured" | "closed" | "void";
+  notes: string | null;
+  voided_at: string | null;
+  invoice_id: string | null;
+  invoice_no: string | null;
+  /** Money the investor has actually paid in. */
+  paid_in: number;
+  /** Principal handed back to the investor. */
+  principal_back: number;
+  payouts_paid: number;
+  payouts_total: number;
+  /** Payouts whose date has passed and are not fully paid. */
+  due_now: number;
+  next_due: string | null;
+};
+
+export type Dividend = {
+  id: string;
+  investment_id: string;
+  period_start: string;
+  period_end: string;
+  due_date: string;
+  amount_due: number;
+  status: "due" | "paid" | "void";
+  notes: string | null;
+};
+
+export const ratePeriodLabels: Record<RatePeriod, string> = { per_week: "a week", per_month: "a month", per_annum: "a year", whole_term: "for the whole term" };
+export const frequencyLabels: Record<PayoutFrequency, string> = { weekly: "Weekly", monthly: "Monthly", at_maturity: "Once, at the end" };
+
+/** "5% a month, paid monthly" or "30% of the profit, paid once, at the end". */
+export function returnTerms(i: Pick<InvestmentSummary, "return_type" | "rate_pct" | "rate_period" | "profit_share_pct" | "payout_frequency">) {
+  const when = `paid ${frequencyLabels[i.payout_frequency].toLowerCase()}`;
+  return i.return_type === "fixed_rate"
+    ? `${Number(i.rate_pct)}% ${ratePeriodLabels[i.rate_period ?? "per_month"]}, ${when}`
+    : `${Number(i.profit_share_pct)}% of the profit, ${when}`;
+}
+
+export type Expense = {
+  id: string;
+  expense_date: string;
+  category: string;
+  description: string | null;
+  amount: number;
+  lot_id: string | null;
+  paid_to: string | null;
+  method?: string | null;
+  reference?: string | null;
+  voided_at: string | null;
+  created_at: string;
+};

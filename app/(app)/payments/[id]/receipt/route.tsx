@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const access = await getAccess();
   if (!access) return new Response("Sign in first.", { status: 401 });
-  if (!canUse(access, "invoices") && !canUse(access, "purchases")) return new Response("You do not have access to receipts.", { status: 403 });
+  if (!canUse(access, "invoices") && !canUse(access, "purchases") && !canUse(access, "investors")) return new Response("You do not have access to receipts.", { status: 403 });
 
   const { id } = await params;
   const supabase = await createClient();
@@ -29,6 +29,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (inv) {
     purpose = `${invoiceTitle(inv)} ${inv.invoice_no}${inv.lot_no ? ` (lot ${inv.lot_no})` : ""}`;
     doc = { label: invoiceTitle(inv), total: Number(inv.total), paid: Number(inv.paid), balance: Number(inv.balance) };
+  } else if (pay.investment_id) {
+    const { data: investment } = await supabase.from("investments").select("investment_no").eq("id", pay.investment_id).maybeSingle();
+    const no = investment?.investment_no ?? "investment";
+    if (pay.dividend_id) {
+      const { data: d } = await supabase.from("dividends").select("period_start, period_end").eq("id", pay.dividend_id).maybeSingle();
+      purpose = `Payout on ${no}${d ? `, for ${d.period_start} to ${d.period_end}` : ""}`;
+    } else {
+      purpose = `Principal handed back on ${no}`;
+    }
   } else if (pur) {
     purpose = `Ore purchase ${pur.purchase_no}, ${pur.mineral_name}${pur.site_location ? ` from ${pur.site_location}` : ""}`;
     doc = { label: "Purchase", total: Number(pur.total_cost), paid: Number(pur.paid), balance: Number(pur.balance) };

@@ -101,3 +101,18 @@ invoices, investment invoices, investor statements and free-form invoices.
 - **Salaries & wages** (`/payroll`). Permanent staff on a monthly salary with pay history, and a daily register for labourers (who, what for, how much, time logged).
 - **Team & access** (`/team`). The owner and admins create staff sign-ins and switch sections on or off per person. Investors, payroll, expenses and settings are also locked in the database (row level security), not only hidden in the menu. Needs `SUPABASE_SECRET_KEY` on the server to create sign-ins.
 - **Database file:** `supabase/migrations/20261205000000_receipts_payroll_access.sql`.
+
+## Phases 3 and 4, added on 5 December 2026
+
+- **Investors** (`/investors`). An investment records the investor, the amount, the dates, what it pays (a fixed rate, or a share of profit) and how often. Saving it creates the investor's invoice. Fixed-rate payout dates and amounts are worked out by `lib/investments.ts`; profit-share payouts are entered by hand when the profit is known. Paying a payout or handing back principal prints a voucher. Each investment has a statement PDF.
+- **Invoice to anyone.** A free-form invoice can be made out to a contact, a member of staff or a typed name, and can be money in (invoice) or money out (payment request).
+- **Expenses** (`/expenses`). Running costs by kind, optionally tied to a lot.
+- **Reports** (`/reports`). Money in and out for any dates, counted on the day money moved, with investors kept apart, stock, what is still owed, and one searchable ledger that downloads as a CSV for Excel.
+- **Search** on every list page filters what is loaded on the page.
+- **Database files:** `20261206000000_business_details.sql`, `20261207000000_invoice_anyone_paid_by.sql`, `20261208000000_investors_expenses_reports.sql`.
+
+### Not built yet
+- Photo uploads for weighbridge tickets and receipts.
+- Profit per lot (needs the ED's rule for sharing overheads across lots).
+- Payment vouchers for salaries and daily labour.
+- Email alerts need a Resend key and a verified sending domain.

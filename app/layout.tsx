@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
+import { InstallPrompt, RegisterServiceWorker } from "@/components/pwa";
 import { appConfig } from "@/config/app";
 import "@fontsource-variable/fraunces/opsz.css";
 import "./globals.css";
@@ -29,10 +30,20 @@ export const metadata: Metadata = {
     url: "/",
   },
   twitter: { card: "summary_large_image", title: shareTitle, description: shareDescription },
+  // iPhone: open full screen from the home screen, under the name "Wendish".
+  appleWebApp: { capable: true, title: "Wendish", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b2545",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#eaf3fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b2545" },
+  ],
+  width: "device-width",
+  initialScale: 1,
+  // Lets the app draw into the notch and home-bar areas; the layout pads itself to stay clear of them.
+  viewportFit: "cover",
 };
 
 // Applies the saved light/dark choice before first paint, so the page never flashes.
@@ -48,7 +59,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        {children}
+        <RegisterServiceWorker />
+        <InstallPrompt />
+      </body>
     </html>
   );
 }
