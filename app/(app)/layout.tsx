@@ -56,7 +56,8 @@ export default async function SignedInLayout({ children }: LayoutProps<"/">) {
   if (!access.role) return <NoAccount email={access.email} />;
 
   const supabase = await createClient();
-  const notifications = visibleNotices(await loadNotifications(supabase), (href) => {
+  // Not awaited: the page shows at once and the bell fills in when its figures arrive.
+  const notifications = loadNotifications(supabase).then((all) => visibleNotices(all, (href) => {
     if (href.startsWith("/invoices") || href.startsWith("/payments")) return canUse(access, "invoices");
     if (href.startsWith("/lots")) return canUse(access, "lots");
     if (href.startsWith("/purchases")) return canUse(access, "purchases");
@@ -64,7 +65,7 @@ export default async function SignedInLayout({ children }: LayoutProps<"/">) {
     if (href.startsWith("/stock")) return canUse(access, "stock");
     if (href.startsWith("/investors")) return canUse(access, "investors");
     return true;
-  });
+  }));
 
   const today = new Intl.DateTimeFormat(appConfig.locale, {
     weekday: "long",

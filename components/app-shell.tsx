@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import {
   ArrowLeftRight,
   BanknoteArrowDown,
+  Bell,
   ChevronLeft,
   BarChart3,
   Boxes,
@@ -19,6 +20,7 @@ import {
   Settings,
   ShieldCheck,
   ShoppingCart,
+  Smartphone,
   Truck,
   Users,
   Wallet,
@@ -26,7 +28,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { navItems, type NavItem } from "@/config/app";
+import { NavProgress, RefreshOnReturn } from "@/components/app-feel";
 import { BrandMark, BrandName } from "@/components/brand-mark";
+import { InstallButton } from "@/components/pwa";
 import { NotificationBell } from "@/components/notification-bell";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { Notifications } from "@/lib/notifications";
@@ -194,6 +198,9 @@ function Sidebar({ person, can, onNavigate, onClose }: { person: Person; can: Ca
       <div className="-mx-1 flex-1 overflow-y-auto px-1">
         <Nav can={can} onNavigate={onNavigate} />
       </div>
+      <InstallButton after={onNavigate} className="side-tile flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm font-medium text-white lg:hidden">
+        <Smartphone className="size-5 text-leaf-soft" aria-hidden="true" /> Install app on this phone
+      </InstallButton>
       <PersonCard person={person} />
     </>
   );
@@ -212,7 +219,8 @@ export function AppShell({
   allowed: string[];
   isManager: boolean;
   today: string;
-  notifications: Notifications;
+  /** Still loading when the page first shows. */
+  notifications: Promise<Notifications>;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -232,6 +240,10 @@ export function AppShell({
 
   return (
     <div className="min-h-dvh lg:pl-[17rem]">
+      <Suspense>
+        <NavProgress />
+      </Suspense>
+      <RefreshOnReturn />
       <aside className="side-glass fixed inset-y-0 left-0 hidden w-[17rem] flex-col gap-4 px-3 py-4 text-side-ink lg:flex">
         <Sidebar person={person} can={can} />
       </aside>
@@ -272,7 +284,15 @@ export function AppShell({
               <Plus className="size-4" aria-hidden="true" /> <span className="hidden sm:inline">New lot</span>
             </Link>
           )}
-          <NotificationBell notifications={notifications} />
+          <Suspense
+            fallback={
+              <span aria-hidden="true" className="grid size-9 place-items-center rounded-full border border-line bg-surface text-muted">
+                <Bell className="size-[18px]" />
+              </span>
+            }
+          >
+            <NotificationBell promise={notifications} />
+          </Suspense>
           <ThemeToggle />
           <span className="hidden items-center gap-2 border-l border-line pl-3 md:flex">
             <Avatar name={person.name} className="size-8 text-sm" />

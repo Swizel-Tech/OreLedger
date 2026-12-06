@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Smartphone } from "lucide-react";
+import { InstallButton } from "@/components/pwa";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { appConfig } from "@/config/app";
@@ -148,7 +150,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <p className="mt-1.5 text-[15px] text-muted">Sign in with the email and password set up for you.</p>
 
           {configured ? (
-            <LoginForm next={safeNext(params.next)} />
+            <>
+              <LoginForm next={safeNext(params.next)} />
+              <InstallButton className="mx-auto mt-6 flex items-center gap-2 text-sm font-medium text-brand lg:hidden">
+                <Smartphone className="size-4" aria-hidden="true" /> Install the app on this phone
+              </InstallButton>
+            </>
           ) : (
             <div role="alert" className="mt-6 rounded-lg border border-warn/40 bg-warn/10 p-4 text-sm">
               <p className="font-medium text-warn">Database not connected</p>

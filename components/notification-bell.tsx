@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { use, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Bell, CheckCircle2, X } from "lucide-react";
 import type { Notifications, Notice } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
@@ -81,7 +81,9 @@ function Row({ notice, onPick, onClear, time }: { notice: Notice; onPick: () => 
   );
 }
 
-export function NotificationBell({ notifications }: { notifications: Notifications }) {
+export function NotificationBell({ promise }: { promise: Promise<Notifications> }) {
+  // Arrives after the page itself; the bell shows empty until then (see the Suspense around it).
+  const notifications = use(promise);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const seen = useStored(SEEN_KEY, "9999");
