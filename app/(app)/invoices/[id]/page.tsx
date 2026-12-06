@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Download } from "lucide-react";
+import { Eye } from "lucide-react";
 import { ActionlessNote } from "./parts";
 import { PaymentForm, VoidWithReason } from "@/components/money-forms";
 import { ReceiptLink } from "@/components/receipt-link";
+import { DownloadButton } from "@/components/download-button";
 import { PageHeader } from "@/components/page-header";
 import { Badge, Button, Card, EmptyState, buttonClass, td, th } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -53,9 +54,14 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           incoming ? `${inv.party_name} pays Wendish.` : `Wendish pays ${inv.party_name}.`
         }
         actions={
-          <a href={`/invoices/${inv.id}/pdf`} target="_blank" rel="noopener" className={buttonClass("primary")}>
-            <Download className="size-4" aria-hidden="true" /> Download PDF
-          </a>
+          <>
+            <a href={`/invoices/${inv.id}/pdf`} target="_blank" rel="noopener" className={buttonClass("secondary")}>
+              <Eye className="size-4" aria-hidden="true" /> View
+            </a>
+            <DownloadButton href={`/invoices/${inv.id}/pdf`} filename={`${inv.invoice_no}.pdf`} className={buttonClass("primary")}>
+              Download PDF
+            </DownloadButton>
+          </>
         }
       />
 

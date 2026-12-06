@@ -92,7 +92,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                 const doc = p.invoice?.invoice_no ?? p.purchase?.purchase_no ?? "Unlinked";
                 const body = (
                   <>
-                    <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", p.direction === "in" ? "bg-ok/12 text-ok" : "bg-copper/12 text-copper")}>
+                    <span className={cn("hidden size-10 shrink-0 place-items-center rounded-xl sm:grid", p.direction === "in" ? "bg-ok/12 text-ok" : "bg-copper/12 text-copper")}>
                       {p.direction === "in" ? <ArrowDownLeft className="size-5" aria-hidden="true" /> : <ArrowUpRight className="size-5" aria-hidden="true" />}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -105,7 +105,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                         {p.reference ? `, ref ${p.reference}` : ""}
                       </span>
                     </span>
-                    <span className={cn("font-display tabular whitespace-nowrap text-lg font-semibold", p.direction === "in" ? "text-ok" : "text-ink")}>
+                    <span className={cn("font-display tabular whitespace-nowrap text-[15px] font-semibold sm:text-lg", p.direction === "in" ? "text-ok" : "text-ink")}>
                       {p.direction === "in" ? "+" : "−"}
                       {formatMoney(Number(p.amount))}
                     </span>
@@ -114,11 +114,11 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
                 return (
                   <li key={p.id} data-row className="flex items-center gap-2 pr-4 transition hover:bg-surface-2">
                     {href ? (
-                      <Link href={href} className="flex min-w-0 flex-1 items-center gap-4 py-3.5 pl-5">
+                      <Link href={href} className="flex min-w-0 flex-1 items-center gap-3 py-3.5 pl-4 sm:gap-4 sm:pl-5">
                         {body}
                       </Link>
                     ) : (
-                      <div className="flex min-w-0 flex-1 items-center gap-4 py-3.5 pl-5">{body}</div>
+                      <div className="flex min-w-0 flex-1 items-center gap-3 py-3.5 pl-4 sm:gap-4 sm:pl-5">{body}</div>
                     )}
                     <ReceiptLink paymentId={p.id} receiptNo={p.receipt_no} voucher={p.direction === "out"} />
                   </li>

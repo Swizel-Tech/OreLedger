@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Download, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
+import { DownloadButton } from "@/components/download-button";
 import { PaymentForm, VoidWithReason } from "@/components/money-forms";
 import { PageHeader } from "@/components/page-header";
 import { ReceiptLink } from "@/components/receipt-link";
@@ -46,9 +47,9 @@ export default async function InvestmentPage({ params }: { params: Promise<{ id:
         title={inv.investor_name}
         description={`${inv.investment_no}. ${returnTerms(inv)}`}
         actions={
-          <a href={`/investors/${inv.id}/statement`} target="_blank" rel="noopener" className={buttonClass("secondary")}>
-            <Download className="size-4" aria-hidden="true" /> Statement (PDF)
-          </a>
+          <DownloadButton href={`/investors/${inv.id}/statement`} filename={`Statement-${inv.investment_no}.pdf`} className={buttonClass("secondary")}>
+            Download statement
+          </DownloadButton>
         }
       />
 
