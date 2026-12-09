@@ -34,11 +34,11 @@ from (
     l.lot_no,
     l.arrival_date,
     l.input_mineral_id as mineral_id,
-    case
+    (case
       when exists (select 1 from public.lot_outputs lo where lo.lot_id = l.id and lo.voided_at is null)
         then l.net_kg - coalesce(l.separation_input_kg, l.net_kg)
       else l.net_kg
-    end as kg
+    end)::numeric(14,3) as kg
   from public.lots l
   where l.voided_at is null
     and l.settlement in ('company_own', 'raw_buyout')
