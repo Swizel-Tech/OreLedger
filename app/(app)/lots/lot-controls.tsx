@@ -30,13 +30,29 @@ function stepsFor(status: LotStatus, settlement: LotSettlement | null): Step[] {
   }
 }
 
-function StepButton({ lotId, step }: { lotId: string; step: Step }) {
+/** For Wendish goods: how much of the delivery is going into separation. */
+export type SeparationInput = { netKg: number; suggestedKg: number };
+
+function StepButton({ lotId, step, input }: { lotId: string; step: Step; input?: SeparationInput }) {
   const [state, action, pending] = useActionState<FormState, FormData>(
     setLotStatus.bind(null, lotId, step.to),
     {},
   );
+  const [kg, setKg] = useState(input ? String(input.suggestedKg) : "");
+  const left = input ? input.netKg - (Number(kg) || 0) : 0;
   return (
     <form action={action} className="flex flex-col items-end gap-1">
+      {input && step.to === "processing" && (
+        <label className="flex flex-col items-end gap-1 text-right text-xs font-medium text-muted">
+          Going into separation (kg)
+          <MoneyInput name="separation_input_kg" decimals={3} value={kg} onValueChange={setKg} className={`${inputClass} w-44 text-right`} />
+          <span className="font-normal">
+            {left > 0.0005 && left < input.netKg
+              ? `${left.toLocaleString("en-NG", { maximumFractionDigits: 3 })} kg stays as raw stock`
+              : "Change this if some was sold or kept raw"}
+          </span>
+        </label>
+      )}
       <Button type="submit" variant={step.variant} disabled={pending}>
         {pending ? "Saving…" : step.label}
       </Button>
@@ -49,11 +65,11 @@ function StepButton({ lotId, step }: { lotId: string; step: Step }) {
   );
 }
 
-export function StatusActions({ lotId, status, settlement }: { lotId: string; status: LotStatus; settlement: LotSettlement | null }) {
+export function StatusActions({ lotId, status, settlement, input }: { lotId: string; status: LotStatus; settlement: LotSettlement | null; input?: SeparationInput }) {
   return (
     <>
       {stepsFor(status, settlement).map((s) => (
-        <StepButton key={s.to} lotId={lotId} step={s} />
+        <StepButton key={s.to} lotId={lotId} step={s} input={input} />
       ))}
     </>
   );

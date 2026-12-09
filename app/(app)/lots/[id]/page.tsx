@@ -108,6 +108,16 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
   const summary = summaryRes.data as SettlementSummary | null;
   const tolerance = Number(settingsRes.data?.weight_tolerance_pct ?? 5);
 
+  // Wendish goods: suggest separating what is still on hand, in case some was sold raw.
+  let separationInput: { netKg: number; suggestedKg: number } | undefined;
+  if (lot.settlement === "company_own" && lot.status === "received") {
+    const { data: held } = await supabase.from("stock_on_hand").select("on_hand_kg").eq("mineral_id", lot.input_mineral_id).maybeSingle();
+    const net = Number(lot.net_kg);
+    const onHand = held ? Number(held.on_hand_kg) : net;
+    separationInput = { netKg: net, suggestedKg: onHand > 0 && onHand < net ? onHand : net };
+  }
+  const separatedKg = lot.separation_input_kg != null ? Number(lot.separation_input_kg) : null;
+
   const isVoid = Boolean(lot.voided_at);
   const raw = lot.settlement === "raw_buyout";
   const buyout = lot.settlement === "company_buyout";
@@ -146,7 +156,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
                   Separation record
                 </DownloadButton>
               )}
-              <StatusActions lotId={lot.id} status={lot.status} settlement={lot.settlement} />
+              <StatusActions lotId={lot.id} status={lot.status} settlement={lot.settlement} input={separationInput} />
             </>
           )
         }
@@ -176,6 +186,11 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
               <span className="text-lg font-medium text-highlight">tonnes</span>
             </p>
             <p className="tabular mt-2 text-sm text-side-muted">{formatKg(lot.net_kg)}</p>
+            {separatedKg != null && (
+              <p className="tabular mt-1 text-sm text-side-muted">
+                {formatKg(separatedKg)} went into separation. {formatKg(Number(lot.net_kg) - separatedKg)} sold or kept raw.
+              </p>
+            )}
           </div>
           <dl className="grid grid-cols-2 divide-x divide-white/10 border-t border-white/10 text-sm">
             <div className="px-5 py-3">
@@ -341,7 +356,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
               <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
                 <p className="font-display text-xl font-semibold">Separation has not started</p>
                 <p className="max-w-md text-sm text-muted">Start separation first. You will then be asked to enter each mineral that comes out, and the tailings, as they are weighed.</p>
-                <StatusActions lotId={lot.id} status={lot.status} settlement={lot.settlement} />
+                <StatusActions lotId={lot.id} status={lot.status} settlement={lot.settlement} input={separationInput} />
               </div>
             ) : outputs.length === 0 ? (
               <EmptyState title={lot.status === "processing" ? "Separation is under way" : "Nothing recorded yet"}>
@@ -438,7 +453,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
                   </div>
                 </Ring>
                 <dl className="grid flex-1 grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-                  <Fact label="Went in">{formatKg(check.net_kg)}</Fact>
+                  <Fact label="Went in">{formatKg(check.input_kg ?? check.net_kg)}</Fact>
                   <Fact label="Minerals out">{formatKg(check.minerals_kg)}</Fact>
                   <Fact label="Tailings">{formatKg(check.waste_kg)}</Fact>
                   <Fact label="Unaccounted">

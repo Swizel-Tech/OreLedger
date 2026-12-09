@@ -49,6 +49,8 @@ export type Lot = {
   raw_price_per_kg: number | null;
   /** What Wendish paid per tonne for goods it bought itself. */
   goods_price_per_tonne?: number | null;
+  /** How much of the delivery went into separation. Blank means all of it. */
+  separation_input_kg?: number | null;
   raw_buy_amount: number;
   separated_on: string | null;
   separated_at: string | null;
@@ -75,6 +77,8 @@ export type LotOutput = {
 export type WeightCheck = {
   lot_id: string;
   net_kg: number;
+  /** What went into separation; missing until the latest database update is run. */
+  input_kg?: number;
   minerals_kg: number;
   waste_kg: number;
   accounted_kg: number;

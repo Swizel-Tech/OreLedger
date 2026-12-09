@@ -87,7 +87,7 @@ export async function loadReport(supabase: SupabaseClient, period: Period) {
     supabase.from("salary_payments").select("payment_date, amount, kind, reference, staff:staff(full_name)").is("voided_at", null).gte("payment_date", from).lte("payment_date", to).limit(5000),
     supabase.from("labour_entries").select("work_date, amount, worker_name, task").is("voided_at", null).gte("work_date", from).lte("work_date", to).limit(10000),
     supabase.from("expenses").select("expense_date, amount, category, description, paid_to").is("voided_at", null).gte("expense_date", from).lte("expense_date", to).limit(5000),
-    supabase.from("lots").select("net_kg, status, source, arrival_date").is("voided_at", null).gte("arrival_date", from).lte("arrival_date", to).limit(5000),
+    supabase.from("lots").select("lot_no, net_kg, status, source, arrival_date, goods_price_per_tonne, purchase_id").is("voided_at", null).gte("arrival_date", from).lte("arrival_date", to).limit(5000),
     supabase.from("stock_on_hand").select("*").order("name"),
     supabase.from("invoice_summary").select("direction, balance").is("voided_at", null).gt("balance", 0.004).limit(2000),
   ]);
@@ -129,6 +129,16 @@ export async function loadReport(supabase: SupabaseClient, period: Period) {
   const expenses = (exp.data ?? []) as Exp[];
   for (const e of expenses) {
     ledger.push({ date: e.expense_date, group: "expenses", type: `Expense: ${e.category}`, document: "", name: e.paid_to ?? "", detail: e.description ?? "", direction: "out", amount: Number(e.amount) });
+  }
+  // Goods Wendish bought itself, priced per tonne on the delivery, count as bought on the
+  // day they arrived. A delivery tied to an ore purchase is counted through that purchase.
+  type Bought = { lot_no: string | null; net_kg: number; arrival_date: string; goods_price_per_tonne: number | null; purchase_id: string | null };
+  for (const l of (lots.data ?? []) as unknown as Bought[]) {
+    if (l.goods_price_per_tonne == null || l.purchase_id) continue;
+    const tonnes = Number(l.net_kg) / 1000;
+    const amount = Math.round(tonnes * Number(l.goods_price_per_tonne) * 100) / 100;
+    if (amount <= 0) continue;
+    ledger.push({ date: l.arrival_date, group: "ore", type: "Goods bought", document: l.lot_no ?? "", name: "", detail: `${tonnes.toLocaleString("en-NG", { maximumFractionDigits: 3 })} tonnes at ${Number(l.goods_price_per_tonne).toLocaleString("en-NG")} a tonne`, direction: "out", amount });
   }
   ledger.sort((a, b) => a.date.localeCompare(b.date));
 

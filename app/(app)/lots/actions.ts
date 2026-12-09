@@ -242,7 +242,7 @@ export async function removeLotCost(expenseId: string, lotId: string) {
 
 const nextStatuses: LotStatus[] = ["received", "processing", "separated", "settled", "closed"];
 
-export async function setLotStatus(lotId: string, status: LotStatus, _prev: FormState): Promise<FormState> {
+export async function setLotStatus(lotId: string, status: LotStatus, _prev: FormState, formData?: FormData): Promise<FormState> {
   await requireFeature("lots");
   void _prev;
   if (!nextStatuses.includes(status)) return { error: "Unknown status." };
@@ -250,7 +250,7 @@ export async function setLotStatus(lotId: string, status: LotStatus, _prev: Form
   const supabase = await createClient();
   const { data: lot, error: loadError } = await supabase
     .from("lots")
-    .select("settlement, separated_on, voided_at")
+    .select("settlement, separated_on, voided_at, net_kg")
     .eq("id", lotId)
     .maybeSingle();
   if (loadError || !lot) return { error: loadError?.message ?? "Delivery not found." };
@@ -274,8 +274,26 @@ export async function setLotStatus(lotId: string, status: LotStatus, _prev: Form
     patch.separated_at = new Date().toISOString();
   }
 
-  const { error } = await supabase.from("lots").update(patch).eq("id", lotId);
+  // Wendish goods need not all be separated: some may be sold raw. Keep how much went in.
+  if (status === "processing" && lot.settlement === "company_own") {
+    const typed = String(formData?.get("separation_input_kg") ?? "").trim();
+    if (typed !== "") {
+      const kg = Number(typed);
+      const net = Number(lot.net_kg);
+      if (!Number.isFinite(kg) || kg <= 0) return { error: "Enter the weight going into separation." };
+      if (kg > net + 0.0005) return { error: `That is more than the delivery (${net.toLocaleString("en-NG")} kg).` };
+      patch.separation_input_kg = kg >= net - 0.0005 ? null : kg;
+    }
+  }
+
+  let { error } = await supabase.from("lots").update(patch).eq("id", lotId);
+  if (error && "separation_input_kg" in patch && /separation_input_kg/.test(error.message)) {
+    if (patch.separation_input_kg !== null) return { error: "Separating only part of a delivery needs the latest database update. Run it, then try again." };
+    delete patch.separation_input_kg;
+    ({ error } = await supabase.from("lots").update(patch).eq("id", lotId));
+  }
   if (error) return { error: error.message };
+  revalidatePath("/stock");
 
   if (status === "separated") {
     const { data: check } = await supabase
