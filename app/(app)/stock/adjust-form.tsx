@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useFormAction } from "@/components/use-form-action";
+import { MoneyInput } from "@/components/money-input";
 import { Button, Field, inputClass } from "@/components/ui";
 import { addAdjustment } from "./actions";
 
@@ -46,18 +47,7 @@ export function AdjustForm({ minerals, today }: { minerals: { id: string; name: 
         label="Weight (kg)"
         error={e.weight_kg?.[0] ?? (tooMuch ? (onHand <= 0 ? "There is none in stock to remove" : `Only ${onHand.toLocaleString("en-NG")} kg is in stock`) : undefined)}
       >
-        <input
-          name="weight_kg"
-          type="number"
-          inputMode="decimal"
-          step="0.001"
-          min="0.001"
-          max={removing && mineralId ? Math.max(onHand, 0) : undefined}
-          required
-          value={weight}
-          onChange={(ev) => setWeight(ev.target.value)}
-          className={inputClass}
-        />
+        <MoneyInput name="weight_kg" decimals={3} required value={weight} onValueChange={setWeight} className={inputClass} />
       </Field>
       <Field label="Reason" error={e.reason?.[0]} hint="e.g. opening stock, recount, spillage." wide>
         <input name="reason" required className={inputClass} />

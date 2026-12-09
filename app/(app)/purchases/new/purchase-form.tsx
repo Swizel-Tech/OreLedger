@@ -77,7 +77,7 @@ export function PurchaseForm({ suppliers, minerals, today }: { suppliers: Option
         <FormSection icon={Banknote} tone="copper" title="What it cost">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Quantity (kg)" required error={e.quantity_kg?.[0]} hint="As agreed with the seller. The shed scale gives the true weight at weigh-in.">
-              <input name="quantity_kg" type="number" inputMode="decimal" step="0.001" min="0.001" required value={qty} onChange={(ev) => setQty(ev.target.value)} className={inputClass} />
+              <MoneyInput decimals={3} name="quantity_kg" required value={qty} onValueChange={setQty} className={inputClass} />
             </Field>
             <Field label="Price paid for the ore (₦)" required error={e.purchase_amount?.[0]}>
               <MoneyInput name="purchase_amount" required value={price} onValueChange={setPrice} className={inputClass} />

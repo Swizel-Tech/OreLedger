@@ -95,7 +95,7 @@ export function SaleForm({ buyers, stock, today }: { buyers: { id: string; name:
                     </select>
                   </Field>
                   <Field label="Weight (kg)" error={over(l) ? "More than is in stock" : undefined}>
-                    <input required type="number" inputMode="decimal" step="0.001" min="0.001" value={l.weight_kg} onChange={(ev) => set(l.key, { weight_kg: ev.target.value })} className={inputClass} />
+                    <MoneyInput decimals={3} required value={l.weight_kg} onValueChange={(v) => set(l.key, { weight_kg: v })} className={inputClass} />
                   </Field>
                   <Field label="Price (₦ per kg)">
                     <MoneyInput required value={l.price_per_kg} onValueChange={(v) => set(l.key, { price_per_kg: v })} className={inputClass} />

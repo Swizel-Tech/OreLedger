@@ -124,7 +124,7 @@ export function CustomInvoiceForm({ parties, staffNames, today }: { parties: { i
                 <input required minLength={2} maxLength={200} value={l.description} onChange={(ev) => set(l.key, { description: ev.target.value })} placeholder={direction === "in" ? "e.g. Haulage, Jos to shed" : "e.g. Cash to buy diesel, 50 litres"} className={inputClass} />
               </Field>
               <Field label="Quantity">
-                <input required type="number" inputMode="decimal" step="0.001" min="0.001" value={l.quantity} onChange={(ev) => set(l.key, { quantity: ev.target.value })} className={inputClass} />
+                <MoneyInput decimals={3} required value={l.quantity} onValueChange={(v) => set(l.key, { quantity: v })} className={inputClass} />
               </Field>
               <Field label="Unit">
                 <input maxLength={20} value={l.unit} onChange={(ev) => set(l.key, { unit: ev.target.value })} placeholder="trip" className={inputClass} />

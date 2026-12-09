@@ -150,7 +150,7 @@ export function OutputForm({
         {e.mineral_other?.[0] && <span className="mt-1.5 block text-xs font-normal text-danger">{e.mineral_other[0]}</span>}
       </Field>
       <Field label="Weight (kg)" error={e.weight_kg?.[0]}>
-        <input name="weight_kg" type="number" inputMode="decimal" step="0.001" min="0.001" required className={inputClass} />
+        <MoneyInput decimals={3} name="weight_kg" required className={inputClass} />
       </Field>
       {canChoose && (
         <Field label="Goes to">

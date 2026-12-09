@@ -2,6 +2,7 @@
 
 import { useFormAction } from "@/components/use-form-action";
 import { BellRing, Building2, Landmark, SlidersHorizontal } from "lucide-react";
+import { MoneyInput } from "@/components/money-input";
 import { FormSection } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { saveSettings } from "./actions";
@@ -47,7 +48,12 @@ function Field({ name, label, hint, type = "text", step, wide, multiline, defaul
       {multiline ? (
         <textarea name={name} rows={3} defaultValue={defaultValue ?? ""} className={cls} />
       ) : (
-        <input name={name} type={type} step={step} defaultValue={defaultValue ?? ""} className={cls} />
+        // Amounts and tonnages show commas as they are typed; percentages stay plain.
+        type === "amount" ? (
+          <MoneyInput name={name} defaultValue={defaultValue ?? ""} className={cls} />
+        ) : (
+          <input name={name} type={type} step={step} defaultValue={defaultValue ?? ""} className={cls} />
+        )
       )}
       {errors?.length ? (
         <span className="mt-1 block text-xs font-normal text-danger">{errors[0]}</span>
@@ -89,8 +95,7 @@ export function SettingsForm({ initial, emailReady }: { initial: SettingsValues;
         <Field
           {...f("default_separation_rate_per_tonne")}
           label="Separation rate (₦ per tonne)"
-          type="number"
-          step="0.01"
+          type="amount"
           hint="Pre-filled on new goods in. Fee = rate × net tonnes. Can be changed or waived per delivery."
         />
         <Field
@@ -103,8 +108,7 @@ export function SettingsForm({ initial, emailReady }: { initial: SettingsValues;
         <Field
           {...f("monthly_target_tonnes")}
           label="Monthly intake target (tonnes)"
-          type="number"
-          step="0.01"
+          type="amount"
           hint="The dashboard tracks each month's tonnage against this. Leave 0 for no target."
         />
         <Field {...f("invoice_footer")} label="Invoice footer note" wide multiline />

@@ -43,7 +43,7 @@ export function DownloadButton({
       const phone = matchMedia("(pointer: coarse)").matches;
       if (phone && navigator.canShare?.({ files: [file] })) {
         try {
-          await navigator.share({ files: [file], title: filename.replace(/\.(pdf|csv)$/, "") });
+          await navigator.share({ files: [file], title: filename.replace(/\.(pdf|csv|json)$/, "") });
         } catch (error) {
           // Closing the share sheet without choosing anything is not a failure.
           if ((error as Error).name !== "AbortError") throw error;
