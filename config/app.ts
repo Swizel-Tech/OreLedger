@@ -21,7 +21,7 @@ export const appConfig = {
  * The keys are stored in the database (app_users.permissions), so do not rename them.
  */
 export const features = [
-  { key: "lots", label: "Lots", hint: "Weigh trucks in, record separation and settle lots." },
+  { key: "lots", label: "Goods in", hint: "Weigh trucks in, record separation and settle." },
   { key: "purchases", label: "Ore purchases", hint: "Ore that Wendish buys from mining sites." },
   { key: "stock", label: "Stock", hint: "See and adjust Wendish stock." },
   { key: "sales", label: "Sales", hint: "Sell stock to buyers." },
@@ -49,7 +49,7 @@ export type NavItem = {
 /** Sidebar menu. `phase` is the build phase in docs/PLAN.md that delivers the page. */
 export const navItems: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", phase: 4, group: "Operations" },
-  { href: "/lots", label: "Lots", phase: 1, group: "Operations", feature: "lots" },
+  { href: "/lots", label: "Goods in", phase: 1, group: "Operations", feature: "lots" },
   { href: "/purchases", label: "Ore purchases", phase: 2, group: "Operations", feature: "purchases" },
   { href: "/stock", label: "Stock", phase: 1, group: "Operations", feature: "stock" },
   { href: "/sales", label: "Sales", phase: 2, group: "Money", feature: "sales" },

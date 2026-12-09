@@ -5,7 +5,7 @@ import { nowTime, todayISO } from "@/lib/utils";
 import { loadLotFormData } from "../form-data";
 import { LotForm } from "../lot-form";
 
-export const metadata: Metadata = { title: "New lot" };
+export const metadata: Metadata = { title: "Receive goods" };
 
 export default async function NewLotPage({ searchParams }: { searchParams: Promise<{ purchase?: string }> }) {
   const { purchase: purchaseId } = await searchParams;
@@ -25,7 +25,7 @@ export default async function NewLotPage({ searchParams }: { searchParams: Promi
   }
   return (
     <>
-      <PageHeader back={{ href: "/lots", label: "Lots" }} title="New lot" description="Record a truckload at the scale. It gets its lot number when you save." />
+      <PageHeader back={{ href: "/lots", label: "Goods in" }} title="Receive goods" description="Record a truckload at the scale. It gets its reference number when you save." />
       <LotForm {...data} today={todayISO()} now={nowTime()} purchase={purchase} />
     </>
   );

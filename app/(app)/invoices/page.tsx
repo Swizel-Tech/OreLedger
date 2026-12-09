@@ -83,7 +83,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
         ))}
       </div>
 
-      <ListSearch placeholder="Search by number, name, lot, date or amount" />
+      <ListSearch placeholder="Search by number, name, reference, date or amount" />
 
       {error ? (
         <LoadProblem error={error} what="invoices" />

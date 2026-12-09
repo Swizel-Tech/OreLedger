@@ -121,7 +121,7 @@ export default async function LabourPage({ searchParams }: { searchParams: Promi
                     </p>
                     <p className="truncate text-sm text-muted">
                       {l.task}
-                      {l.lot ? `, lot ${l.lot.lot_no}` : ""}
+                      {l.lot ? `, for ${l.lot.lot_no}` : ""}
                       {l.notes ? `. ${l.notes}` : ""}
                     </p>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted">

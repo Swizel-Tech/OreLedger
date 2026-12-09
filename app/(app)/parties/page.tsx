@@ -66,7 +66,7 @@ export default async function PartiesPage({
       ) : (
         <Card>
           {parties.length === 0 ? (
-            <EmptyState title="No contacts yet">Add the first customer to start recording lots.</EmptyState>
+            <EmptyState title="No contacts yet">Add the first customer to start recording goods in.</EmptyState>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">

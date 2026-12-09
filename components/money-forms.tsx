@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { MoneyInput } from "@/components/money-input";
 import { Button, Field, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import type { FormState } from "@/lib/types";
@@ -41,17 +42,7 @@ export function PaymentForm({
         error={e.amount?.[0] ?? (tooMuch ? `That is more than the ${formatMoney(balance)} outstanding` : undefined)}
       >
         <span className="relative block">
-          <input
-            name="amount"
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            min="0.01"
-            required
-            value={amount}
-            onChange={(ev) => setAmount(ev.target.value)}
-            className={`${inputClass} pr-24`}
-          />
+          <MoneyInput name="amount" required value={amount} onValueChange={setAmount} className={`${inputClass} pr-24`} />
           <button
             type="button"
             onClick={() => setAmount(String(Math.round(balance * 100) / 100))}

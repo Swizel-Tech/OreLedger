@@ -40,7 +40,7 @@ export default async function PurchasesPage() {
       ) : (
         <Card>
           {purchases.length === 0 ? (
-            <EmptyState title="No purchases yet">Record ore bought for Wendish stock, then weigh it in as a lot.</EmptyState>
+            <EmptyState title="No purchases yet">Record ore bought for Wendish stock, then weigh it in under Goods in.</EmptyState>
           ) : (
             <>
               <ul className="divide-y divide-line md:hidden">
@@ -73,7 +73,7 @@ export default async function PurchasesPage() {
                       <th className={cn(th, "text-right")}>Quantity</th>
                       <th className={cn(th, "text-right")}>Total cost</th>
                       <th className={cn(th, "text-right")}>Still owed</th>
-                      <th className={th}>Lot</th>
+                      <th className={th}>Reference</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">

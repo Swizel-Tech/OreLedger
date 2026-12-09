@@ -116,3 +116,16 @@ invoices, investment invoices, investor statements and free-form invoices.
 - Profit per lot (needs the ED's rule for sharing overheads across lots).
 - Payment vouchers for salaries and daily labour.
 - Email alerts need a Resend key and a verified sending domain.
+
+## Added on 9 December 2026
+
+- **Wording:** "Lots" are now called **Goods in**, and one truckload is a **delivery**. Reference numbers still read LOT-2026-0001, and the code and database tables keep the name `lots`.
+- **Weigh-in in tonnes** (with a kilograms switch for small loads). Separated minerals stay in kilograms.
+- **Goods price per tonne** for Wendish stock, and **costs on a delivery** (transport, loading, road fees, levies, other). Costs are saved as expenses tied to the delivery.
+- **Separation flow:** Start separation first, then enter what came out. A "decide later" delivery gets its settlement choice on its own page.
+- **Part buy:** on a "Wendish buys" delivery each mineral is either bought (enters stock) or handed back. If the fee is more than what was bought, the customer is invoiced the difference.
+- **Flexible investments:** nothing fixed at the start; the actual profit is recorded at the end. Money received from an investor is recorded on the investment page and gives a receipt.
+- **Amounts show commas as they are typed.**
+- **Separation history** downloads as a CSV from Goods in, from a delivery and from Reports.
+- **Database file:** `20261209000000_goods_costs_partial_buy.sql`.
+- **`supabase/maintenance/clear_test_data.sql`** wipes all test records (not an update file; run once, on purpose).

@@ -111,7 +111,7 @@ export async function voidPurchase(purchaseId: string, _prev: FormState, formDat
   const { data } = await supabase.from("purchase_summary").select("paid, lot_id").eq("id", purchaseId).maybeSingle();
   if (!data) return { error: "Purchase not found." };
   if (Number(data.paid) > 0) return { error: "This purchase has payments on it. Void the payments first." };
-  if (data.lot_id) return { error: "This purchase has been weighed in as a lot. Void the lot first." };
+  if (data.lot_id) return { error: "This purchase has been weighed in. Void that delivery first." };
 
   const { error } = await supabase
     .from("ore_purchases")

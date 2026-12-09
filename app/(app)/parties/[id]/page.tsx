@@ -30,14 +30,14 @@ export default async function PartyPage({ params }: { params: Promise<{ id: stri
       <PageHeader back={{ href: "/parties", label: "Customers & contacts" }} title={(party as Party).name} description="Edit this contact's details." />
       <PartyForm party={party as Party} />
 
-      <Card title="Lots brought in" className="mt-8 max-w-3xl">
+      <Card title="Goods brought in" className="mt-8 max-w-3xl">
         {history.length === 0 ? (
-          <EmptyState title="No lots from this contact yet" />
+          <EmptyState title="No goods from this contact yet" />
         ) : (
           <table className="w-full">
             <thead className="border-b border-line">
               <tr>
-                <th className={th}>Lot</th>
+                <th className={th}>Reference</th>
                 <th className={th}>Date</th>
                 <th className={th}>Net weight</th>
                 <th className={th}>Status</th>

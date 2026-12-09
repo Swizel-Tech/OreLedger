@@ -47,6 +47,8 @@ export type Lot = {
   separation_fee_waived: boolean;
   separation_fee: number;
   raw_price_per_kg: number | null;
+  /** What Wendish paid per tonne for goods it bought itself. */
+  goods_price_per_tonne?: number | null;
   raw_buy_amount: number;
   separated_on: string | null;
   separated_at: string | null;
@@ -96,7 +98,7 @@ export type FormState = { ok?: boolean; error?: string; fieldErrors?: Record<str
 
 export const settlementLabels: Record<LotSettlement, string> = {
   separation_fee: "Customer pays separation fee",
-  company_buyout: "Wendish buys separated minerals",
+  company_buyout: "Wendish buys some or all of the minerals",
   raw_buyout: "Wendish buys raw ore",
   company_own: "Wendish stock",
 };
@@ -348,6 +350,8 @@ export type InvestmentSummary = {
   /** Payouts whose date has passed and are not fully paid. */
   due_now: number;
   next_due: string | null;
+  /** Flexible agreements only: a rough figure noted at the start. Set once the latest database update has been run. */
+  estimated_profit?: number | null;
 };
 
 export type Dividend = {
@@ -367,9 +371,10 @@ export const frequencyLabels: Record<PayoutFrequency, string> = { weekly: "Weekl
 /** "5% a month, paid monthly" or "30% of the profit, paid once, at the end". */
 export function returnTerms(i: Pick<InvestmentSummary, "return_type" | "rate_pct" | "rate_period" | "profit_share_pct" | "payout_frequency">) {
   const when = `paid ${frequencyLabels[i.payout_frequency].toLowerCase()}`;
-  return i.return_type === "fixed_rate"
-    ? `${Number(i.rate_pct)}% ${ratePeriodLabels[i.rate_period ?? "per_month"]}, ${when}`
-    : `${Number(i.profit_share_pct)}% of the profit, ${when}`;
+  if (i.return_type === "fixed_rate") return `${Number(i.rate_pct)}% ${ratePeriodLabels[i.rate_period ?? "per_month"]}, ${when}`;
+  // No share fixed: a flexible agreement, settled when the actual profit is known.
+  if (i.profit_share_pct == null) return "Flexible: profit recorded when it is known";
+  return `${Number(i.profit_share_pct)}% of the profit, ${when}`;
 }
 
 export type Expense = {

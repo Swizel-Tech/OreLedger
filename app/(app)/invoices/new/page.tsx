@@ -20,7 +20,7 @@ export default async function NewInvoicePage() {
       <PageHeader
         back={{ href: "/invoices", label: "Invoices" }}
         title="New invoice"
-        description="For anything that is not a lot or a stock sale, made out to a contact, a member of staff or anyone else. Lot invoices are created from the lot's own page."
+        description="For anything that is not goods received or a stock sale, made out to a contact, a member of staff or anyone else. Invoices for goods received are created from the delivery's own page."
       />
       <CustomInvoiceForm staffNames={staffNames} parties={(data ?? []) as { id: string; name: string }[]} today={todayISO()} />
     </>

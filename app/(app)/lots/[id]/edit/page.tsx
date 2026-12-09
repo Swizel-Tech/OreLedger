@@ -7,7 +7,7 @@ import { nowTime, todayISO } from "@/lib/utils";
 import { loadLotFormData } from "../../form-data";
 import { LotForm } from "../../lot-form";
 
-export const metadata: Metadata = { title: "Edit lot" };
+export const metadata: Metadata = { title: "Edit goods in" };
 
 export default async function EditLotPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

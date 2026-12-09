@@ -101,7 +101,7 @@ const labourSchema = z.object({
   lot_id: z
     .string()
     .transform((v) => (v === "" ? null : v))
-    .refine((v) => v === null || z.uuid().safeParse(v).success, "Choose a lot from the list"),
+    .refine((v) => v === null || z.uuid().safeParse(v).success, "Choose from the list"),
   time_in: optionalTime,
   time_out: optionalTime,
   amount: z.coerce.number("Enter the amount").positive("Must be more than 0").max(1e8, "Too large"),

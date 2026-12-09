@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Banknote, MapPin } from "lucide-react";
+import { MoneyInput } from "@/components/money-input";
 import { Button, Field, FormSection, LinkButton, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import { formatMoney, tonnesNumber } from "@/lib/utils";
@@ -79,13 +80,13 @@ export function PurchaseForm({ suppliers, minerals, today }: { suppliers: Option
               <input name="quantity_kg" type="number" inputMode="decimal" step="0.001" min="0.001" required value={qty} onChange={(ev) => setQty(ev.target.value)} className={inputClass} />
             </Field>
             <Field label="Price paid for the ore (₦)" required error={e.purchase_amount?.[0]}>
-              <input name="purchase_amount" type="number" inputMode="decimal" step="0.01" min="0" required value={price} onChange={(ev) => setPrice(ev.target.value)} className={inputClass} />
+              <MoneyInput name="purchase_amount" required value={price} onValueChange={setPrice} className={inputClass} />
             </Field>
             <Field label="Transport (₦)" error={e.transport_cost?.[0]}>
-              <input name="transport_cost" type="number" inputMode="decimal" step="0.01" min="0" value={transport} onChange={(ev) => setTransport(ev.target.value)} className={inputClass} />
+              <MoneyInput name="transport_cost" value={transport} onValueChange={setTransport} className={inputClass} />
             </Field>
             <Field label="Other costs (₦)" error={e.other_costs?.[0]} hint="Loading, levies, agents.">
-              <input name="other_costs" type="number" inputMode="decimal" step="0.01" min="0" value={other} onChange={(ev) => setOther(ev.target.value)} className={inputClass} />
+              <MoneyInput name="other_costs" value={other} onValueChange={setOther} className={inputClass} />
             </Field>
             <Field label="Notes" error={e.notes?.[0]} wide>
               <textarea name="notes" rows={2} maxLength={1000} className={inputClass} />

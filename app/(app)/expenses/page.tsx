@@ -72,7 +72,7 @@ export default async function ExpensesPage() {
                         {x.paid_to ? `, paid to ${x.paid_to}` : ""}
                         {x.method ? `, ${methodLabels[x.method] ?? "Other"}` : ""}
                         {x.reference ? `, ref ${x.reference}` : ""}
-                        {x.lot ? `, lot ${x.lot.lot_no}` : ""}
+                        {x.lot ? `, for ${x.lot.lot_no}` : ""}
                         {x.description ? `. ${x.description}` : ""}
                       </p>
                     </div>

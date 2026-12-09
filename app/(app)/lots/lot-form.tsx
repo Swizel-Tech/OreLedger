@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Factory, Scale, Truck, UserRound, Wallet } from "lucide-react";
+import { MoneyInput } from "@/components/money-input";
 import { Button, Field, FormSection, LinkButton, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import type { Lot, LotSource } from "@/lib/types";
@@ -15,7 +16,7 @@ type Option = { id: string; name: string };
 const settlementChoices = [
   { value: "", label: "Decide later", hint: "Record the truck now and choose once the customer decides." },
   { value: "separation_fee", label: "Customer pays the separation fee", hint: "They collect the separated minerals." },
-  { value: "company_buyout", label: "Wendish buys the separated minerals", hint: "The separation fee is deducted from the payout." },
+  { value: "company_buyout", label: "Wendish buys some or all of the separated minerals", hint: "You choose which ones after separation. The fee is deducted from what Wendish pays." },
   { value: "raw_buyout", label: "Wendish buys the raw ore", hint: "No separation and no fee. The ore goes into Wendish stock as delivered." },
 ];
 
@@ -50,16 +51,33 @@ export function LotForm({
     lot?.settlement && lot.settlement !== "company_own" ? lot.settlement : "",
   );
   const [mineral, setMineral] = useState(lot?.input_mineral_id ?? purchase?.mineral_id ?? "");
-  const [gross, setGross] = useState(String(lot?.gross_kg ?? purchase?.quantity_kg ?? ""));
-  const [tare, setTare] = useState(String(lot?.tare_kg ?? "0"));
+  // Trucks are weighed in tonnes. Kilograms are there for a small load.
+  const startKg = lot?.gross_kg ?? purchase?.quantity_kg ?? null;
+  const [unit, setUnit] = useState<"t" | "kg">(startKg !== null && Number(startKg) < 1000 ? "kg" : "t");
+  const show = (kg: number | null | undefined, u: "t" | "kg") => (kg == null ? "" : String(u === "t" ? Math.round(Number(kg)) / 1000 : Number(kg)));
+  const [gross, setGross] = useState(show(startKg, startKg !== null && Number(startKg) < 1000 ? "kg" : "t"));
+  const [tare, setTare] = useState(show(lot?.tare_kg ?? 0, startKg !== null && Number(startKg) < 1000 ? "kg" : "t"));
+  const [goodsPrice, setGoodsPrice] = useState(String(lot?.goods_price_per_tonne ?? ""));
+  const toKg = (v: string) => Math.round(num(v) * (unit === "t" ? 1000 : 1) * 1000) / 1000;
+  const switchUnit = (next: "t" | "kg") => {
+    if (next === unit) return;
+    const convert = (v: string) => (v === "" ? "" : String(next === "t" ? toKg(v) / 1000 : toKg(v)));
+    setGross(convert(gross));
+    setTare(convert(tare));
+    setUnit(next);
+  };
   const [rate, setRate] = useState(String(lot?.separation_rate_per_tonne ?? defaultRate));
   const [waived, setWaived] = useState(lot?.separation_fee_waived ?? false);
   const [rawPrice, setRawPrice] = useState(String(lot?.raw_price_per_kg ?? ""));
 
   const own = source === "own_purchase";
   const raw = !own && settlement === "raw_buyout";
-  const net = Math.max(num(gross) - num(tare), 0);
-  const tareTooBig = gross !== "" && num(tare) >= num(gross);
+  const grossKg = toKg(gross);
+  const tareKg = toKg(tare);
+  const net = Math.max(grossKg - tareKg, 0);
+  const tareTooBig = gross !== "" && tareKg >= grossKg;
+  const unitName = unit === "t" ? "tonnes" : "kg";
+  const goodsValue = Math.round((net / 1000) * num(goodsPrice) * 100) / 100;
   const feeApplies = !own && !raw;
   const fee = feeApplies && !waived ? Math.round((net / 1000) * num(rate) * 100) / 100 : 0;
   const rawAmount = Math.round(net * num(rawPrice) * 100) / 100;
@@ -165,16 +183,38 @@ export function LotForm({
               </Field>
             )}
 
-            <Field label="Gross weight (kg)" required error={e.gross_kg?.[0]} hint="Truck and load, or just the load if weighed alone.">
-              <input name="gross_kg" type="number" inputMode="decimal" step="0.001" min="0.001" max="200000" required value={gross} onChange={(ev) => setGross(ev.target.value)} className={inputClass} />
+            <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
+              <p className="text-sm font-medium">Weights are in</p>
+              <div role="radiogroup" aria-label="Weight unit" className="glass inline-flex rounded-xl p-1">
+                {(
+                  [
+                    ["t", "Tonnes"],
+                    ["kg", "Kilograms (small load)"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button key={value} type="button" role="radio" aria-checked={unit === value} onClick={() => switchUnit(value)} className={cn("rounded-lg px-3.5 py-1.5 text-sm font-medium transition", unit === value ? "bg-brand text-brand-ink shadow-sm" : "text-muted hover:text-ink")}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <input type="hidden" name="gross_kg" value={gross === "" ? "" : grossKg} />
+            <input type="hidden" name="tare_kg" value={tare === "" ? "0" : tareKg} />
+            <Field label={`Gross weight (${unitName})`} required error={e.gross_kg?.[0]} hint="Truck and load, or just the load if weighed alone.">
+              <MoneyInput required decimals={3} value={gross} onValueChange={setGross} className={inputClass} />
             </Field>
             <Field
-              label="Tare weight (kg)"
+              label={`Tare weight (${unitName})`}
               error={e.tare_kg?.[0] ?? (tareTooBig ? "Tare must be less than the gross weight" : undefined)}
               hint="Empty truck. Leave 0 if the load was weighed alone."
             >
-              <input name="tare_kg" type="number" inputMode="decimal" step="0.001" min="0" value={tare} onChange={(ev) => setTare(ev.target.value)} className={cn(inputClass, tareTooBig && "border-danger")} />
+              <MoneyInput decimals={3} value={tare} onValueChange={setTare} className={cn(inputClass, tareTooBig && "border-danger")} />
             </Field>
+            {own && (
+              <Field label="Price paid per tonne (₦)" error={e.goods_price_per_tonne?.[0]} hint={goodsValue > 0 ? `Goods cost ${formatMoney(goodsValue)}. Transport, loading and other costs are added after saving.` : "What Wendish paid for the goods. Transport, loading and other costs are added after saving."} wide>
+                <MoneyInput name="goods_price_per_tonne" value={goodsPrice} onValueChange={setGoodsPrice} className={inputClass} />
+              </Field>
+            )}
 
             <Field label="Truck plate number" error={e.truck_plate?.[0]}>
               <input name="truck_plate" defaultValue={lot?.truck_plate ?? ""} pattern={patterns.plate} title={hints.plate} placeholder="ABJ-123-XY" className={cn(inputClass, "uppercase placeholder:normal-case")} />
@@ -224,16 +264,16 @@ export function LotForm({
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               {raw ? (
                 <Field label="Price for the raw ore (₦ per kg)" required error={e.raw_price_per_kg?.[0]}>
-                  <input name="raw_price_per_kg" type="number" inputMode="decimal" step="0.01" min="0" required value={rawPrice} onChange={(ev) => setRawPrice(ev.target.value)} className={inputClass} />
+                  <MoneyInput name="raw_price_per_kg" required value={rawPrice} onValueChange={setRawPrice} className={inputClass} />
                 </Field>
               ) : (
                 <>
-                  <Field label="Separation rate (₦ per tonne)" error={e.separation_rate_per_tonne?.[0]} hint="Pre-filled from Settings. Change it for this lot if needed.">
-                    <input name="separation_rate_per_tonne" type="number" inputMode="decimal" step="0.01" min="0" value={rate} onChange={(ev) => setRate(ev.target.value)} className={inputClass} />
+                  <Field label="Separation rate (₦ per tonne)" error={e.separation_rate_per_tonne?.[0]} hint="Pre-filled from Settings. Change it for this delivery if needed.">
+                    <MoneyInput name="separation_rate_per_tonne" value={rate} onValueChange={setRate} className={inputClass} />
                   </Field>
                   <label className="flex items-center gap-2.5 self-center text-sm font-medium">
                     <input type="checkbox" name="separation_fee_waived" checked={waived} onChange={(ev) => setWaived(ev.target.checked)} className="size-4 accent-[var(--brand)]" />
-                    Waive the fee on this lot
+                    Waive the fee on this delivery
                   </label>
                 </>
               )}
@@ -256,14 +296,14 @@ export function LotForm({
               <span className="text-lg font-medium text-highlight">tonnes</span>
             </p>
             <p className="tabular mt-2 text-sm text-side-muted">
-              {formatKg(net)} = {formatKg(num(gross))} gross − {formatKg(num(tare))} tare
+              {formatKg(net)} = {formatKg(grossKg)} gross − {formatKg(tareKg)} tare
             </p>
           </div>
           <dl className="divide-y divide-white/10 border-t border-white/10 text-sm">
             {own ? (
               <div className="flex justify-between gap-3 px-5 py-3">
-                <dt className="text-side-muted">Separation fee</dt>
-                <dd className="font-medium text-white">None (Wendish stock)</dd>
+                <dt className="text-side-muted">Goods cost</dt>
+                <dd className="tabular font-semibold text-white">{goodsValue > 0 ? formatMoney(goodsValue) : "Price not entered"}</dd>
               </div>
             ) : raw ? (
               <div className="flex justify-between gap-3 px-5 py-3">
@@ -281,7 +321,7 @@ export function LotForm({
 
         <div className="mt-4 flex flex-col gap-2">
           <Button type="submit" disabled={pending || tareTooBig} className="w-full py-3 text-[15px]">
-            {pending ? "Saving…" : lot ? "Save changes" : "Record lot"}
+            {pending ? "Saving…" : lot ? "Save changes" : "Record goods in"}
           </Button>
           <LinkButton href={lot ? `/lots/${lot.id}` : "/lots"} variant="secondary" className="w-full">
             Cancel

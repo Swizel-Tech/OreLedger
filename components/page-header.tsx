@@ -11,7 +11,7 @@ export function PageHeader({
   title: string;
   description?: string;
   actions?: ReactNode;
-  /** Where the back arrow goes, e.g. { href: "/lots", label: "Lots" }. */
+  /** Where the back arrow goes, e.g. { href: "/lots", label: "Goods in" }. */
   back?: { href: string; label: string };
 }) {
   return (

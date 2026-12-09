@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Receipt } from "lucide-react";
+import { MoneyInput } from "@/components/money-input";
 import { Button, Field, FormSection, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import { saveExpense } from "./actions";
@@ -37,7 +38,7 @@ export function ExpenseForm({ today, lots }: { today: string; lots: { id: string
             </Field>
           )}
           <Field label="Amount (₦)" required error={e.amount?.[0]}>
-            <input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required className={inputClass} />
+            <MoneyInput name="amount" required className={inputClass} />
           </Field>
           <Field label="Date" required error={e.expense_date?.[0]}>
             <input name="expense_date" type="date" required max={today} defaultValue={today} className={inputClass} />
@@ -57,9 +58,9 @@ export function ExpenseForm({ today, lots }: { today: string; lots: { id: string
           <Field label="Reference" error={e.reference?.[0]}>
             <input name="reference" maxLength={80} className={inputClass} />
           </Field>
-          <Field label="Lot (optional)" error={e.lot_id?.[0]} hint="Only if the cost was for one lot.">
+          <Field label="Goods in (optional)" error={e.lot_id?.[0]} hint="Only if the cost was for one delivery.">
             <select name="lot_id" defaultValue="" className={inputClass}>
-              <option value="">Not tied to a lot</option>
+              <option value="">Not tied to a delivery</option>
               {lots.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.lot_no}

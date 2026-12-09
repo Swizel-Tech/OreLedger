@@ -18,6 +18,7 @@ export function DownloadButton({
   className,
   children,
   title,
+  mime = "application/pdf",
 }: {
   href: string;
   /** e.g. "RCT-2026-0001.pdf" */
@@ -25,6 +26,8 @@ export function DownloadButton({
   className?: string;
   children: ReactNode;
   title?: string;
+  /** File type. PDFs by default; "text/csv" for Excel lists. */
+  mime?: string;
 }) {
   const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
 
@@ -35,12 +38,12 @@ export function DownloadButton({
       const response = await fetch(href, { credentials: "same-origin" });
       if (!response.ok) throw new Error(String(response.status));
       const blob = await response.blob();
-      const file = new File([blob], filename, { type: "application/pdf" });
+      const file = new File([blob], filename, { type: mime });
 
       const phone = matchMedia("(pointer: coarse)").matches;
       if (phone && navigator.canShare?.({ files: [file] })) {
         try {
-          await navigator.share({ files: [file], title: filename.replace(/\.pdf$/, "") });
+          await navigator.share({ files: [file], title: filename.replace(/\.(pdf|csv)$/, "") });
         } catch (error) {
           // Closing the share sheet without choosing anything is not a failure.
           if ((error as Error).name !== "AbortError") throw error;

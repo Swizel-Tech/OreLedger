@@ -17,7 +17,7 @@ export default async function NewPurchasePage() {
       <PageHeader
         back={{ href: "/purchases", label: "Ore purchases" }}
         title="New purchase"
-        description="Ore Wendish is buying for its own stock. Weigh it in as a lot when it reaches the shed."
+        description="Ore Wendish is buying for its own stock. Weigh it in under Goods in when it reaches the shed."
       />
       <PurchaseForm
         suppliers={(suppliers.data ?? []) as { id: string; name: string }[]}

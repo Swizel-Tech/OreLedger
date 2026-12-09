@@ -11,7 +11,7 @@ import { investmentState } from "@/lib/investments";
 import { createClient } from "@/lib/supabase/server";
 import { methodLabels, returnTerms, type Dividend, type InvestmentSummary, type Payment } from "@/lib/types";
 import { cn, formatDate, formatMoney, todayISO } from "@/lib/utils";
-import { payInvestor, voidInvestment, voidInvestorPayment, voidPayout } from "../actions";
+import { payInvestor, receiveInvestment, voidInvestment, voidInvestorPayment, voidPayout } from "../actions";
 import { PayoutForm } from "./parts";
 
 export const metadata: Metadata = { title: "Investment" };
@@ -36,6 +36,8 @@ export default async function InvestmentPage({ params }: { params: Promise<{ id:
   const isVoid = Boolean(inv.voided_at);
   const paidIn = Number(inv.paid_in);
   const held = Math.round((paidIn - Number(inv.principal_back)) * 100) / 100;
+  const toCome = Math.round((Number(inv.amount) - paidIn) * 100) / 100;
+  const flexible = inv.return_type === "profit_share" && inv.profit_share_pct == null;
   const paidOn = (dividendId: string) => payments.filter((p) => p.dividend_id === dividendId).reduce((sum, p) => sum + Number(p.amount), 0);
   const nextUnpaid = dividends.find((d) => d.status === "due");
   const nextLeft = nextUnpaid ? Math.round((Number(nextUnpaid.amount_due) - paidOn(nextUnpaid.id)) * 100) / 100 : 0;
@@ -60,7 +62,7 @@ export default async function InvestmentPage({ params }: { params: Promise<{ id:
             <FileText className="size-4" aria-hidden="true" /> Investment invoice {inv.invoice_no}
           </Link>
         )}
-        {paidIn <= 0.004 && !isVoid && inv.invoice_id && <span className="text-sm text-warn">The investor has not paid in yet. Record the payment on the invoice.</span>}
+        {paidIn <= 0.004 && !isVoid && inv.invoice_id && <span className="text-sm text-warn">The investor has not paid in yet. Record the money on this page to give them a receipt.</span>}
       </div>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -80,7 +82,7 @@ export default async function InvestmentPage({ params }: { params: Promise<{ id:
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex flex-col gap-6">
-          <Card title="Payouts" description={inv.return_type === "profit_share" ? "Profit share: add each payout when the profit is known." : "Worked out from the rate and the dates."}>
+          <Card title="Payouts" description={flexible ? `Flexible: record the actual profit here when it is known.${inv.estimated_profit != null ? ` Estimated at the start: ${formatMoney(Number(inv.estimated_profit))}.` : ""}` : inv.return_type === "profit_share" ? "Profit share: add each payout when the profit is known." : "Worked out from the rate and the dates."}>
             {dividends.length === 0 ? (
               <EmptyState title="No payouts listed yet">Add the first one with the form under this list.</EmptyState>
             ) : (
@@ -117,7 +119,7 @@ export default async function InvestmentPage({ params }: { params: Promise<{ id:
             )}
             {!isVoid && (
               <details className="border-t border-line">
-                <summary className="cursor-pointer px-5 py-3 text-sm font-medium text-brand">Add a payout by hand</summary>
+                <summary className="cursor-pointer px-5 py-3 text-sm font-medium text-brand">{flexible ? "Record the actual profit" : "Add a payout by hand"}</summary>
                 <PayoutForm investmentId={inv.id} today={today} />
               </details>
             )}
@@ -159,9 +161,9 @@ export default async function InvestmentPage({ params }: { params: Promise<{ id:
             )}
           </Card>
 
-          <Card title="Lots this money is for">
+          <Card title="Goods this money is for">
             {lots.length === 0 ? (
-              <EmptyState title="Not tied to a lot" />
+              <EmptyState title="Not tied to a delivery" />
             ) : (
               <ul className="flex flex-wrap gap-2 p-5">
                 {lots.map((l) => (
@@ -194,6 +196,11 @@ export default async function InvestmentPage({ params }: { params: Promise<{ id:
 
         {!isVoid && (
           <div className="flex flex-col gap-6">
+            {inv.invoice_id && toCome > 0.004 && (
+              <Card title="Receive the investment" description={`${formatMoney(toCome)} still to come in. Saving this creates the receipt for the investor to sign.`}>
+                <PaymentForm key={`in-${toCome}`} action={receiveInvestment.bind(null, inv.id, inv.invoice_id)} balance={toCome} today={today} submitLabel="Record money received" />
+              </Card>
+            )}
             {nextUnpaid && nextLeft > 0 && (
               <Card title="Pay the next payout" description={`${formatMoney(nextLeft)} due ${formatDate(nextUnpaid.due_date)}`}>
                 <PaymentForm key={nextUnpaid.id} action={payInvestor.bind(null, inv.id, nextUnpaid.id)} balance={nextLeft} today={today} submitLabel="Record payout" />

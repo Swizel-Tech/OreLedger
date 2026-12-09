@@ -35,7 +35,7 @@ export async function createLotInvoice(lotId: string, _prev: FormState): Promise
       facts: [
         [invoice.direction === "in" ? "Customer owes" : "Wendish pays", formatMoney(Number(invoice.total))],
         ["Customer", invoice.party_name],
-        ["Lot", invoice.lot_no ?? "—"],
+        ["Goods in", invoice.lot_no ?? "—"],
       ],
       path: `/invoices/${invoice.id}`,
       linkLabel: "Open the invoice",

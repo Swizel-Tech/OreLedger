@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FileText, ListPlus, Plus, Trash2 } from "lucide-react";
+import { MoneyInput } from "@/components/money-input";
 import { Button, Field, FormSection, LinkButton, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import { cn, formatMoney } from "@/lib/utils";
@@ -129,7 +130,7 @@ export function CustomInvoiceForm({ parties, staffNames, today }: { parties: { i
                 <input maxLength={20} value={l.unit} onChange={(ev) => set(l.key, { unit: ev.target.value })} placeholder="trip" className={inputClass} />
               </Field>
               <Field label="Rate (₦)">
-                <input required type="number" inputMode="decimal" step="0.01" min="0" value={l.unit_price} onChange={(ev) => set(l.key, { unit_price: ev.target.value })} className={inputClass} />
+                <MoneyInput required value={l.unit_price} onValueChange={(v) => set(l.key, { unit_price: v })} className={inputClass} />
               </Field>
               <div className="flex items-center justify-between gap-3 sm:pb-1">
                 <span className="tabular text-sm font-semibold sm:w-32 sm:text-right">{formatMoney(amount(l))}</span>

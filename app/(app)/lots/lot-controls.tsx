@@ -2,17 +2,18 @@
 
 import { useActionState, useRef, useState } from "react";
 import { useFormAction } from "@/components/use-form-action";
+import { MoneyInput } from "@/components/money-input";
 import { Button, Field, inputClass } from "@/components/ui";
 import type { FormState, LotSettlement, LotStatus, OutputDestination } from "@/lib/types";
 import { hints, patterns } from "@/lib/validation";
-import { addOutput, setLotStatus, voidLot } from "./actions";
+import { addLotCosts, addOutput, setLotStatus, setSettlement, voidLot } from "./actions";
 
 type Step = { to: LotStatus; label: string; variant: "primary" | "ok" | "secondary" };
 
 function stepsFor(status: LotStatus, settlement: LotSettlement | null): Step[] {
   if (settlement === "raw_buyout") {
     if (status === "received") return [{ to: "settled", label: "Mark settled", variant: "ok" }];
-    if (status === "settled") return [{ to: "closed", label: "Close lot", variant: "secondary" }];
+    if (status === "settled") return [{ to: "closed", label: "Close", variant: "secondary" }];
     return [];
   }
   switch (status) {
@@ -23,7 +24,7 @@ function stepsFor(status: LotStatus, settlement: LotSettlement | null): Step[] {
     case "separated":
       return [{ to: "settled", label: "Mark settled", variant: "ok" }];
     case "settled":
-      return [{ to: "closed", label: "Close lot", variant: "secondary" }];
+      return [{ to: "closed", label: "Close", variant: "secondary" }];
     default:
       return [];
   }
@@ -65,7 +66,7 @@ export function VoidLot({ lotId }: { lotId: string }) {
   if (!open) {
     return (
       <Button type="button" variant="danger" small onClick={() => setOpen(true)}>
-        Void this lot
+        Void this delivery
       </Button>
     );
   }
@@ -103,6 +104,7 @@ export function OutputForm({
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [mineralId, setMineralId] = useState("");
+  const [buying, setBuying] = useState(true);
   const { state, pending, onSubmit } = useFormAction(addOutput.bind(null, lotId), () => {
     formRef.current?.reset();
     setMineralId("");
@@ -110,15 +112,17 @@ export function OutputForm({
   const e = state.fieldErrors ?? {};
 
   const isWaste = minerals.find((m) => m.id === mineralId)?.is_waste ?? false;
+  // On a "Wendish buys" delivery, each mineral is either bought (into stock) or handed back.
+  const canChoose = settlement === "company_buyout" && !isWaste;
   const destination: OutputDestination = isWaste
     ? "discarded"
-    : settlement === "company_buyout" || settlement === "company_own"
+    : settlement === "company_own" || (settlement === "company_buyout" && buying)
       ? "company_stock"
       : "returned_to_customer";
-  const showPrice = settlement === "company_buyout" && !isWaste;
+  const showPrice = canChoose && buying;
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} className="grid items-start gap-4 border-t border-line bg-surface-2 p-5 sm:grid-cols-4">
+    <form ref={formRef} onSubmit={onSubmit} className="grid items-start gap-4 border-t border-line bg-surface-2 p-5 sm:grid-cols-2 lg:grid-cols-5">
       <input type="hidden" name="destination" value={destination} />
       <Field label="Mineral out" error={e.mineral_id?.[0]}>
         <select name="mineral_id" required value={mineralId} onChange={(ev) => setMineralId(ev.target.value)} className={inputClass}>
@@ -148,9 +152,17 @@ export function OutputForm({
       <Field label="Weight (kg)" error={e.weight_kg?.[0]}>
         <input name="weight_kg" type="number" inputMode="decimal" step="0.001" min="0.001" required className={inputClass} />
       </Field>
+      {canChoose && (
+        <Field label="Goes to">
+          <select value={buying ? "buy" : "return"} onChange={(ev) => setBuying(ev.target.value === "buy")} className={inputClass}>
+            <option value="buy">Wendish buys it</option>
+            <option value="return">Back to the customer</option>
+          </select>
+        </Field>
+      )}
       {showPrice ? (
         <Field label="Buy price (₦ per kg)" error={e.buy_price_per_kg?.[0]} hint="Can be added later.">
-          <input name="buy_price_per_kg" type="number" step="0.01" min="0" className={inputClass} />
+          <MoneyInput name="buy_price_per_kg" className={inputClass} />
         </Field>
       ) : (
         <Field label="Note">
@@ -163,10 +175,101 @@ export function OutputForm({
         </Button>
       </div>
       {state.error && !state.fieldErrors && (
-        <p role="alert" className="text-sm text-danger sm:col-span-4">
+        <p role="alert" className="text-sm text-danger sm:col-span-2 lg:col-span-5">
           {state.error}
         </p>
       )}
+    </form>
+  );
+}
+
+
+/** For a delivery recorded as "decide later": choose how it settles, right on its page. */
+export function SettlementChooser({ lotId }: { lotId: string }) {
+  const [choice, setChoice] = useState("");
+  const { state, pending, onSubmit } = useFormAction(setSettlement.bind(null, lotId));
+  const options = [
+    ["separation_fee", "Customer pays the separation fee", "They collect everything that was separated."],
+    ["company_buyout", "Wendish buys some or all of the minerals", "You pick which ones. The fee is taken off what Wendish pays."],
+  ] as const;
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-2">
+      <p className="text-sm font-semibold text-warn">Not decided yet. Choose how it settles:</p>
+      {options.map(([value, label, hint]) => (
+        <label key={value} className={`flex cursor-pointer gap-3 rounded-xl border-2 px-3.5 py-2.5 transition ${choice === value ? "border-brand bg-brand/5" : "border-line hover:border-brand/40"}`}>
+          <input type="radio" name="settlement" value={value} checked={choice === value} onChange={() => setChoice(value)} className="mt-1 size-4 accent-[var(--brand)]" />
+          <span>
+            <span className="block text-sm font-semibold">{label}</span>
+            <span className="block text-xs text-muted">{hint}</span>
+          </span>
+        </label>
+      ))}
+      <div className="mt-1 flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={pending || !choice}>
+          {pending ? "Saving…" : "Save choice"}
+        </Button>
+        {state.error && (
+          <p role="alert" className="text-xs text-danger">
+            {state.error}
+          </p>
+        )}
+      </div>
+    </form>
+  );
+}
+
+const usualCosts = ["Transport", "Loading and offloading", "Road fees", "Revenue, King and Civil Defence levies"];
+
+/** Costs on one delivery. Fill any of the usual ones, add others by name, save them together. */
+export function CostsForm({ lotId }: { lotId: string }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [extra, setExtra] = useState([0]);
+  const [round, setRound] = useState(0); // remounts the amount fields after a save, clearing them
+  const { state, pending, onSubmit } = useFormAction(addLotCosts.bind(null, lotId), () => {
+    formRef.current?.reset();
+    setExtra([0]);
+    setRound((n) => n + 1);
+  });
+  return (
+    <form ref={formRef} key={round} onSubmit={onSubmit} className="border-t border-line bg-surface-2 p-5">
+      <p className="text-sm font-semibold">Add costs</p>
+      <p className="text-xs text-muted">Fill in only the ones that apply. They count as expenses.</p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {usualCosts.map((name) => (
+          <label key={name} className="text-sm font-medium">
+            {name} (₦)
+            <input type="hidden" name="cost_name" value={name} />
+            <MoneyInput name="cost_amount" className={inputClass} />
+          </label>
+        ))}
+        {extra.map((key) => (
+          <div key={key} className="grid grid-cols-2 gap-2 sm:col-span-2">
+            <label className="text-sm font-medium">
+              Other cost
+              <input name="cost_name" maxLength={80} placeholder="e.g. Security escort" className={inputClass} />
+            </label>
+            <label className="text-sm font-medium">
+              Amount (₦)
+              <MoneyInput name="cost_amount" className={inputClass} />
+            </label>
+          </div>
+        ))}
+        <label className="text-sm font-medium sm:col-span-2">
+          Paid to (optional)
+          <input name="paid_to" maxLength={160} className={inputClass} />
+        </label>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button type="submit" variant="ok" disabled={pending}>
+          {pending ? "Saving…" : "Save costs"}
+        </Button>
+        <Button type="button" variant="secondary" onClick={() => setExtra([...extra, extra.length])}>
+          Add another line
+        </Button>
+        <p role="status" className={`text-sm ${state.error ? "text-danger" : "text-ok"}`}>
+          {state.error ?? (state.ok ? "Saved." : "")}
+        </p>
+      </div>
     </form>
   );
 }

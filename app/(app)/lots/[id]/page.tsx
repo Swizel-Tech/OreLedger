@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Pencil } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import { Badge, Button, Card, EmptyState, Journey, LinkButton, Ring, inputClass, td, th } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Journey, LinkButton, Ring, buttonClass, inputClass, td, th } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import {
   destinationLabels,
@@ -18,14 +18,16 @@ import {
   type WeightCheck,
 } from "@/lib/types";
 import { cn, formatDate, formatDateTime, formatKg, formatMoney, formatPct, formatTime, tonnesNumber } from "@/lib/utils";
-import { setOutputPrice, voidOutput } from "../actions";
+import { removeLotCost, setOutputBuy, voidOutput } from "../actions";
 import { ActionButton } from "@/components/money-forms";
 import { createLotInvoice } from "../../invoices/actions";
-import { OutputForm, StatusActions, VoidLot } from "../lot-controls";
+import { CostsForm, OutputForm, SettlementChooser, StatusActions, VoidLot } from "../lot-controls";
+import { DownloadButton } from "@/components/download-button";
+import { MoneyInput } from "@/components/money-input";
 import Link from "next/link";
 import { FileText } from "lucide-react";
 
-export const metadata: Metadata = { title: "Lot" };
+export const metadata: Metadata = { title: "Goods in" };
 
 type LotRow = Lot & { customer: { id: string; name: string } | null; mineral: { name: string } | null };
 type OutputRow = LotOutput & { mineral: { name: string; is_waste: boolean } | null };
@@ -46,13 +48,13 @@ function timeline(rows: AuditRow[]) {
   const events: { at: string; text: string }[] = [];
   for (const r of rows) {
     if (r.action === "insert") {
-      events.push({ at: r.at, text: "Lot recorded at weigh-in" });
+      events.push({ at: r.at, text: "Recorded at weigh-in" });
       continue;
     }
     const before = r.old_data ?? {};
     const after = r.new_data ?? {};
     if (before.status !== after.status && typeof after.status === "string" && after.status in statusLabels) {
-      events.push({ at: r.at, text: after.status === "void" ? "Lot voided" : `Moved to “${statusLabels[after.status as keyof typeof statusLabels]}”` });
+      events.push({ at: r.at, text: after.status === "void" ? "Voided" : `Moved to “${statusLabels[after.status as keyof typeof statusLabels]}”` });
     }
     if (before.settlement !== after.settlement && typeof after.settlement === "string" && after.settlement in settlementLabels) {
       events.push({ at: r.at, text: `Settlement set: ${settlementLabels[after.settlement as keyof typeof settlementLabels]}` });
@@ -74,7 +76,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
   const { id } = await params;
   const supabase = await createClient();
 
-  const [lotRes, outputsRes, checkRes, summaryRes, mineralsRes, settingsRes, auditRes, invoiceRes, purchaseRes] = await Promise.all([
+  const [lotRes, outputsRes, checkRes, summaryRes, mineralsRes, settingsRes, auditRes, invoiceRes, purchaseRes, costsRes] = await Promise.all([
     supabase.from("lots").select("*, customer:parties(id, name), mineral:minerals(name)").eq("id", id).maybeSingle(),
     supabase
       .from("lot_outputs")
@@ -94,6 +96,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
       .order("at"),
     supabase.from("invoice_summary").select("id, invoice_no, kind, status, balance, total").eq("lot_id", id).is("voided_at", null).limit(1),
     supabase.from("purchase_summary").select("id, purchase_no, total_cost").eq("lot_id", id).limit(1),
+    supabase.from("expenses").select("id, category, amount, paid_to, created_at").eq("lot_id", id).is("voided_at", null).order("created_at"),
   ]);
   const invoice = (invoiceRes.data?.[0] ?? null) as Pick<InvoiceSummary, "id" | "invoice_no" | "kind" | "status" | "balance" | "total"> | null;
   const purchase = (purchaseRes.data?.[0] ?? null) as { id: string; purchase_no: string; total_cost: number } | null;
@@ -112,12 +115,20 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
   const events = timeline((auditRes.data ?? []) as AuditRow[]);
   const arrivalTime = formatTime(lot.arrival_time);
   const closedAt = isVoid ? 4 : lot.status === "closed" ? 5 : journeyIndex[lot.status];
-  const unpriced = buyout && outputs.some((o) => !o.mineral?.is_waste && o.buy_price_per_kg == null);
+  const unpriced = buyout && outputs.some((o) => o.destination === "company_stock" && !o.mineral?.is_waste && o.buy_price_per_kg == null);
+  const notStarted = lot.status === "received";
+
+  // What the goods cost to get here: the goods themselves plus every cost on the delivery.
+  const costs = (costsRes.data ?? []) as { id: string; category: string; amount: number; paid_to: string | null; created_at: string }[];
+  const costsTotal = costs.reduce((sum, c) => sum + Number(c.amount), 0);
+  const tonnes = Number(lot.net_kg) / 1000;
+  const goodsValue = lot.goods_price_per_tonne != null ? Math.round(tonnes * Number(lot.goods_price_per_tonne) * 100) / 100 : purchase ? Number(purchase.total_cost) : 0;
+  const landed = goodsValue + costsTotal;
 
   return (
     <>
       <PageHeader
-        back={{ href: "/lots", label: "Lots" }}
+        back={{ href: "/lots", label: "Goods in" }}
         title={lot.lot_no}
         description={`${lot.mineral?.name ?? "Ore"} ${
           lot.source === "own_purchase" ? "for Wendish stock" : `from ${lot.customer?.name ?? "customer"}`
@@ -127,8 +138,13 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
             <>
               {lot.status !== "closed" && (
                 <LinkButton href={`/lots/${lot.id}/edit`} variant="secondary">
-                  <Pencil className="size-4" aria-hidden="true" /> Edit lot
+                  <Pencil className="size-4" aria-hidden="true" /> Edit
                 </LinkButton>
+              )}
+              {!raw && outputs.length > 0 && (
+                <DownloadButton href={`/lots/export?lot=${lot.id}`} filename={`Separation-${lot.lot_no}.csv`} mime="text/csv" className={buttonClass("secondary")}>
+                  Separation record
+                </DownloadButton>
               )}
               <StatusActions lotId={lot.id} status={lot.status} settlement={lot.settlement} />
             </>
@@ -185,7 +201,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
               ) : raw ? (
                 <span className="font-normal text-muted">Not separated (sold raw)</span>
               ) : (
-                <span className="text-sm font-normal text-muted">Not yet. It fills in when you mark the lot separated.</span>
+                <span className="text-sm font-normal text-muted">Not yet. It fills in when you mark it separated.</span>
               )}
             </Fact>
             <Fact label="Truck plate">{lot.truck_plate ?? "—"}</Fact>
@@ -209,7 +225,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
         <Card title="Settlement">
           <dl className="flex flex-col gap-3 p-5">
             <Fact label="How it settles">
-              {lot.settlement ? settlementLabels[lot.settlement] : <span className="text-warn">Not decided yet (use Edit lot)</span>}
+              {lot.settlement ? settlementLabels[lot.settlement] : isVoid ? "Not decided" : <SettlementChooser lotId={lot.id} />}
             </Fact>
             {raw ? (
               <>
@@ -219,14 +235,24 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
                 </Fact>
               </>
             ) : lot.settlement === "company_own" ? (
-              <p className="text-sm text-muted">No separation fee. Outputs go to Wendish stock.</p>
+              <>
+                <p className="text-sm text-muted">No separation fee. Everything that comes out goes into Wendish stock.</p>
+                {lot.goods_price_per_tonne != null && (
+                  <Fact label="Goods cost">
+                    <span className="font-display tabular text-2xl">{formatMoney(goodsValue)}</span>
+                    <span className="block text-xs font-normal text-muted">
+                      {formatMoney(lot.goods_price_per_tonne)} per tonne × {tonnesNumber(lot.net_kg)} tonnes
+                    </span>
+                  </Fact>
+                )}
+              </>
             ) : (
               <>
                 <Fact label="Separation fee">
                   <span className="tabular">{formatMoney(lot.separation_fee)}</span>
                   <span className="block text-xs font-normal text-muted">
                     {lot.separation_fee_waived
-                      ? "Waived on this lot"
+                      ? "Waived on this delivery"
                       : `${formatMoney(lot.separation_rate_per_tonne)} per tonne × ${tonnesNumber(lot.net_kg)} tonnes`}
                   </span>
                 </Fact>
@@ -279,7 +305,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
                 <Badge tone={invoiceStatusTone[invoice.status]}>{invoiceStatusLabels[invoice.status]}</Badge>
               </Link>
             ) : isVoid || !lot.settlement ? (
-              <p className="text-sm text-muted">{isVoid ? "No invoice." : "Choose how the lot settles to create its invoice."}</p>
+              <p className="text-sm text-muted">{isVoid ? "No invoice." : "Choose how it settles to create its invoice."}</p>
             ) : (
               <div className="flex flex-col items-start gap-2">
                 <ActionButton
@@ -291,7 +317,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
                   {lot.settlement === "separation_fee"
                     ? "Bills the customer for the separation fee."
                     : lot.settlement === "company_buyout"
-                      ? "Lists the minerals bought, less the separation fee. Every mineral needs a buy price first."
+                      ? "Lists the minerals Wendish is buying, less the separation fee. Each one bought needs a price first."
                       : "States what Wendish pays for the raw ore."}
                 </p>
               </div>
@@ -306,9 +332,21 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
         </p>
       ) : (
         <>
-          <Card title="What came out of separation" className="mt-6">
-            {outputs.length === 0 ? (
-              <EmptyState title="Nothing recorded yet">Add each mineral and the tailings as they are weighed.</EmptyState>
+          <Card
+            title="What came out of separation"
+            description={buyout ? "Mark each mineral as bought by Wendish (it enters stock) or handed back to the customer." : undefined}
+            className="mt-6"
+          >
+            {notStarted && !isVoid ? (
+              <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+                <p className="font-display text-xl font-semibold">Separation has not started</p>
+                <p className="max-w-md text-sm text-muted">Start separation first. You will then be asked to enter each mineral that comes out, and the tailings, as they are weighed.</p>
+                <StatusActions lotId={lot.id} status={lot.status} settlement={lot.settlement} />
+              </div>
+            ) : outputs.length === 0 ? (
+              <EmptyState title={lot.status === "processing" ? "Separation is under way" : "Nothing recorded yet"}>
+                Enter each mineral and the tailings below as they are weighed. When everything is in, tap Mark separated at the top.
+              </EmptyState>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full">
@@ -318,7 +356,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
                       <th className={cn(th, "text-right")}>Weight</th>
                       <th className={th}>Goes to</th>
                       <th className={cn(th, "hidden md:table-cell")}>Weighed at</th>
-                      {buyout && <th className={th}>Buy price (₦/kg)</th>}
+                      {buyout && <th className={th}>Wendish buys? (₦ per kg)</th>}
                       {buyout && <th className={cn(th, "text-right")}>Value</th>}
                       {!locked && <th className={th}></th>}
                     </tr>
@@ -338,22 +376,25 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
                           <td className={td}>
                             {o.mineral?.is_waste ? (
                               "—"
-                            ) : locked ? (
-                              formatMoney(o.buy_price_per_kg)
+                            ) : locked || invoice ? (
+                              o.destination === "company_stock" ? formatMoney(o.buy_price_per_kg) : "Not bought"
                             ) : (
-                              <form action={setOutputPrice.bind(null, o.id, lot.id)} className="flex items-center gap-2">
-                                <input
+                              <form action={setOutputBuy.bind(null, o.id, lot.id)} className="flex flex-wrap items-center gap-2">
+                                <MoneyInput
                                   name="buy_price_per_kg"
-                                  type="number"
-                                  step="0.01"
-                                  min="0"
                                   defaultValue={o.buy_price_per_kg ?? ""}
-                                  aria-label={`Buy price per kg for ${o.mineral?.name ?? "output"}`}
-                                  className={cn(inputClass, "mt-0 w-32")}
+                                  placeholder="Price"
+                                  aria-label={`Buy price per kg for ${o.mineral?.name ?? "this mineral"}`}
+                                  className={cn(inputClass, "mt-0 w-28")}
                                 />
-                                <Button type="submit" variant="secondary" small>
-                                  Save
+                                <Button type="submit" name="buy" value="yes" variant={o.destination === "company_stock" ? "secondary" : "ok"} small>
+                                  {o.destination === "company_stock" ? "Save price" : "Buy"}
                                 </Button>
+                                {o.destination === "company_stock" && (
+                                  <Button type="submit" name="buy" value="no" variant="danger" small title="Hand this mineral back to the customer instead">
+                                    Do not buy
+                                  </Button>
+                                )}
                               </form>
                             )}
                           </td>
@@ -378,7 +419,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
                 </table>
               </div>
             )}
-            {!locked && (
+            {!locked && !notStarted && (
               <OutputForm
                 lotId={lot.id}
                 settlement={lot.settlement}
@@ -421,6 +462,54 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
             </Card>
           )}
         </>
+      )}
+
+      {!isVoid && (
+        <Card title="Costs on these goods" description="Transport, loading, road fees, levies and anything else spent to get them here." className="mt-6">
+          {goodsValue === 0 && costs.length === 0 ? (
+            <p className="px-5 py-4 text-sm text-muted">No costs recorded yet.</p>
+          ) : (
+            <ul className="divide-y divide-line text-sm">
+              {goodsValue > 0 && (
+                <li className="flex items-baseline justify-between gap-3 px-5 py-3">
+                  <span>
+                    Goods
+                    <span className="block text-xs text-muted">
+                      {lot.goods_price_per_tonne != null ? `${formatMoney(lot.goods_price_per_tonne)} per tonne × ${tonnesNumber(lot.net_kg)} tonnes` : `Ore purchase ${purchase?.purchase_no ?? ""}`}
+                    </span>
+                  </span>
+                  <span className="tabular font-semibold">{formatMoney(goodsValue)}</span>
+                </li>
+              )}
+              {costs.map((c) => (
+                <li key={c.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                  <span className="min-w-0">
+                    {c.category}
+                    {c.paid_to ? <span className="block truncate text-xs text-muted">Paid to {c.paid_to}</span> : null}
+                  </span>
+                  <span className="flex shrink-0 items-center gap-3">
+                    <span className="tabular font-semibold">{formatMoney(Number(c.amount))}</span>
+                    {!locked && (
+                      <form action={removeLotCost.bind(null, c.id, lot.id)}>
+                        <Button type="submit" variant="danger" small title="Remove this cost (kept in the audit log)">
+                          Remove
+                        </Button>
+                      </form>
+                    )}
+                  </span>
+                </li>
+              ))}
+              <li className="flex items-baseline justify-between gap-3 bg-brand/5 px-5 py-3.5">
+                <span className="font-semibold">
+                  Total
+                  {tonnes > 0 && landed > 0 ? <span className="block text-xs font-normal text-muted">{formatMoney(landed / tonnes)} per tonne, all in</span> : null}
+                </span>
+                <span className="font-display tabular text-2xl font-semibold">{formatMoney(landed)}</span>
+              </li>
+            </ul>
+          )}
+          {!locked && <CostsForm lotId={lot.id} />}
+        </Card>
       )}
 
       {events.length > 0 && (

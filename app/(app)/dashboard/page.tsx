@@ -165,10 +165,10 @@ export default async function DashboardPage() {
   const toGo = Math.max(d.target - monthTonnes, 0);
 
   const milestones = [
-    { label: "First lot", detail: "Record one truckload", earned: d.totalLots >= 1 },
-    { label: "Ten lots", detail: "10 truckloads through the shed", earned: d.totalLots >= 10 },
+    { label: "First delivery", detail: "Record one truckload", earned: d.totalLots >= 1 },
+    { label: "Ten deliveries", detail: "10 truckloads through the shed", earned: d.totalLots >= 10 },
     { label: "100 tonnes", detail: "Total weighed in", earned: d.totalKg >= 100_000 },
-    { label: "Clean five", detail: "5 lots in a row within tolerance", earned: d.streak >= 5 },
+    { label: "Clean five", detail: "5 deliveries in a row within tolerance", earned: d.streak >= 5 },
     { label: "500 tonnes", detail: "Total weighed in", earned: d.totalKg >= 500_000 },
     { label: "Target met", detail: `Hit the ${d.monthName} target`, earned: d.target > 0 && monthTonnes >= d.target },
   ];
@@ -183,7 +183,7 @@ export default async function DashboardPage() {
             {d.todayCount === 0
               ? "No trucks weighed in yet today."
               : `${d.todayCount} ${d.todayCount === 1 ? "truck" : "trucks"} weighed in today.`}{" "}
-            {d.openCount > 0 && `${d.openCount} ${d.openCount === 1 ? "lot is" : "lots are"} still open.`}
+            {d.openCount > 0 && `${d.openCount} ${d.openCount === 1 ? "delivery is" : "deliveries are"} still open.`}
           </p>
         </div>
       </div>
@@ -230,25 +230,25 @@ export default async function DashboardPage() {
           </div>
           <p className="mt-3 flex items-baseline gap-1.5">
             <span className="font-display tabular text-6xl font-semibold leading-none">{d.streak}</span>
-            <span className="text-sm font-medium text-muted">{d.streak === 1 ? "lot" : "lots"} in a row</span>
+            <span className="text-sm font-medium text-muted">{d.streak === 1 ? "delivery" : "deliveries"} in a row</span>
           </p>
           <p className="mt-3 text-sm text-muted">
             {d.streak > 0
-              ? "Separated lots whose weights added up, counted back from the latest."
-              : "Starts counting when a separated lot's weights add up within the tolerance."}
+              ? "Separated deliveries whose weights added up, counted back from the latest."
+              : "Starts counting when a separated delivery's weights add up within the tolerance."}
           </p>
         </section>
       </div>
 
       <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={Truck} tone="slate" label="Lots in process" value={String(d.openCount)} hint="Received, in separation or awaiting settlement" href="/lots" />
+        <StatCard icon={Truck} tone="slate" label="Goods in process" value={String(d.openCount)} hint="Received, in separation or awaiting settlement" href="/lots" />
         <StatCard icon={Boxes} tone="brand" label="Wendish stock" value={tonnesNumber(d.stockKg)} unit="tonnes" hint="All minerals on hand" href="/stock" />
         <StatCard
           icon={AlertTriangle}
           tone={d.flagged ? "danger" : "ok"}
           label="Weight check flags"
           value={String(d.flagged)}
-          hint={d.flagged ? "Lots with weight unaccounted for" : "Every separated lot adds up"}
+          hint={d.flagged ? "Deliveries with weight unaccounted for" : "Every separated delivery adds up"}
           href="/lots?show=all"
         />
         <StatCard
@@ -262,7 +262,7 @@ export default async function DashboardPage() {
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-3">
-        <Card title="Latest lots" className="lg:col-span-2" actions={<Link href="/lots" className="text-sm font-medium text-brand hover:underline">See all</Link>}>
+        <Card title="Latest goods in" className="lg:col-span-2" actions={<Link href="/lots" className="text-sm font-medium text-brand hover:underline">See all</Link>}>
           {d.recent.length === 0 ? (
             <div className="flex flex-col items-center px-6 py-10 text-center">
               <WeighbridgeArt className="w-full max-w-sm" />

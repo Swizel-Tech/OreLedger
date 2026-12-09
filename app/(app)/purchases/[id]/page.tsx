@@ -103,7 +103,7 @@ export default async function PurchasePage({ params }: { params: Promise<{ id: s
                 )}
               </Fact>
               <Fact label="Site">{p.site_location ?? "—"}</Fact>
-              <Fact label="Lot">
+              <Fact label="Goods in">
                 {p.lot_id ? (
                   <Link href={`/lots/${p.lot_id}`} className="text-brand hover:underline">
                     {p.lot_no}

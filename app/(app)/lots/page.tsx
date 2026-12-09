@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle, Plus } from "lucide-react";
 import { ListSearch } from "@/components/list-search";
+import { DownloadButton } from "@/components/download-button";
 import { PageHeader } from "@/components/page-header";
-import { Badge, Card, EmptyState, ErrorNote, LinkButton, td, th } from "@/components/ui";
+import { Badge, Card, EmptyState, ErrorNote, LinkButton, buttonClass, td, th } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { settlementLabels, statusLabels, statusTone, type Lot, type LotStatus, type WeightCheck } from "@/lib/types";
 import { cn, formatDate, formatKg, formatPct, formatTime, tonnesNumber } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Lots" };
+export const metadata: Metadata = { title: "Goods in" };
 
 type Row = Lot & { customer: { name: string } | null; mineral: { name: string } | null };
 
@@ -45,12 +46,17 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <PageHeader
-        title="Lots"
+        title="Goods in"
         description="Every truckload, from weigh-in to settlement."
         actions={
-          <LinkButton href="/lots/new">
+          <>
+            <DownloadButton href="/lots/export" filename="wendish-separation-history.csv" mime="text/csv" className={buttonClass("secondary")}>
+              Separation history
+            </DownloadButton>
+            <LinkButton href="/lots/new">
             <Plus className="size-4" aria-hidden="true" /> New lot
           </LinkButton>
+          </>
         }
       />
 
@@ -69,15 +75,15 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
         ))}
       </div>
 
-      <ListSearch placeholder="Search by lot number, customer, mineral, plate or date" />
+      <ListSearch placeholder="Search by reference, customer, mineral, plate or date" />
 
       {error ? (
         <ErrorNote>Could not load lots: {error.message}</ErrorNote>
       ) : (
         <Card>
           {lots.length === 0 ? (
-            <EmptyState title="No lots here">
-              {active.key === "open" ? "Record a truckload with “New lot”." : "Nothing matches this filter."}
+            <EmptyState title="No goods here">
+              {active.key === "open" ? "Record a truckload with “Receive goods”." : "Nothing matches this filter."}
             </EmptyState>
           ) : (
             <>
@@ -113,7 +119,7 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
               <table className="w-full">
                 <thead className="border-b border-line">
                   <tr>
-                    <th className={th}>Lot</th>
+                    <th className={th}>Reference</th>
                     <th className={th}>Arrived</th>
                     <th className={th}>From</th>
                     <th className={th}>Ore</th>

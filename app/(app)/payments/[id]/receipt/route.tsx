@@ -27,7 +27,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   let purpose = pay.notes || "Payment";
   let doc: ReceiptData["doc"];
   if (inv) {
-    purpose = `${invoiceTitle(inv)} ${inv.invoice_no}${inv.lot_no ? ` (lot ${inv.lot_no})` : ""}`;
+    purpose = `${invoiceTitle(inv)} ${inv.invoice_no}${inv.lot_no ? ` (ref ${inv.lot_no})` : ""}`;
     doc = { label: invoiceTitle(inv), total: Number(inv.total), paid: Number(inv.paid), balance: Number(inv.balance) };
   } else if (pay.investment_id) {
     const { data: investment } = await supabase.from("investments").select("investment_no").eq("id", pay.investment_id).maybeSingle();

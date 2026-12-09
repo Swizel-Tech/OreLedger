@@ -13,7 +13,7 @@ const siteUrl =
   (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
 
 const shareTitle = "Wendish Global Limited | Tin Shed ERP";
-const shareDescription = "Every truckload, from the scale to settlement: lots, separation, stock, invoices and investors in one private system.";
+const shareDescription = "Every truckload, from the scale to settlement: goods in, separation, stock, invoices and investors in one private system.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

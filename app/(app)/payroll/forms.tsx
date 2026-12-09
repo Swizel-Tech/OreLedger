@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { BadgeCheck, HardHat } from "lucide-react";
+import { MoneyInput } from "@/components/money-input";
 import { Button, Field, FormSection, LinkButton, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import type { Staff } from "@/lib/types";
@@ -33,7 +34,7 @@ export function StaffForm({ staff }: { staff?: Staff }) {
             <input name="job_title" maxLength={120} defaultValue={staff?.job_title ?? ""} placeholder="e.g. Shed supervisor" className={inputClass} />
           </Field>
           <Field label="Monthly salary (₦)" required error={e.monthly_salary?.[0]}>
-            <input name="monthly_salary" type="number" inputMode="decimal" min="0" step="0.01" required defaultValue={staff?.monthly_salary ?? ""} className={inputClass} />
+            <MoneyInput name="monthly_salary" required defaultValue={staff?.monthly_salary ?? ""} className={inputClass} />
           </Field>
           <Field label="Phone" error={e.phone?.[0]}>
             <input name="phone" type="tel" inputMode="tel" pattern={patterns.phone} title={hints.phone} defaultValue={staff?.phone ?? ""} placeholder="0803 123 4567" className={inputClass} />
@@ -93,7 +94,7 @@ export function SalaryForm({ staffId, today, salary, owedThisMonth }: { staffId:
       </div>
       <Field label="Amount (₦)" required error={e.amount?.[0]} hint={`Monthly salary is ${formatMoney(salary)}.`}>
         <span className="relative block">
-          <input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required value={amount} onChange={(ev) => setAmount(ev.target.value)} className={`${inputClass} pr-28`} />
+          <MoneyInput name="amount" required value={amount} onValueChange={setAmount} className={`${inputClass} pr-28`} />
           {owedThisMonth > 0 && (
             <button type="button" onClick={() => setAmount(String(owedThisMonth))} className="absolute right-1.5 top-3 rounded-lg bg-brand/10 px-2.5 py-1.5 text-xs font-semibold text-brand hover:bg-brand/20">
               Pay balance
@@ -142,7 +143,7 @@ export function LabourForm({ date, today, now, lots, knownNames, payers, me }: {
   const e = state.fieldErrors ?? {};
   return (
     <form onSubmit={onSubmit}>
-      <FormSection icon={HardHat} tone="copper" title="Add to the register" description="One line per person, per job, whether or not it is for a lot. The time you save it is stamped on the entry.">
+      <FormSection icon={HardHat} tone="copper" title="Add to the register" description="One line per person, per job, whether or not it is for a delivery. The time you save it is stamped on the entry.">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Name" required error={e.worker_name?.[0]}>
             <input ref={nameRef} name="worker_name" required minLength={2} maxLength={160} pattern={patterns.name} title={hints.name} list="known-workers" value={name} onChange={(ev) => setName(ev.target.value)} placeholder="e.g. Yakubu Musa" className={inputClass} />
@@ -169,7 +170,7 @@ export function LabourForm({ date, today, now, lots, knownNames, payers, me }: {
             </Field>
           )}
           <Field label="Amount (₦)" required error={e.amount?.[0]}>
-            <input name="amount" type="number" inputMode="decimal" min="0.01" step="0.01" required className={inputClass} />
+            <MoneyInput name="amount" required className={inputClass} />
           </Field>
           <Field label="How it was paid" required error={e.method?.[0]}>
             <select name="method" defaultValue="cash" className={inputClass}>
@@ -193,9 +194,9 @@ export function LabourForm({ date, today, now, lots, knownNames, payers, me }: {
               ))}
             </datalist>
           </Field>
-          <Field label="Lot (optional)" error={e.lot_id?.[0]} hint="Leave as it is when the job has nothing to do with a lot.">
+          <Field label="Goods in (optional)" error={e.lot_id?.[0]} hint="Leave as it is when the job has nothing to do with a delivery.">
             <select name="lot_id" defaultValue="" className={inputClass}>
-              <option value="">Not tied to a lot</option>
+              <option value="">Not tied to a delivery</option>
               {lots.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.lot_no}

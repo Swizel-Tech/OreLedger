@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDownLeft, ArrowUpRight, Download, Scale, Truck } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Scale, Truck } from "lucide-react";
+import { DownloadButton } from "@/components/download-button";
 import { ListSearch } from "@/components/list-search";
 import { PageHeader } from "@/components/page-header";
 import { Button, Card, EmptyState, LoadProblem, StatCard, buttonClass, inputClass } from "@/components/ui";
@@ -56,9 +57,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         title="Reports"
         description={`${period.label}: ${formatDate(period.from === "2000-01-01" ? (r.ledger[0]?.date ?? period.to) : period.from)} to ${formatDate(period.to)}. Counted on the day money actually moved.`}
         actions={
-          <a href={`/reports/export?${query}`} className={buttonClass("secondary")}>
-            <Download className="size-4" aria-hidden="true" /> Download ledger (Excel)
-          </a>
+          <>
+            <DownloadButton href={`/lots/export?from=${period.from}&to=${period.to}`} filename={`wendish-separation-history-${period.from}-to-${period.to}.csv`} mime="text/csv" className={buttonClass("secondary")}>
+              Separation history
+            </DownloadButton>
+            <DownloadButton href={`/reports/export?${query}`} filename={`wendish-ledger-${period.from}-to-${period.to}.csv`} mime="text/csv" className={buttonClass("secondary")}>
+              Money ledger
+            </DownloadButton>
+          </>
         }
       />
 
@@ -93,7 +99,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             <StatCard icon={ArrowDownLeft} tone="ok" label="Money in" value={formatMoney(r.income)} hint="Fees, sales and other receipts" />
             <StatCard icon={ArrowUpRight} tone="copper" label="Money out" value={formatMoney(r.costs)} hint="Ore, salaries, labour and expenses" />
             <StatCard icon={Scale} tone={r.operating < 0 ? "danger" : "sky"} label={r.operating < 0 ? "Shortfall" : "Left over"} value={formatMoney(Math.abs(r.operating))} hint={showInvestors ? `${formatMoney(r.afterInvestors)} after investor payouts` : "Money in minus money out"} />
-            <StatCard icon={Truck} tone="slate" label="Ore received" value={formatTonnes(r.lots.tonnes * 1000)} hint={`${r.lots.count} ${r.lots.count === 1 ? "lot" : "lots"}: ${r.lots.customer} from customers, ${r.lots.own} Wendish stock`} />
+            <StatCard icon={Truck} tone="slate" label="Ore received" value={formatTonnes(r.lots.tonnes * 1000)} hint={`${r.lots.count} ${r.lots.count === 1 ? "delivery" : "deliveries"}: ${r.lots.customer} from customers, ${r.lots.own} Wendish stock`} />
           </div>
 
           <div className="grid items-start gap-6 lg:grid-cols-2">

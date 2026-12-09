@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { MoneyInput } from "@/components/money-input";
 import { Button, Field, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import { addPayout } from "../actions";
@@ -13,7 +14,7 @@ export function PayoutForm({ investmentId, today }: { investmentId: string; toda
   return (
     <form ref={ref} onSubmit={onSubmit} className="grid gap-4 p-5 sm:grid-cols-2">
       <Field label="Amount (₦)" required error={e.amount_due?.[0]} wide>
-        <input name="amount_due" type="number" inputMode="decimal" min="0.01" step="0.01" required className={inputClass} />
+        <MoneyInput name="amount_due" required className={inputClass} />
       </Field>
       <Field label="Covers from" required error={e.period_start?.[0]}>
         <input name="period_start" type="date" required defaultValue={today} className={inputClass} />

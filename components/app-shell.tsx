@@ -80,7 +80,7 @@ type Person = { name: string; role: string };
 // Bottom tab bar on phones, in order of preference; the first four the person may open are shown.
 const tabChoices: { href: string; short: string; feature?: string }[] = [
   { href: "/dashboard", short: "Home" },
-  { href: "/lots", short: "Lots", feature: "lots" },
+  { href: "/lots", short: "Goods in", feature: "lots" },
   { href: "/payments", short: "Payments", feature: "invoices" },
   { href: "/payroll", short: "Wages", feature: "payroll" },
   { href: "/stock", short: "Stock", feature: "stock" },
@@ -278,10 +278,10 @@ export function AppShell({
           {pathname !== "/lots/new" && allowed.includes("lots") && (
             <Link
               href="/lots/new"
-              aria-label="New lot"
+              aria-label="Receive goods"
               className="gloss inline-flex size-9 items-center justify-center gap-1.5 rounded-full bg-gradient-to-b from-highlight to-brand text-sm font-medium text-brand-ink shadow-lg shadow-brand/30 transition hover:brightness-110 sm:size-auto sm:px-3.5 sm:py-2"
             >
-              <Plus className="size-4" aria-hidden="true" /> <span className="hidden sm:inline">New lot</span>
+              <Plus className="size-4" aria-hidden="true" /> <span className="hidden sm:inline">Receive goods</span>
             </Link>
           )}
           <Suspense

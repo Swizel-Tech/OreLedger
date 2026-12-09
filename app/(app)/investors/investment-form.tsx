@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { CalendarClock, HandCoins, Link2, UserRound } from "lucide-react";
+import { MoneyInput } from "@/components/money-input";
 import { Button, Field, FormSection, LinkButton, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import { buildSchedule } from "@/lib/investments";
@@ -19,7 +20,7 @@ export function InvestmentForm({ investors, lots, today }: { investors: { id: st
   const [amount, setAmount] = useState("");
   const [start, setStart] = useState(today);
   const [end, setEnd] = useState("");
-  const [returnType, setReturnType] = useState<"fixed_rate" | "profit_share">("fixed_rate");
+  const [returnType, setReturnType] = useState<"fixed_rate" | "profit_share" | "flexible">("fixed_rate");
   const [rate, setRate] = useState("");
   const [ratePeriod, setRatePeriod] = useState<RatePeriod>("per_month");
   const [frequency, setFrequency] = useState<PayoutFrequency>("monthly");
@@ -61,7 +62,7 @@ export function InvestmentForm({ investors, lots, today }: { investors: { id: st
         <FormSection icon={HandCoins} tone="brass" title="The money" description="An invoice for this amount is created for the investor straight away.">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Amount invested (₦)" required error={e.amount?.[0]} wide>
-              <input name="amount" type="number" inputMode="decimal" min="1" step="0.01" required value={amount} onChange={(ev) => setAmount(ev.target.value)} className={cn(inputClass, "text-lg font-semibold")} />
+              <MoneyInput name="amount" required value={amount} onValueChange={setAmount} className={cn(inputClass, "text-lg font-semibold")} />
             </Field>
             <Field label="Starts on" required error={e.start_date?.[0]}>
               <input name="start_date" type="date" required value={start} onChange={(ev) => setStart(ev.target.value)} className={inputClass} />
@@ -76,11 +77,12 @@ export function InvestmentForm({ investors, lots, today }: { investors: { id: st
         </FormSection>
 
         <FormSection icon={CalendarClock} tone="ok" title="What the investor gets back">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             {(
               [
-                ["fixed_rate", "A fixed rate", "A set percentage of the amount, whatever the lot makes."],
+                ["fixed_rate", "A fixed rate", "A set percentage of the amount, whatever the goods make."],
                 ["profit_share", "A share of the profit", "A percentage of the profit. You enter each payout when the profit is known."],
+                ["flexible", "Flexible", "Nothing is fixed now. The profit is recorded at the end, when you know what was made."],
               ] as const
             ).map(([value, title, hint]) => (
               <label key={value} className={cn("flex cursor-pointer gap-3 rounded-2xl border p-3.5 transition", returnType === value ? "border-brand bg-brand/8" : "border-line")}>
@@ -107,24 +109,31 @@ export function InvestmentForm({ investors, lots, today }: { investors: { id: st
                   </select>
                 </Field>
               </>
-            ) : (
+            ) : returnType === "profit_share" ? (
               <Field label="Share of profit (%)" required error={e.profit_share_pct?.[0]}>
                 <input name="profit_share_pct" type="number" inputMode="decimal" min="0.01" max="100" step="0.01" required className={inputClass} />
               </Field>
+            ) : (
+              <Field label="Estimated profit (₦)" error={e.estimated_profit?.[0]} hint="Optional. A rough figure for now; the real one is recorded at the end." wide>
+                <MoneyInput name="estimated_profit" className={inputClass} />
+              </Field>
             )}
-            <Field label="Paid" required error={e.payout_frequency?.[0]}>
-              <select name="payout_frequency" value={frequency} onChange={(ev) => setFrequency(ev.target.value as PayoutFrequency)} className={inputClass}>
-                <option value="weekly">Weekly</option>
-                <option value="monthly">Monthly</option>
-                <option value="at_maturity">Once, at the end</option>
-              </select>
-            </Field>
+            {returnType !== "flexible" && (
+              <Field label="Paid" required error={e.payout_frequency?.[0]}>
+                <select name="payout_frequency" value={frequency} onChange={(ev) => setFrequency(ev.target.value as PayoutFrequency)} className={inputClass}>
+                  <option value="weekly">Weekly</option>
+                  <option value="monthly">Monthly</option>
+                  <option value="at_maturity">Once, at the end</option>
+                </select>
+              </Field>
+            )}
+            {returnType === "flexible" && <input type="hidden" name="payout_frequency" value="at_maturity" />}
           </div>
         </FormSection>
 
-        <FormSection icon={Link2} tone="sky" title="Lots this money is for" description="Tick the lots this investment funded. You can leave it empty.">
+        <FormSection icon={Link2} tone="sky" title="Goods this money is for" description="Tick the deliveries this investment funded. You can leave it empty.">
           {lots.length === 0 ? (
-            <p className="text-sm text-muted">No lots yet. The investment can still be saved.</p>
+            <p className="text-sm text-muted">No goods received yet. The investment can still be saved.</p>
           ) : (
             <ul className="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
               {lots.map((l) => (
@@ -165,7 +174,9 @@ export function InvestmentForm({ investors, lots, today }: { investors: { id: st
       {/* What the agreement works out to, before it is saved. */}
       <aside className="side-glass rounded-2xl border border-white/10 p-5 text-side-ink shadow-xl shadow-brand/20 lg:sticky lg:top-24">
         <p className="text-xs text-side-muted">Payouts on this agreement</p>
-        {returnType === "profit_share" ? (
+        {returnType === "flexible" ? (
+          <p className="mt-3 text-sm">Flexible: nothing is fixed now. When the goods are sold and you know the profit, record it on the investment page and pay it out.</p>
+        ) : returnType === "profit_share" ? (
           <p className="mt-3 text-sm">A profit share has no fixed dates. Add each payout on the investment page when the profit is known.</p>
         ) : schedule.length === 0 ? (
           <p className="mt-3 text-sm">Enter the amount, the rate and both dates to see the payout dates.</p>

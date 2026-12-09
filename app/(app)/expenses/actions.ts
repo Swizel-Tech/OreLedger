@@ -19,7 +19,7 @@ const schema = z.object({
   lot_id: z
     .string()
     .transform((v) => (v === "" ? null : v))
-    .refine((v) => v === null || z.uuid().safeParse(v).success, "Choose a lot from the list"),
+    .refine((v) => v === null || z.uuid().safeParse(v).success, "Choose from the list"),
 });
 
 export async function saveExpense(_prev: FormState, formData: FormData): Promise<FormState> {

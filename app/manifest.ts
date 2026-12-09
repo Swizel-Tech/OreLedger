@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "Wendish Global Limited",
     short_name: "Wendish",
-    description: "Tin shed records: lots, stock, invoices, receipts, salaries and investors.",
+    description: "Tin shed records: goods in, stock, invoices, receipts, salaries and investors.",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",
@@ -21,7 +21,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "New lot", short_name: "New lot", url: "/lots/new" },
+      { name: "Receive goods", short_name: "Receive goods", url: "/lots/new" },
       { name: "Daily register", short_name: "Register", url: "/payroll/labour" },
       { name: "Payments", short_name: "Payments", url: "/payments" },
     ],

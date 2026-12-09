@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Boxes, Handshake, Plus, Trash2 } from "lucide-react";
+import { MoneyInput } from "@/components/money-input";
 import { Button, Field, FormSection, LinkButton, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import { formatKg, formatMoney, tonnesNumber } from "@/lib/utils";
@@ -97,7 +98,7 @@ export function SaleForm({ buyers, stock, today }: { buyers: { id: string; name:
                     <input required type="number" inputMode="decimal" step="0.001" min="0.001" value={l.weight_kg} onChange={(ev) => set(l.key, { weight_kg: ev.target.value })} className={inputClass} />
                   </Field>
                   <Field label="Price (₦ per kg)">
-                    <input required type="number" inputMode="decimal" step="0.01" min="0.01" value={l.price_per_kg} onChange={(ev) => set(l.key, { price_per_kg: ev.target.value })} className={inputClass} />
+                    <MoneyInput required value={l.price_per_kg} onValueChange={(v) => set(l.key, { price_per_kg: v })} className={inputClass} />
                   </Field>
                   <div className="flex items-center justify-between gap-3 sm:pt-8">
                     <span className="tabular text-sm font-semibold sm:w-32 sm:text-right">{formatMoney(amount(l))}</span>

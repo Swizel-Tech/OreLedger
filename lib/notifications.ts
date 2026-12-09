@@ -122,7 +122,7 @@ export async function loadNotifications(supabase: SupabaseClient): Promise<Notif
 
   const activity: Notice[] = [];
   for (const r of (audit.data ?? []) as Audit[]) {
-    const lotNo = String(r.new_data?.lot_no ?? r.old_data?.lot_no ?? "A lot");
+    const lotNo = String(r.new_data?.lot_no ?? r.old_data?.lot_no ?? "A delivery");
     if (r.action === "insert") {
       activity.push({ id: `a-${r.at}`, tone: "info", title: `${lotNo} weighed in`, detail: "", href: `/lots/${r.row_id}`, at: r.at });
     } else if (r.old_data?.status !== r.new_data?.status && typeof r.new_data?.status === "string") {

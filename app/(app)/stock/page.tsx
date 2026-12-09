@@ -31,7 +31,7 @@ export default async function StockPage() {
     <>
       <PageHeader
         title="Stock"
-        description="What Wendish holds: separated buy-outs, raw ore bought as delivered, and its own lots."
+        description="What Wendish holds: separated buy-outs, raw ore bought as delivered, and its own goods."
       />
 
       {stockRes.error ? (

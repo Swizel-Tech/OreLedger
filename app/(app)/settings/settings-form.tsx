@@ -91,14 +91,14 @@ export function SettingsForm({ initial, emailReady }: { initial: SettingsValues;
           label="Separation rate (₦ per tonne)"
           type="number"
           step="0.01"
-          hint="Pre-filled on new lots. Fee = rate × net tonnes. Can be changed or waived per lot."
+          hint="Pre-filled on new goods in. Fee = rate × net tonnes. Can be changed or waived per delivery."
         />
         <Field
           {...f("weight_tolerance_pct")}
           label="Weight check tolerance (%)"
           type="number"
           step="0.01"
-          hint="A lot is flagged when what came out differs from what went in by more than this."
+          hint="A delivery is flagged when what came out differs from what went in by more than this."
         />
         <Field
           {...f("monthly_target_tonnes")}
@@ -111,7 +111,7 @@ export function SettingsForm({ initial, emailReady }: { initial: SettingsValues;
         </div>
       </FormSection>
 
-      <FormSection icon={BellRing} tone="plum" title="Email alerts" description="Sent when a truck is weighed in, a lot fails the weight check, an invoice is issued or a payment is recorded.">
+      <FormSection icon={BellRing} tone="plum" title="Email alerts" description="Sent when a truck is weighed in, a delivery fails the weight check, an invoice is issued or a payment is recorded.">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field {...f("alert_email")} label="Send alerts to" hint="One or more addresses, separated by commas." wide />
           <label className="flex items-center gap-2.5 text-sm font-medium sm:col-span-2">
