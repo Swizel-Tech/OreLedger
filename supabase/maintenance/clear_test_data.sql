@@ -46,7 +46,7 @@ restart identity cascade;
 -- OPTIONAL: also clear the permanent staff list.
 -- truncate table public.staff restart identity cascade;
 
--- Numbering starts again: LOT-, INV-, RCT-, PUR-, SAL-, INVST- all from 0001.
+-- Numbering starts again: GDS-, INV-, RCT-, PUR-, SAL-, INVST- all from 0001.
 delete from public.doc_counters;
 
 commit;

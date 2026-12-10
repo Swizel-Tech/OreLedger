@@ -92,7 +92,7 @@ export default async function StockPage() {
                 <tfoot className="border-t border-line">
                   <tr>
                     <td className={cn(td, "font-semibold")}>Total</td>
-                    <td className={cn(td, "font-display tabular text-right text-lg font-semibold")}>{formatTonnes(total)}</td>
+                    <td className={cn(td, "font-display tabular whitespace-nowrap text-right text-lg font-semibold")}>{formatTonnes(total)}</td>
                   </tr>
                 </tfoot>
               </table>

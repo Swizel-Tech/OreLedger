@@ -114,7 +114,7 @@ export function renderInvoicePdf(inv: InvoiceSummary, items: InvoiceItem[], paym
             <View>
               <Text style={s.label}>{incoming ? "Billed to" : "Payable to"}</Text>
               <Text style={s.party}>{inv.party_name}</Text>
-              {inv.lot_no ? <Text style={{ color: muted, marginTop: 3 }}>For lot {inv.lot_no}</Text> : null}
+              {inv.lot_no ? <Text style={{ color: muted, marginTop: 3 }}>For delivery {inv.lot_no}</Text> : null}
             </View>
             <View style={s.metaGrid}>
               <View>

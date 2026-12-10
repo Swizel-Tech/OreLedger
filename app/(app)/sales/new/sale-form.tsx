@@ -37,7 +37,7 @@ export function SaleForm({ buyers, stock, today }: { buyers: { id: string; name:
       <div className="rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
         <p className="font-display text-xl font-semibold">Nothing in stock to sell</p>
         <p className="mx-auto mt-1 max-w-sm text-sm text-muted">
-          Stock builds up when Wendish buys a lot or separates its own ore.
+          Wendish stock shows here once its goods are weighed in, or when it buys minerals from a customer.
         </p>
         <LinkButton href="/stock" variant="secondary" className="mt-5">
           Open stock

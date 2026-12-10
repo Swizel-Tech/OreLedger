@@ -97,7 +97,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
               </Link>
               {inv.lot_id && (
                 <p className="mt-1 text-sm text-muted">
-                  For lot{" "}
+                  For delivery{" "}
                   <Link href={`/lots/${inv.lot_id}`} className="font-medium text-brand hover:underline">
                     {inv.lot_no}
                   </Link>

@@ -147,7 +147,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             </span>
           </div>
           <h1 className="font-display text-4xl font-semibold">Welcome back</h1>
-          <p className="mt-1.5 text-[15px] text-muted">Sign in with the email and password set up for you.</p>
+          <p className="mt-1.5 text-[15px] text-muted">Sign in with the email and password set up for you. Forgot your password? Ask the administrator to set a new one.</p>
 
           {configured ? (
             <>

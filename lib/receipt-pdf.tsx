@@ -16,7 +16,7 @@ export type ReceiptData = {
   notes: string | null;
   voided: boolean;
   party_name: string;
-  /** What the money was for, e.g. "Separation invoice INV-2026-0003 (ref LOT-2026-0007)". */
+  /** What the money was for, e.g. "Separation invoice INV-2026-0003 (ref GDS-2026-0007)". */
   purpose: string;
   /** Totals of the invoice or purchase this paid, when there is one. */
   doc?: { label: string; total: number; paid: number; balance: number };

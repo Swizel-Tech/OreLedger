@@ -279,7 +279,7 @@ export default async function DashboardPage() {
                 ))}
               </ol>
               <LinkButton href="/lots/new" className="mt-6">
-                <Plus className="size-4" aria-hidden="true" /> Record the first lot
+                <Plus className="size-4" aria-hidden="true" /> Record the first delivery
               </LinkButton>
             </div>
           ) : (

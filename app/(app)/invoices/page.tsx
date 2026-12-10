@@ -91,7 +91,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
         <Card>
           {shown.length === 0 ? (
             <EmptyState title={active === "open" ? "Nothing outstanding" : "No invoices here"}>
-              Invoices are created from a lot, from a sale, or with “New invoice”.
+              Invoices are created from a delivery, from a sale, or with “New invoice”.
             </EmptyState>
           ) : (
             <>

@@ -156,7 +156,8 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
                   Separation record
                 </DownloadButton>
               )}
-              <StatusActions lotId={lot.id} status={lot.status} settlement={lot.settlement} input={separationInput} />
+              {/* "Start separation" sits in the separation card below, so it is not shown twice. */}
+              {(raw || lot.status !== "received") && <StatusActions lotId={lot.id} status={lot.status} settlement={lot.settlement} />}
             </>
           )
         }
@@ -164,7 +165,7 @@ export default async function LotPage({ params }: { params: Promise<{ id: string
 
       {isVoid && (
         <p role="alert" className="mb-6 rounded-lg border border-danger/40 bg-danger/10 p-4 text-sm text-danger">
-          This lot was voided on {formatDate(lot.voided_at)}. Reason: {lot.void_reason}
+          This delivery was voided on {formatDate(lot.voided_at)}. Reason: {lot.void_reason}
         </p>
       )}
 

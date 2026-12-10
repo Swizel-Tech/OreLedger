@@ -25,7 +25,7 @@ export function PayoutForm({ investmentId, today }: { investmentId: string; toda
       <Field label="Due on" required error={e.due_date?.[0]}>
         <input name="due_date" type="date" required defaultValue={today} className={inputClass} />
       </Field>
-      <Field label="Note" error={e.notes?.[0]} hint="e.g. 30% of the profit on LOT-2026-0004">
+      <Field label="Note" error={e.notes?.[0]} hint="e.g. 30% of the profit on GDS-2026-0004">
         <input name="notes" maxLength={300} className={inputClass} />
       </Field>
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">

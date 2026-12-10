@@ -58,7 +58,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
 
       <div className="mb-6 grid gap-5 sm:grid-cols-3">
         <StatCard icon={ArrowDownLeft} tone="ok" label="In this month" value={formatMoney(moneyIn)} hint="Separation fees and sales received" />
-        <StatCard icon={ArrowUpRight} tone="copper" label="Out this month" value={formatMoney(moneyOut)} hint="Buy-outs, raw ore and ore purchases paid" />
+        <StatCard icon={ArrowUpRight} tone="copper" label="Out this month" value={formatMoney(moneyOut)} hint="Minerals, raw ore and ore purchases paid for" />
         <StatCard icon={Scale} tone={moneyIn - moneyOut < 0 ? "danger" : "sky"} label="Net this month" value={formatMoney(moneyIn - moneyOut)} hint="Money in minus money out" />
       </div>
 
