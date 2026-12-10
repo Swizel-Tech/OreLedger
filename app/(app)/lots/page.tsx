@@ -54,7 +54,7 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
               Separation history
             </DownloadButton>
             <LinkButton href="/lots/new">
-            <Plus className="size-4" aria-hidden="true" /> New lot
+            <Plus className="size-4" aria-hidden="true" /> Receive goods
           </LinkButton>
           </>
         }
