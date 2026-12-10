@@ -195,7 +195,7 @@ function Sidebar({ person, can, onNavigate, onClose }: { person: Person; can: Ca
           </button>
         )}
       </div>
-      <div className="-mx-1 flex-1 overflow-y-auto px-1">
+      <div className="-mx-1 flex-1 quiet-scroll overflow-y-auto px-1">
         <Nav can={can} onNavigate={onNavigate} />
       </div>
       <InstallButton after={onNavigate} className="side-tile flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm font-medium text-white lg:hidden">
@@ -251,7 +251,7 @@ export function AppShell({
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button type="button" aria-label="Close menu" className="absolute inset-0 bg-[#061224]/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <aside className="side-glass safe-bottom relative flex h-full w-[18rem] flex-col gap-4 overflow-y-auto px-3 py-5 text-side-ink">
+          <aside className="side-glass safe-bottom relative flex h-full w-[18rem] flex-col gap-4 quiet-scroll overflow-y-auto px-3 py-5 text-side-ink">
             <Sidebar person={person} can={can} onNavigate={() => setOpen(false)} onClose={() => setOpen(false)} />
           </aside>
         </div>

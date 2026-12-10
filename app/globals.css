@@ -574,3 +574,12 @@ body:has(.login-stage) .install-card {
   top: calc(0.75rem + env(safe-area-inset-top, 0px));
   bottom: auto;
 }
+
+/* The side menu still scrolls on a short screen, but without a scrollbar track showing. */
+.quiet-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.quiet-scroll::-webkit-scrollbar {
+  display: none;
+}
