@@ -67,7 +67,7 @@ invoices, investment invoices, investor statements and free-form invoices.
 |---|---|---|
 | 0. Setup | Repo, Supabase, Vercel, login, layout, light/dark mode, settings, full database schema | ✅ Built |
 | 1. Lots | Contacts, weigh-in, separation outputs, weight check, stock | ✅ Built (4 Dec 2026) |
-| 2. Money | Invoices and settlement statements with PDF, payments, ore purchases, sales, email alerts | ✅ Built (4 Dec 2026) |
+| 2. Money | Invoices and settlement statements with PDF, payments, ore purchases, sales | ✅ Built (4 Dec 2026) |
 | 3. Investors | Investments linked to lots, dividend schedules, investor statements | Next |
 | 4. Overview | Live dashboard, expenses, reports, final polish, handover to the ED | |
 
@@ -84,8 +84,7 @@ invoices, investment invoices, investor statements and free-form invoices.
   that is larger than the balance or goes the wrong way, and sets the invoice to part paid or
   paid by itself.
 - **Nothing is deleted**: invoices, payments and purchases are voided with a reason.
-- **Notifications**: the bell shows what needs attention and recent activity. Email alerts go
-  out through Resend once `RESEND_API_KEY` is set and an alert address is saved in Settings.
+- **Notifications**: the bell shows what needs attention and recent activity. No emails are sent.
 
 ## Open questions for the ED
 

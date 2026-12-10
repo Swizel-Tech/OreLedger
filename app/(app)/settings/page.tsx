@@ -5,7 +5,6 @@ import { PageHeader } from "@/components/page-header";
 import { buttonClass } from "@/components/ui";
 import { getAccess } from "@/lib/access";
 import { todayISO } from "@/lib/utils";
-import { emailConfigured } from "@/lib/email";
 import { createClient } from "@/lib/supabase/server";
 import { SettingsForm, type SettingsValues } from "./settings-form";
 
@@ -27,7 +26,7 @@ export default async function SettingsPage() {
           Settings can&apos;t be loaded yet. Finish the setup checklist on the dashboard first.
         </p>
       ) : (
-        <SettingsForm initial={data as SettingsValues} emailReady={emailConfigured()} />
+        <SettingsForm initial={data as SettingsValues} />
       )}
 
       {access?.isManager && (
