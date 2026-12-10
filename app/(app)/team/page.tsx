@@ -17,7 +17,7 @@ const avatarTone = { owner: "from-amber-300 to-orange-400", admin: "from-sky-300
 const label = Object.fromEntries(features.map((f) => [f.key, f.label])) as Record<string, string>;
 
 export default async function TeamPage() {
-  const me = await requireFeature("manager");
+  await requireFeature("manager");
   const supabase = await createClient();
   const { data, error } = await supabase.from("app_users").select("user_id, full_name, email, role, permissions, active").order("created_at");
   const people = (data ?? []) as Member[];
@@ -74,7 +74,6 @@ export default async function TeamPage() {
                           <span className="truncate text-[15px] font-semibold">{p.full_name}</span>
                           <Badge tone={tone}>{roleName}</Badge>
                           {!p.active && <Badge tone="danger">Switched off</Badge>}
-                          {p.user_id === me.userId && <Badge tone="neutral">You</Badge>}
                         </span>
                         <span className="block truncate text-xs text-muted">{p.email ?? "No email on record"}</span>
                         <span className="mt-1.5 flex flex-wrap gap-1.5">
