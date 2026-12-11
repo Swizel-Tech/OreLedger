@@ -4,15 +4,18 @@ import {
   AlertTriangle,
   Award,
   Boxes,
+  Check,
   CircleDashed,
   Flame,
   Lock,
   Plus,
+  TrendingUp,
+  Trophy,
   Truck,
   Wallet,
   XCircle,
 } from "lucide-react";
-import { Badge, Card, LinkButton, Ring, StatCard } from "@/components/ui";
+import { Badge, Card, LinkButton, StatCard } from "@/components/ui";
 import { appConfig } from "@/config/app";
 import { createClient } from "@/lib/supabase/server";
 import { statusLabels, statusTone, type LotStatus } from "@/lib/types";
@@ -121,6 +124,7 @@ async function load() {
     moneyReady: !invoices.error,
     target: Number(s.monthly_target_tonnes ?? 0),
     monthName: new Intl.DateTimeFormat(appConfig.locale, { month: "long", timeZone: appConfig.timeZone }).format(new Date()),
+    daysLeft: daysLeftInMonth(),
   };
 }
 
@@ -151,6 +155,63 @@ function WeighbridgeArt({ className }: { className?: string }) {
   );
 }
 
+/** Days left in this month in the shed's time zone, counting today. */
+function daysLeftInMonth() {
+  const [y, m, day] = todayISO().split("-").map(Number);
+  return new Date(Date.UTC(y, m, 0)).getUTCDate() - day + 1;
+}
+
+/** The month's progress as a ring: sky blue on the way, green with a tick once the target is met. */
+function TargetRing({ pct, met, hasTarget }: { pct: number; met: boolean; hasTarget: boolean }) {
+  const size = 168;
+  const stroke = 14;
+  const r = (size - stroke) / 2;
+  const length = 2 * Math.PI * r;
+  const shown = Math.min(Math.max(pct, 0), 100);
+  const label = !hasTarget ? "No monthly target set" : met ? "Monthly target met" : `${Math.round(pct)}% of the monthly target`;
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={label}>
+      <svg width={size} height={size} className="-rotate-90">
+        <defs>
+          <linearGradient id="target-arc" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={met ? "#8ff0c0" : "#7cc8ff"} />
+            <stop offset="100%" stopColor={met ? "#01be64" : "#1d8fe0"} />
+          </linearGradient>
+        </defs>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#fff" strokeOpacity={0.1} strokeWidth={stroke} />
+        <circle
+          className="ring-arc"
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke="url(#target-arc)"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={length}
+          strokeDashoffset={length * (1 - shown / 100)}
+          style={{ "--ring-length": length, filter: `drop-shadow(0 0 10px ${met ? "rgba(1,190,100,.55)" : "rgba(92,184,255,.5)"})` } as React.CSSProperties}
+        />
+      </svg>
+      <div className="absolute inset-0 grid place-items-center text-center">
+        {met ? (
+          <div className="flex flex-col items-center">
+            <span className="grid size-14 place-items-center rounded-full bg-leaf text-white shadow-lg shadow-leaf/40">
+              <Check className="size-8" strokeWidth={3} aria-hidden="true" />
+            </span>
+            <p className="mt-2 text-xs font-semibold text-[#8ff0c0]">Target met</p>
+          </div>
+        ) : (
+          <div>
+            <p className="font-display tabular text-[2.6rem] font-semibold leading-none text-white">{hasTarget ? `${Math.round(pct)}%` : "—"}</p>
+            <p className="mt-1.5 text-xs text-side-muted">{hasTarget ? "of target" : "no target"}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 const stateIcon = {
   ok: null,
   todo: <CircleDashed className="size-5 text-warn" aria-label="To do" />,
@@ -163,6 +224,10 @@ export default async function DashboardPage() {
   const monthTonnes = d.monthKg / 1000;
   const pct = d.target > 0 ? (monthTonnes / d.target) * 100 : 0;
   const toGo = Math.max(d.target - monthTonnes, 0);
+  const over = Math.max(monthTonnes - d.target, 0);
+  const met = d.target > 0 && monthTonnes >= d.target;
+  const fmt = (n: number) => n.toLocaleString("en-NG", { maximumFractionDigits: 2 });
+  const unit = (n: number) => (n === 1 ? "tonne" : "tonnes");
 
   const milestones = [
     { label: "First delivery", detail: "Record one truckload", earned: d.totalLots >= 1 },
@@ -190,38 +255,61 @@ export default async function DashboardPage() {
 
       <div className="grid gap-5 lg:grid-cols-3">
         {/* The month's tonnage against the target: the one figure the shed runs on. */}
-        <section className="flex flex-col items-center gap-6 side-glass rounded-2xl border border-white/10 p-6 text-center text-side-ink shadow-xl shadow-brand/25 sm:flex-row sm:text-left lg:col-span-2">
-          <Ring pct={pct} size={156} tone="sky" label={d.target > 0 ? `${Math.round(pct)}% of the monthly target` : "No monthly target set"}>
-            <div>
-              {/* Past ten times the target a percentage stops meaning anything and no longer fits the ring. */}
-              <p className={cn("font-display tabular font-semibold leading-none text-white", pct >= 1000 ? "text-3xl" : "text-4xl")}>
-                {d.target <= 0 ? "—" : pct >= 1000 ? `${Math.round(pct / 100).toLocaleString("en-NG")}×` : `${Math.round(pct)}%`}
+        <section className="side-glass relative overflow-hidden rounded-3xl border border-white/10 p-6 text-side-ink shadow-xl shadow-brand/25 sm:p-7 lg:col-span-2">
+          <span aria-hidden="true" className={cn("pointer-events-none absolute -left-16 -top-20 size-64 rounded-full blur-3xl", met ? "bg-leaf/25" : "bg-highlight/20")} />
+          <div className="relative flex flex-col items-center gap-6 text-center sm:flex-row sm:items-center sm:gap-7 sm:text-left">
+            <TargetRing pct={pct} met={met} hasTarget={d.target > 0} />
+
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-side-muted">Weighed in this {d.monthName}</p>
+              <p className="mt-1.5 flex items-baseline justify-center gap-2 sm:justify-start">
+                <span className="font-display tabular text-6xl font-semibold leading-none tracking-tight text-white sm:text-7xl">{tonnesNumber(d.monthKg)}</span>
+                <span className="text-xl font-medium text-highlight">tonnes</span>
               </p>
-              <p className="mt-1 text-xs text-side-muted">{pct >= 1000 ? "the target" : "of target"}</p>
-            </div>
-          </Ring>
-          <div className="w-full min-w-0 flex-1">
-            <p className="text-sm text-side-muted">Weighed in this {d.monthName}</p>
-            <p className="mt-1 flex items-baseline justify-center gap-2 sm:justify-start">
-              <span className="font-display tabular text-5xl font-semibold leading-none text-white sm:text-6xl">{tonnesNumber(d.monthKg)}</span>
-              <span className="text-lg font-medium text-highlight">tonnes</span>
-            </p>
-            <p className="mt-3 text-sm text-side-ink">
-              {d.target <= 0 ? (
-                <>
+              {d.target > 0 ? (
+                <p className={cn("mt-4 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold", met ? "bg-leaf/20 text-[#8ff0c0]" : "bg-white/10 text-white")}>
+                  {met ? <Trophy className="size-4" aria-hidden="true" /> : <TrendingUp className="size-4" aria-hidden="true" />}
+                  {met
+                    ? over > 0
+                      ? `Target met, ${fmt(over)} ${unit(over)} over`
+                      : "Target met"
+                    : `${fmt(toGo)} ${unit(toGo)} to go`}
+                </p>
+              ) : (
+                <p className="mt-4 text-sm text-side-ink">
                   No monthly target yet.{" "}
-                  <Link href="/settings" className="font-medium text-white underline">
+                  <Link href="/settings" className="font-semibold text-white underline underline-offset-4">
                     Set one in Settings
                   </Link>{" "}
                   to track progress here.
-                </>
-              ) : toGo > 0 ? (
-                `${toGo.toLocaleString("en-NG", { maximumFractionDigits: 2 })} ${toGo === 1 ? "tonne" : "tonnes"} to go to reach ${d.target.toLocaleString("en-NG")} ${d.target === 1 ? "tonne" : "tonnes"}.`
-              ) : (
-                `Target of ${d.target.toLocaleString("en-NG")} ${d.target === 1 ? "tonne" : "tonnes"} reached.`
+                </p>
               )}
-            </p>
+            </div>
           </div>
+
+          {d.target > 0 && (
+            <div className="relative mt-7">
+              {/* The track is the whole month's target; past it, the bar stays full and the extra is named above. */}
+              <div className="h-2.5 overflow-hidden rounded-full bg-white/10" role="presentation">
+                <div
+                  className={cn("h-full rounded-full bg-gradient-to-r", met ? "from-highlight via-leaf to-[#8ff0c0]" : "from-highlight to-brand")}
+                  style={{ width: `${Math.max(Math.min(pct, 100), pct > 0 ? 3 : 0)}%` }}
+                />
+              </div>
+              <dl className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+                {[
+                  { label: "Monthly target", value: `${fmt(d.target)} t` },
+                  met ? { label: "Reached", value: `${pct >= 1000 ? `${fmt(Math.round(pct / 100))}×` : `${Math.round(pct)}%`}` } : { label: "Still to weigh in", value: `${fmt(toGo)} t` },
+                  met ? { label: `Days left in ${d.monthName}`, value: String(d.daysLeft) } : { label: `Needed each day (${d.daysLeft} left)`, value: `${fmt(toGo / Math.max(d.daysLeft, 1))} t` },
+                ].map((t) => (
+                  <div key={t.label} className="rounded-2xl border border-white/10 bg-white/[0.06] px-3 py-2.5 text-left sm:px-4 sm:py-3">
+                    <dt className="text-[11px] leading-tight text-side-muted sm:text-xs">{t.label}</dt>
+                    <dd className="font-display tabular mt-1 text-lg font-semibold leading-none text-white sm:text-xl">{t.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
         </section>
 
         <section className="rounded-2xl border border-line bg-surface p-6 shadow-card">
