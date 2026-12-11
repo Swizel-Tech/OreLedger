@@ -21,9 +21,9 @@ export const appConfig = {
  * The keys are stored in the database (app_users.permissions), so do not rename them.
  */
 export const features = [
-  { key: "lots", label: "Goods in", hint: "Weigh trucks in, record separation and settle." },
-  { key: "purchases", label: "Ore purchases", hint: "Ore that Wendish buys from mining sites." },
-  { key: "stock", label: "Stock", hint: "See and adjust Wendish stock." },
+  { key: "lots", label: "Goods in (customers)", hint: "Customers' trucks: weigh in, record separation and settle." },
+  { key: "purchases", label: "Purchases (Wendish)", hint: "Ore and minerals Wendish buys for its own stock." },
+  { key: "stock", label: "Stock", hint: "Wendish stock and customers' goods held in the shed." },
   { key: "sales", label: "Sales", hint: "Sell stock to buyers." },
   { key: "invoices", label: "Invoices & payments", hint: "Invoices, payments in and out, receipts." },
   { key: "payroll", label: "Salaries & wages", hint: "Permanent staff salaries and the daily labour register." },
@@ -49,8 +49,8 @@ export type NavItem = {
 /** Sidebar menu. `phase` is the build phase in docs/PLAN.md that delivers the page. */
 export const navItems: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", phase: 4, group: "Operations" },
-  { href: "/lots", label: "Goods in", phase: 1, group: "Operations", feature: "lots" },
-  { href: "/purchases", label: "Ore purchases", phase: 2, group: "Operations", feature: "purchases" },
+  { href: "/lots", label: "Goods in (customers)", phase: 1, group: "Operations", feature: "lots" },
+  { href: "/purchases", label: "Purchases (Wendish)", phase: 2, group: "Operations", feature: "purchases" },
   { href: "/stock", label: "Stock", phase: 1, group: "Operations", feature: "stock" },
   { href: "/sales", label: "Sales", phase: 2, group: "Money", feature: "sales" },
   { href: "/invoices", label: "Invoices", phase: 2, group: "Money", feature: "invoices" },

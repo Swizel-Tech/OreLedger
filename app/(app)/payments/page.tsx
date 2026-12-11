@@ -88,7 +88,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
           ) : (
             <ul className="divide-y divide-line">
               {shown.map((p) => {
-                const href = p.invoice_id ? `/invoices/${p.invoice_id}` : p.purchase_id ? `/purchases/${p.purchase_id}` : null;
+                const href = p.invoice_id ? `/invoices/${p.invoice_id}` : p.purchase_id ? `/purchases/order/${p.purchase_id}` : null;
                 const doc = p.invoice?.invoice_no ?? p.purchase?.purchase_no ?? "Unlinked";
                 const body = (
                   <>

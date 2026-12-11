@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { StockMovement } from "@/lib/types";
 import { todayISO } from "@/lib/utils";
 
 export type Period = { key: string; label: string; from: string; to: string };
@@ -75,7 +76,7 @@ type PayRow = {
  */
 export async function loadReport(supabase: SupabaseClient, period: Period) {
   const { from, to } = period;
-  const [pay, sal, lab, exp, lots, stock, owed] = await Promise.all([
+  const [pay, sal, lab, exp, lots, stock, owed, moves, held] = await Promise.all([
     supabase
       .from("payments")
       .select("payment_date, direction, amount, method, reference, receipt_no, investment_id, dividend_id, purchase_id, party:parties(name), invoice:invoices(invoice_no, kind), purchase:ore_purchases(purchase_no)")
@@ -90,6 +91,9 @@ export async function loadReport(supabase: SupabaseClient, period: Period) {
     supabase.from("lots").select("lot_no, net_kg, status, source, arrival_date, goods_price_per_tonne, purchase_id").is("voided_at", null).gte("arrival_date", from).lte("arrival_date", to).limit(5000),
     supabase.from("stock_on_hand").select("*").order("name"),
     supabase.from("invoice_summary").select("direction, balance").is("voided_at", null).gt("balance", 0.004).limit(2000),
+    // Both are missing until the latest database update is run; the report then leaves those sections empty.
+    supabase.from("stock_movements").select("*").gte("moved_on", from).lte("moved_on", to).order("moved_on").order("moved_at").limit(10000),
+    supabase.from("customer_stock").select("customer_name, mineral_name, state, kg").limit(5000),
   ]);
 
   const ledger: LedgerLine[] = [];
@@ -153,6 +157,21 @@ export async function loadReport(supabase: SupabaseClient, period: Period) {
   const byPayer = new Map<string, number>();
   for (const l of ledger) if (l.direction === "in" && l.group !== "investor_in" && l.name) byPayer.set(l.name, (byPayer.get(l.name) ?? 0) + l.amount);
 
+  // Wendish stock in the period: what came in and went out, mineral by mineral.
+  const stockMoves = (moves.data ?? []) as StockMovement[];
+  const flow = new Map<string, { name: string; bought: number; fromSeparation: number; intoSeparation: number; sold: number; adjusted: number }>();
+  for (const m of stockMoves) {
+    const row = flow.get(m.mineral_id) ?? { name: m.mineral_name, bought: 0, fromSeparation: 0, intoSeparation: 0, sold: 0, adjusted: 0 };
+    const kg = Number(m.kg);
+    if (m.kind === "bought" || m.kind === "bought_raw_from_customer" || m.kind === "bought_from_customer") row.bought += kg;
+    else if (m.kind === "from_separation") row.fromSeparation += kg;
+    else if (m.kind === "into_separation") row.intoSeparation += -kg;
+    else if (m.kind === "sold") row.sold += -kg;
+    else row.adjusted += kg;
+    flow.set(m.mineral_id, row);
+  }
+  const heldRows = (held.data ?? []) as { customer_name: string | null; mineral_name: string; state: string; kg: number }[];
+
   type Lot = { net_kg: number; status: string; source: string };
   const lotRows = (lots.data ?? []) as Lot[];
   const owedRows = (owed.data ?? []) as { direction: "in" | "out"; balance: number }[];
@@ -175,6 +194,13 @@ export async function loadReport(supabase: SupabaseClient, period: Period) {
       done: lotRows.filter((l) => ["separated", "settled", "closed"].includes(l.status)).length,
     },
     stock: (stock.data ?? []) as { mineral_id: string; name: string; on_hand_kg: number }[],
+    /** Every stock movement in the period, oldest first. */
+    stockMoves,
+    stockFlow: [...flow.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    customerHeld: {
+      kg: heldRows.reduce((sum, h) => sum + Number(h.kg), 0),
+      customers: new Set(heldRows.map((h) => h.customer_name)).size,
+    },
     owedToWendish: owedRows.filter((o) => o.direction === "in").reduce((sum, o) => sum + Number(o.balance), 0),
     wendishOwes: owedRows.filter((o) => o.direction === "out").reduce((sum, o) => sum + Number(o.balance), 0),
     problem: pay.error ?? null,

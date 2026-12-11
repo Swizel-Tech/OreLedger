@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Factory, Scale, Truck, UserRound, Wallet } from "lucide-react";
+import { Scale, UserRound, Wallet } from "lucide-react";
 import { MoneyInput } from "@/components/money-input";
 import { Button, Field, FormSection, LinkButton, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
@@ -26,17 +26,24 @@ function num(v: string) {
 }
 
 export function LotForm({
+  mode,
   lot,
   customers,
+  suppliers,
   minerals,
+  buyable,
   defaultRate,
   today,
   now,
   purchase,
 }: {
+  /** "customer": a customer's truck (Goods in). "purchase": goods Wendish bought (Purchases). */
+  mode: "customer" | "purchase";
   lot?: Lot;
   customers: Option[];
+  suppliers: Option[];
   minerals: Option[];
+  buyable: Option[];
   defaultRate: number;
   today: string;
   now: string;
@@ -46,7 +53,9 @@ export function LotForm({
   const { state, pending, onSubmit } = useFormAction(saveLot.bind(null, lot?.id ?? null));
   const e = state.fieldErrors ?? {};
 
-  const [source, setSource] = useState<LotSource>(lot?.source ?? (purchase ? "own_purchase" : "customer"));
+  const source: LotSource = mode === "purchase" ? "own_purchase" : "customer";
+  const home = mode === "purchase" ? "/purchases" : "/lots";
+  const choices = mode === "purchase" ? buyable : minerals;
   const [settlement, setSettlement] = useState<string>(
     lot?.settlement && lot.settlement !== "company_own" ? lot.settlement : "",
   );
@@ -82,44 +91,37 @@ export function LotForm({
   const fee = feeApplies && !waived ? Math.round((net / 1000) * num(rate) * 100) / 100 : 0;
   const rawAmount = Math.round(net * num(rawPrice) * 100) / 100;
 
-  const sourceCard = (value: LotSource, label: string, hint: string, Icon: typeof Truck) => (
-    <button
-      type="button"
-      onClick={() => setSource(value)}
-      aria-pressed={source === value}
-      className={cn(
-        "flex flex-1 items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition",
-        source === value ? "border-brand bg-brand/5" : "border-line bg-surface hover:border-brand/40",
-      )}
-    >
-      <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", source === value ? "bg-brand text-brand-ink" : "bg-surface-2 text-muted")}>
-        <Icon className="size-5" aria-hidden="true" />
-      </span>
-      <span>
-        <span className="block text-[15px] font-semibold">{label}</span>
-        <span className="block text-xs text-muted">{hint}</span>
-      </span>
-    </button>
-  );
-
   return (
     <form onSubmit={onSubmit} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <input type="hidden" name="source" value={source} />
       <input type="hidden" name="purchase_id" value={lot?.purchase_id ?? purchase?.id ?? ""} />
 
       <div className="flex min-w-0 flex-col gap-6">
-        <FormSection icon={UserRound} tone="slate" title="Who brought it" description="A customer's load, or ore Wendish bought for itself.">
-          <div className="flex flex-col gap-3 sm:flex-row">
-            {sourceCard("customer", "Customer", "Someone brought their ore in", Truck)}
-            {sourceCard("own_purchase", "Wendish stock", "Ore Wendish bought itself", Factory)}
-          </div>
+        <FormSection
+          icon={UserRound}
+          tone="slate"
+          title={own ? "Bought from" : "Who brought it"}
+          description={own ? "Who Wendish bought these goods from." : "The customer whose goods these are."}
+        >
           {own ? (
-            <p className="mt-4 rounded-xl bg-surface-2 px-4 py-3 text-sm text-muted">
-              {purchase ? `Weighing in purchase ${purchase.purchase_no}. Enter what the shed scale reads. ` : ""}
-              No separation fee. Everything that comes out goes into Wendish stock.
-            </p>
+            <div>
+              <Field label="Supplier" error={e.supplier_id?.[0]} hint="Optional. Not listed? Add them under Customers & contacts as a supplier.">
+                <select name="supplier_id" defaultValue={lot?.supplier_id ?? ""} className={inputClass}>
+                  <option value="">Not recorded</option>
+                  {suppliers.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <p className="mt-4 rounded-xl bg-surface-2 px-4 py-3 text-sm text-muted">
+                {purchase ? `Weighing in purchase ${purchase.purchase_no}. Enter what the shed scale reads. ` : ""}
+                These goods go straight into Wendish stock. Ore can be separated later; a mineral bought to resell is ready to sell.
+              </p>
+            </div>
           ) : (
-            <div className="mt-4">
+            <div>
               <Field
                 label="Customer"
                 required
@@ -148,7 +150,7 @@ export function LotForm({
           )}
         </FormSection>
 
-        <FormSection icon={Scale} tone="brass" title="Weigh-in" description="What arrived, when, and what it weighed.">
+        <FormSection icon={Scale} tone="brass" title="Weigh-in" description={own ? "What was bought, when it arrived, and what it weighed." : "What arrived, when, and what it weighed."}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Arrival date" required error={e.arrival_date?.[0]}>
               <input name="arrival_date" type="date" required max={today} defaultValue={lot?.arrival_date ?? today} className={inputClass} />
@@ -157,10 +159,10 @@ export function LotForm({
               <input name="arrival_time" type="time" required defaultValue={lot?.arrival_time?.slice(0, 5) ?? now} className={inputClass} />
             </Field>
 
-            <Field label="What is on the truck" required error={e.input_mineral_id?.[0]} wide={mineral !== "other"}>
+            <Field label={own ? "What was bought" : "What is on the truck"} required error={e.input_mineral_id?.[0]} wide={mineral !== "other"}>
               <select name="input_mineral_id" required value={mineral} onChange={(ev) => setMineral(ev.target.value)} className={inputClass}>
                 <option value="">Choose…</option>
-                {minerals.map((m) => (
+                {choices.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}
                   </option>
@@ -169,7 +171,7 @@ export function LotForm({
               </select>
             </Field>
             {mineral === "other" && (
-              <Field label="Name of the ore" required error={e.input_mineral_other?.[0]} hint="It is added to the list for next time.">
+              <Field label={own ? "Name of the ore or mineral" : "Name of the ore"} required error={e.input_mineral_other?.[0]} hint="It is added to the list for next time.">
                 <input
                   name="input_mineral_other"
                   required
@@ -321,9 +323,9 @@ export function LotForm({
 
         <div className="mt-4 flex flex-col gap-2">
           <Button type="submit" disabled={pending || tareTooBig} className="w-full py-3 text-[15px]">
-            {pending ? "Saving…" : lot ? "Save changes" : "Record goods in"}
+            {pending ? "Saving…" : lot ? "Save changes" : own ? "Record purchase" : "Record goods in"}
           </Button>
-          <LinkButton href={lot ? `/lots/${lot.id}` : "/lots"} variant="secondary" className="w-full">
+          <LinkButton href={lot ? `${home}/${lot.id}` : home} variant="secondary" className="w-full">
             Cancel
           </LinkButton>
           {state.error && (

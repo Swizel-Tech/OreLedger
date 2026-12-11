@@ -38,7 +38,7 @@ export async function GET(request: Request) {
   let query = supabase
     .from("lots")
     .select(
-      "id, lot_no, arrival_date, arrival_time, source, settlement, status, net_kg, separated_on, customer:parties(name), mineral:minerals(name), outputs:lot_outputs(weight_kg, destination, buy_price_per_kg, buy_amount, voided_at, mineral:minerals(name, is_waste))",
+      "id, lot_no, arrival_date, arrival_time, source, settlement, status, net_kg, separated_on, customer:parties!lots_customer_id_fkey(name), mineral:minerals(name), outputs:lot_outputs(weight_kg, destination, buy_price_per_kg, buy_amount, voided_at, mineral:minerals(name, is_waste))",
     )
     .is("voided_at", null)
     .order("arrival_date")

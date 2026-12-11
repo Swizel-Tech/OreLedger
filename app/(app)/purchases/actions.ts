@@ -1,64 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
-import { resolveMineral } from "@/lib/minerals";
 import { requireFeature } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState, PurchaseSummary } from "@/lib/types";
 import { formatMoney, todayISO } from "@/lib/utils";
 import { optionalText } from "@/lib/validation";
-
-const money = (label: string) => z.coerce.number(`Enter ${label}`).min(0, "Cannot be negative").max(1e12, "Too large");
-
-const schema = z.object({
-  purchase_date: z.iso.date("Enter the date").refine((d) => d <= todayISO(), "The date cannot be in the future"),
-  supplier_id: z.string().transform((v) => (v === "" ? null : v)),
-  site_location: optionalText(160),
-  mineral_id: z.string().min(1, "Choose what was bought"),
-  mineral_other: z.string(),
-  quantity_kg: z.coerce.number("Enter the quantity").positive("Must be more than 0").max(1e7, "Check the quantity"),
-  purchase_amount: money("the price paid"),
-  transport_cost: money("the transport cost"),
-  other_costs: money("the other costs"),
-  notes: optionalText(1000),
-});
-
-export async function savePurchase(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireFeature("purchases");
-  const raw = Object.fromEntries(
-    ["purchase_date", "supplier_id", "site_location", "mineral_id", "mineral_other", "quantity_kg", "purchase_amount", "transport_cost", "other_costs", "notes"].map(
-      (k) => [k, String(formData.get(k) ?? "")],
-    ),
-  );
-  const parsed = schema.safeParse({
-    ...raw,
-    transport_cost: raw.transport_cost === "" ? "0" : raw.transport_cost,
-    other_costs: raw.other_costs === "" ? "0" : raw.other_costs,
-  });
-  if (!parsed.success) {
-    return { error: "Check the highlighted fields.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
-  }
-  const { mineral_other, ...v } = parsed.data;
-
-  const supabase = await createClient();
-  const mineral = await resolveMineral(supabase, v.mineral_id, mineral_other, "input");
-  if ("error" in mineral) {
-    const key = v.mineral_id === "other" ? "mineral_other" : "mineral_id";
-    return { error: "Check the highlighted fields.", fieldErrors: { [key]: [mineral.error] } };
-  }
-
-  const { data, error } = await supabase
-    .from("ore_purchases")
-    .insert({ ...v, mineral_id: mineral.id })
-    .select("id")
-    .single();
-  if (error) return { error: error.message };
-
-  revalidatePath("/purchases");
-  redirect(`/purchases/${data.id}`);
-}
 
 const paymentSchema = z.object({
   amount: z.coerce.number("Enter the amount").positive("Must be more than 0"),
@@ -95,7 +43,7 @@ export async function recordPurchasePayment(purchaseId: string, _prev: FormState
   });
   if (error) return { error: error.message };
 
-  revalidatePath(`/purchases/${purchaseId}`);
+  revalidatePath(`/purchases/order/${purchaseId}`);
   revalidatePath("/purchases");
   revalidatePath("/payments");
   revalidatePath("/dashboard");
@@ -120,7 +68,7 @@ export async function voidPurchase(purchaseId: string, _prev: FormState, formDat
     .is("voided_at", null);
   if (error) return { error: error.message };
 
-  revalidatePath(`/purchases/${purchaseId}`);
+  revalidatePath(`/purchases/order/${purchaseId}`);
   revalidatePath("/purchases");
   revalidatePath("/dashboard");
   return { ok: true };

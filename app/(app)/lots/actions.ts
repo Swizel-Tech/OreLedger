@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { requireFeature } from "@/lib/access";
+import { requireGoods } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState, LotSettlement, LotStatus } from "@/lib/types";
 import { sendAlert } from "@/lib/email";
@@ -21,6 +21,7 @@ const lotSchema = z
       .regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, "Enter the arrival time"),
     source: z.enum(["customer", "own_purchase"]),
     customer_id: z.string().transform((v) => (v === "" ? null : v)),
+    supplier_id: z.string().transform((v) => (v === "" ? null : v)),
     settlement: z
       .enum(["", "separation_fee", "company_buyout", "raw_buyout"])
       .transform((v) => (v === "" ? null : v)),
@@ -53,10 +54,10 @@ const lotSchema = z
   });
 
 export async function saveLot(id: string | null, _prev: FormState, formData: FormData): Promise<FormState> {
-  await requireFeature("lots");
+  await requireGoods();
   const raw = Object.fromEntries(
     [
-      "arrival_date", "arrival_time", "input_mineral_other", "purchase_id", "source", "customer_id", "settlement", "input_mineral_id", "gross_kg", "tare_kg",
+      "arrival_date", "arrival_time", "input_mineral_other", "purchase_id", "source", "customer_id", "supplier_id", "settlement", "input_mineral_id", "gross_kg", "tare_kg",
       "truck_plate", "driver_name", "driver_phone", "input_grade_pct", "input_grade_note",
       "separation_rate_per_tonne", "raw_price_per_kg", "goods_price_per_tonne", "notes",
     ].map((k) => [k, String(formData.get(k) ?? "")]),
@@ -77,6 +78,7 @@ export async function saveLot(id: string | null, _prev: FormState, formData: For
   const row = {
     ...v,
     customer_id: own ? null : v.customer_id,
+    supplier_id: own ? v.supplier_id : null,
     purchase_id: own ? v.purchase_id : null,
     settlement,
     raw_price_per_kg: settlement === "raw_buyout" ? v.raw_price_per_kg : null,
@@ -93,10 +95,11 @@ export async function saveLot(id: string | null, _prev: FormState, formData: For
 
   const save = (r: object) => (id ? supabase.from("lots").update(r).eq("id", id).is("voided_at", null).select("id") : supabase.from("lots").insert(r).select("id"));
   let { data, error } = await save(row);
-  if (error && /goods_price_per_tonne/.test(error.message)) {
-    // The latest database update has not been run yet: save without the goods price.
-    const { goods_price_per_tonne: _skip, ...rest } = row;
+  if (error && /goods_price_per_tonne|supplier_id/.test(error.message)) {
+    // The latest database update has not been run yet: save without the newer columns.
+    const { goods_price_per_tonne: _skip, supplier_id: _skip2, ...rest } = row;
     void _skip;
+    void _skip2;
     ({ data, error } = await save(rest));
   }
 
@@ -119,7 +122,7 @@ export async function saveLot(id: string | null, _prev: FormState, formData: For
         ["From", own ? "Wendish stock" : "Customer"],
         ["Arrived", `${row.arrival_date} at ${row.arrival_time.slice(0, 5)}`],
       ],
-      path: `/lots/${lotId}`,
+      path: `${own ? "/purchases" : "/lots"}/${lotId}`,
       linkLabel: "Open it",
     });
   }
@@ -127,7 +130,7 @@ export async function saveLot(id: string | null, _prev: FormState, formData: For
   revalidatePath("/lots");
   revalidatePath("/stock");
   revalidatePath("/purchases");
-  redirect(`/lots/${lotId}`);
+  redirect(`${own ? "/purchases" : "/lots"}/${lotId}`);
 }
 
 /**
@@ -151,7 +154,7 @@ async function syncOutputs(supabase: Awaited<ReturnType<typeof createClient>>, l
 
 /** Chooses how a customer's delivery settles, from its own page (for "decide later"). */
 export async function setSettlement(lotId: string, _prev: FormState, formData: FormData): Promise<FormState> {
-  await requireFeature("lots");
+  await requireGoods();
   const choice = String(formData.get("settlement") ?? "");
   if (choice !== "separation_fee" && choice !== "company_buyout") return { error: "Choose one of the two options." };
 
@@ -168,6 +171,7 @@ export async function setSettlement(lotId: string, _prev: FormState, formData: F
   if (sync) return { error: sync };
 
   revalidatePath(`/lots/${lotId}`);
+  revalidatePath(`/purchases/${lotId}`);
   revalidatePath("/lots");
   revalidatePath("/stock");
   return { ok: true };
@@ -175,7 +179,7 @@ export async function setSettlement(lotId: string, _prev: FormState, formData: F
 
 /** One separated mineral: Wendish buys it (it enters stock) or it goes back to the customer. */
 export async function setOutputBuy(outputId: string, lotId: string, formData: FormData) {
-  await requireFeature("lots");
+  await requireGoods();
   const buy = formData.get("buy") === "yes";
   const value = String(formData.get("buy_price_per_kg") ?? "").trim();
   const price = value === "" ? null : Number(value);
@@ -191,6 +195,7 @@ export async function setOutputBuy(outputId: string, lotId: string, formData: Fo
     .eq("lot_id", lotId)
     .is("voided_at", null);
   revalidatePath(`/lots/${lotId}`);
+  revalidatePath(`/purchases/${lotId}`);
   revalidatePath("/stock");
 }
 
@@ -205,7 +210,7 @@ const costSchema = z.object({
  * shows on the delivery and counts in Expenses and Reports.
  */
 export async function addLotCosts(lotId: string, _prev: FormState, formData: FormData): Promise<FormState> {
-  await requireFeature("lots");
+  await requireGoods();
   const names = formData.getAll("cost_name").map(String);
   const amounts = formData.getAll("cost_amount").map(String);
   const paidTo = String(formData.get("paid_to") ?? "").trim().slice(0, 160) || null;
@@ -226,16 +231,18 @@ export async function addLotCosts(lotId: string, _prev: FormState, formData: For
   if (error) return { error: /row-level security/.test(error.message) ? "The database update for delivery costs has not been run yet." : error.message };
 
   revalidatePath(`/lots/${lotId}`);
+  revalidatePath(`/purchases/${lotId}`);
   revalidatePath("/expenses");
   revalidatePath("/reports");
   return { ok: true };
 }
 
 export async function removeLotCost(expenseId: string, lotId: string) {
-  await requireFeature("lots");
+  await requireGoods();
   const supabase = await createClient();
   await supabase.from("expenses").update({ voided_at: new Date().toISOString(), void_reason: "Entered in error" }).eq("id", expenseId).eq("lot_id", lotId).is("voided_at", null);
   revalidatePath(`/lots/${lotId}`);
+  revalidatePath(`/purchases/${lotId}`);
   revalidatePath("/expenses");
   revalidatePath("/reports");
 }
@@ -243,7 +250,7 @@ export async function removeLotCost(expenseId: string, lotId: string) {
 const nextStatuses: LotStatus[] = ["received", "processing", "separated", "settled", "closed"];
 
 export async function setLotStatus(lotId: string, status: LotStatus, _prev: FormState, formData?: FormData): Promise<FormState> {
-  await requireFeature("lots");
+  await requireGoods();
   void _prev;
   if (!nextStatuses.includes(status)) return { error: "Unknown status." };
 
@@ -318,11 +325,12 @@ export async function setLotStatus(lotId: string, status: LotStatus, _prev: Form
 
   revalidatePath("/lots");
   revalidatePath(`/lots/${lotId}`);
+  revalidatePath(`/purchases/${lotId}`);
   return { ok: true };
 }
 
 export async function voidLot(lotId: string, _prev: FormState, formData: FormData): Promise<FormState> {
-  await requireFeature("lots");
+  await requireGoods();
   const reason = String(formData.get("reason") ?? "").trim();
   if (reason.length < 3) return { error: "Give a reason for voiding this delivery." };
 
@@ -339,6 +347,7 @@ export async function voidLot(lotId: string, _prev: FormState, formData: FormDat
   revalidatePath("/lots");
   revalidatePath("/stock");
   revalidatePath(`/lots/${lotId}`);
+  revalidatePath(`/purchases/${lotId}`);
   return { ok: true };
 }
 
@@ -352,7 +361,7 @@ const outputSchema = z.object({
 });
 
 export async function addOutput(lotId: string, _prev: FormState, formData: FormData): Promise<FormState> {
-  await requireFeature("lots");
+  await requireGoods();
   const parsed = outputSchema.safeParse({
     mineral_id: String(formData.get("mineral_id") ?? ""),
     mineral_other: String(formData.get("mineral_other") ?? ""),
@@ -390,13 +399,14 @@ export async function addOutput(lotId: string, _prev: FormState, formData: FormD
   if (error) return { error: error.message };
 
   revalidatePath(`/lots/${lotId}`);
+  revalidatePath(`/purchases/${lotId}`);
   revalidatePath("/lots");
   revalidatePath("/stock");
   return { ok: true };
 }
 
 export async function setOutputPrice(outputId: string, lotId: string, formData: FormData) {
-  await requireFeature("lots");
+  await requireGoods();
   const value = String(formData.get("buy_price_per_kg") ?? "").trim();
   const price = value === "" ? null : Number(value);
   if (price !== null && (!Number.isFinite(price) || price < 0)) return;
@@ -404,10 +414,11 @@ export async function setOutputPrice(outputId: string, lotId: string, formData: 
   const supabase = await createClient();
   await supabase.from("lot_outputs").update({ buy_price_per_kg: price }).eq("id", outputId).eq("lot_id", lotId);
   revalidatePath(`/lots/${lotId}`);
+  revalidatePath(`/purchases/${lotId}`);
 }
 
 export async function voidOutput(outputId: string, lotId: string, formData: FormData) {
-  await requireFeature("lots");
+  await requireGoods();
   const reason = String(formData.get("reason") ?? "").trim() || "Entered in error";
   const supabase = await createClient();
   await supabase
@@ -416,6 +427,28 @@ export async function voidOutput(outputId: string, lotId: string, formData: Form
     .eq("id", outputId)
     .eq("lot_id", lotId);
   revalidatePath(`/lots/${lotId}`);
+  revalidatePath(`/purchases/${lotId}`);
   revalidatePath("/lots");
   revalidatePath("/stock");
+}
+
+/** Records that the customer has taken their goods away, or undoes it. They then leave customer stock. */
+export async function setCollected(lotId: string, collected: boolean, _prev: FormState, formData?: FormData): Promise<FormState> {
+  await requireGoods();
+  void _prev;
+  const note = String(formData?.get("note") ?? "").trim().slice(0, 200);
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("lots")
+    .update({ collected_at: collected ? new Date().toISOString() : null, collected_note: collected && note ? note : null })
+    .eq("id", lotId)
+    .eq("source", "customer")
+    .is("voided_at", null)
+    .select("id");
+  if (error) return { error: /collected_at/.test(error.message) ? "This needs the latest database update. Run it, then try again." : error.message };
+  if (!data?.length) return { error: "Not saved. The delivery may be void." };
+  revalidatePath(`/lots/${lotId}`);
+  revalidatePath(`/purchases/${lotId}`);
+  revalidatePath("/stock");
+  return { ok: true };
 }

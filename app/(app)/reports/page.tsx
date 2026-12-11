@@ -61,6 +61,9 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             <DownloadButton href={`/lots/export?from=${period.from}&to=${period.to}`} filename={`wendish-separation-history-${period.from}-to-${period.to}.csv`} mime="text/csv" className={buttonClass("secondary")}>
               Separation history
             </DownloadButton>
+            <DownloadButton href={`/reports/stock?${query}`} filename={`wendish-stock-history-${period.from}-to-${period.to}.csv`} mime="text/csv" className={buttonClass("secondary")}>
+              Stock history
+            </DownloadButton>
             <DownloadButton href={`/reports/export?${query}`} filename={`wendish-ledger-${period.from}-to-${period.to}.csv`} mime="text/csv" className={buttonClass("secondary")}>
               Money ledger
             </DownloadButton>
@@ -99,7 +102,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             <StatCard icon={ArrowDownLeft} tone="ok" label="Money in" value={formatMoney(r.income)} hint="Fees, sales and other receipts" />
             <StatCard icon={ArrowUpRight} tone="copper" label="Money out" value={formatMoney(r.costs)} hint="Ore, salaries, labour and expenses" />
             <StatCard icon={Scale} tone={r.operating < 0 ? "danger" : "sky"} label={r.operating < 0 ? "Shortfall" : "Left over"} value={formatMoney(Math.abs(r.operating))} hint={showInvestors ? `${formatMoney(r.afterInvestors)} after investor payouts` : "Money in minus money out"} />
-            <StatCard icon={Truck} tone="slate" label="Goods received" value={formatTonnes(r.lots.tonnes * 1000)} hint={`${r.lots.count} ${r.lots.count === 1 ? "delivery" : "deliveries"}: ${r.lots.customer} from customers, ${r.lots.own} Wendish stock`} />
+            <StatCard icon={Truck} tone="slate" label="Goods received" value={formatTonnes(r.lots.tonnes * 1000)} hint={`${r.lots.count} ${r.lots.count === 1 ? "delivery" : "deliveries"}: ${r.lots.customer} from customers, ${r.lots.own} bought by Wendish`} />
           </div>
 
           <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -198,6 +201,57 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               )}
             </Card>
           </div>
+
+          <Card
+            title="Wendish stock in these dates"
+            description={`What came into stock and what left it. Customers have ${formatTonnes(r.customerHeld.kg)} in the shed today${r.customerHeld.customers ? ` for ${r.customerHeld.customers} ${r.customerHeld.customers === 1 ? "customer" : "customers"}` : ""}.`}
+            className="mt-6"
+            actions={
+              <Link href="/stock" className="text-sm font-medium text-brand hover:underline">
+                Open stock
+              </Link>
+            }
+          >
+            {r.stockFlow.length === 0 ? (
+              <EmptyState title="No stock moved in these dates" />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[40rem] text-sm">
+                  <thead className="border-b border-line text-left text-xs text-muted">
+                    <tr>
+                      <th className="px-5 py-2.5 font-medium">Mineral</th>
+                      <th className="px-3 py-2.5 text-right font-medium">Bought</th>
+                      <th className="px-3 py-2.5 text-right font-medium">Out of separation</th>
+                      <th className="px-3 py-2.5 text-right font-medium">Into separation</th>
+                      <th className="px-3 py-2.5 text-right font-medium">Sold</th>
+                      <th className="px-3 py-2.5 text-right font-medium">Adjusted</th>
+                      <th className="px-5 py-2.5 text-right font-medium">Change</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {r.stockFlow.map((f) => {
+                      const net = f.bought + f.fromSeparation - f.intoSeparation - f.sold + f.adjusted;
+                      const show = (kg: number) => (kg ? formatTonnes(kg) : "—");
+                      return (
+                        <tr key={f.name}>
+                          <td className="px-5 py-3 font-medium">{f.name}</td>
+                          <td className="tabular px-3 py-3 text-right">{show(f.bought)}</td>
+                          <td className="tabular px-3 py-3 text-right">{show(f.fromSeparation)}</td>
+                          <td className="tabular px-3 py-3 text-right">{show(f.intoSeparation)}</td>
+                          <td className="tabular px-3 py-3 text-right">{show(f.sold)}</td>
+                          <td className="tabular px-3 py-3 text-right">{f.adjusted ? `${f.adjusted > 0 ? "+" : "−"}${formatTonnes(Math.abs(f.adjusted))}` : "—"}</td>
+                          <td className={cn("tabular px-5 py-3 text-right font-semibold", net < 0 ? "text-danger" : "text-ok")}>
+                            {net > 0 ? "+" : net < 0 ? "−" : ""}
+                            {formatTonnes(Math.abs(net))}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
 
           <h2 className="font-display mt-10 text-xl font-semibold">Every naira in these dates</h2>
           <p className="mb-3 text-sm text-muted">Payments, salaries, daily labour and expenses in one list. Search it here, or download it for Excel.</p>

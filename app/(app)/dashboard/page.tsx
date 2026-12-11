@@ -49,7 +49,7 @@ async function load() {
     supabase.rpc("is_app_user"),
     supabase
       .from("lots")
-      .select("id, lot_no, arrival_date, arrival_time, net_kg, status, source, customer:parties(name)")
+      .select("id, lot_no, arrival_date, arrival_time, net_kg, status, source, customer:parties!lots_customer_id_fkey(name)")
       .neq("status", "void")
       .order("arrival_date", { ascending: false })
       .order("lot_no", { ascending: false })

@@ -59,3 +59,11 @@ export async function requireFeature(feature: FeatureKey | "manager"): Promise<A
   if (!canUse(access, feature)) redirect("/no-access");
   return access;
 }
+
+/** Deliveries are shared by Goods in (customers) and Purchases (Wendish): either feature opens the work on them. */
+export async function requireGoods(): Promise<Access> {
+  const access = await getAccess();
+  if (!access) redirect("/login");
+  if (!canUse(access, "lots") && !canUse(access, "purchases")) redirect("/no-access");
+  return access;
+}

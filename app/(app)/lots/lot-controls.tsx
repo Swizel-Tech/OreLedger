@@ -6,7 +6,7 @@ import { MoneyInput } from "@/components/money-input";
 import { Button, Field, inputClass } from "@/components/ui";
 import type { FormState, LotSettlement, LotStatus, OutputDestination } from "@/lib/types";
 import { hints, patterns } from "@/lib/validation";
-import { addLotCosts, addOutput, setLotStatus, setSettlement, voidLot } from "./actions";
+import { addLotCosts, addOutput, setCollected, setLotStatus, setSettlement, voidLot } from "./actions";
 
 type Step = { to: LotStatus; label: string; variant: "primary" | "ok" | "secondary" };
 
@@ -75,14 +75,14 @@ export function StatusActions({ lotId, status, settlement, input }: { lotId: str
   );
 }
 
-export function VoidLot({ lotId }: { lotId: string }) {
+export function VoidLot({ lotId, what = "delivery" }: { lotId: string; what?: string }) {
   const [open, setOpen] = useState(false);
   const { state, pending, onSubmit } = useFormAction(voidLot.bind(null, lotId));
 
   if (!open) {
     return (
       <Button type="button" variant="danger" small onClick={() => setOpen(true)}>
-        Void this delivery
+        Void this {what}
       </Button>
     );
   }
@@ -286,6 +286,29 @@ export function CostsForm({ lotId }: { lotId: string }) {
           {state.error ?? (state.ok ? "Saved." : "")}
         </p>
       </div>
+    </form>
+  );
+}
+
+/** For a customer's goods: record that they took them away, or undo it. */
+export function CollectedControl({ lotId, collected }: { lotId: string; collected: boolean }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(setCollected.bind(null, lotId, !collected), {});
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-3">
+      {!collected && (
+        <label className="min-w-0 flex-1 text-sm font-medium">
+          Collected by
+          <input name="note" maxLength={200} placeholder="Optional: who took the goods, truck plate" className={inputClass} />
+        </label>
+      )}
+      <Button type="submit" variant={collected ? "secondary" : "primary"} disabled={pending}>
+        {pending ? "Saving…" : collected ? "Undo: goods are still here" : "Mark as collected"}
+      </Button>
+      {state.error && (
+        <p role="alert" className="w-full text-sm text-danger">
+          {state.error}
+        </p>
+      )}
     </form>
   );
 }

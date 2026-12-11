@@ -27,7 +27,8 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
   const supabase = await createClient();
   let query = supabase
     .from("lots")
-    .select("*, customer:parties(name), mineral:minerals(name)")
+    .select("*, customer:parties!lots_customer_id_fkey(name), mineral:minerals(name)")
+    .eq("source", "customer")
     .order("arrival_date", { ascending: false })
     .order("lot_no", { ascending: false })
     .limit(200);
@@ -47,7 +48,7 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
     <>
       <PageHeader
         title="Goods in"
-        description="Every truckload, from weigh-in to settlement."
+        description="Customers' truckloads, from weigh-in to settlement. Goods Wendish buys for itself are under Purchases."
         actions={
           <>
             <DownloadButton href="/lots/export" filename="wendish-separation-history.csv" mime="text/csv" className={buttonClass("secondary")}>
@@ -78,12 +79,12 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
       <ListSearch placeholder="Search by reference, customer, mineral, plate or date" />
 
       {error ? (
-        <ErrorNote>Could not load lots: {error.message}</ErrorNote>
+        <ErrorNote>Could not load the deliveries: {error.message}</ErrorNote>
       ) : (
         <Card>
           {lots.length === 0 ? (
             <EmptyState title="No goods here">
-              {active.key === "open" ? "Record a truckload with “Receive goods”." : "Nothing matches this filter."}
+              {active.key === "open" ? "Record a customer's truckload with “Receive goods”." : "Nothing matches this filter."}
             </EmptyState>
           ) : (
             <>
@@ -99,7 +100,7 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
                           {check?.flagged && <AlertTriangle className="size-4 text-danger" aria-label="Weight check flagged" />}
                         </p>
                         <p className="truncate text-sm">
-                          {l.mineral?.name ?? "Ore"} from {l.source === "own_purchase" ? "Wendish stock" : (l.customer?.name ?? "customer")}
+                          {l.mineral?.name ?? "Ore"} from {l.customer?.name ?? "customer"}
                         </p>
                         <p className="text-xs text-muted">
                           {formatDate(l.arrival_date)}
@@ -121,7 +122,7 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
                   <tr>
                     <th className={th}>Reference</th>
                     <th className={th}>Arrived</th>
-                    <th className={th}>From</th>
+                    <th className={th}>Customer</th>
                     <th className={th}>Ore</th>
                     <th className={cn(th, "text-right")}>Net (tonnes)</th>
                     <th className={th}>Settlement</th>
@@ -143,7 +144,7 @@ export default async function LotsPage({ searchParams }: { searchParams: Promise
                           {formatDate(l.arrival_date)}
                           {l.arrival_time && <span className="block text-xs text-muted">{formatTime(l.arrival_time)}</span>}
                         </td>
-                        <td className={td}>{l.source === "own_purchase" ? "Wendish stock" : (l.customer?.name ?? "—")}</td>
+                        <td className={td}>{l.customer?.name ?? "—"}</td>
                         <td className={td}>{l.mineral?.name ?? "—"}</td>
                         <td className={cn(td, "tabular whitespace-nowrap text-right")}>
                           <span className="font-display text-base font-semibold">{tonnesNumber(l.net_kg)} t</span>

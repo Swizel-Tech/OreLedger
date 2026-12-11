@@ -49,6 +49,11 @@ export type Lot = {
   raw_price_per_kg: number | null;
   /** What Wendish paid per tonne for goods it bought itself. */
   goods_price_per_tonne?: number | null;
+  /** For goods Wendish bought: who it bought from. */
+  supplier_id?: string | null;
+  /** When the customer took their goods away. */
+  collected_at?: string | null;
+  collected_note?: string | null;
   /** How much of the delivery went into separation. Blank means all of it. */
   separation_input_kg?: number | null;
   raw_buy_amount: number;
@@ -394,3 +399,48 @@ export type Expense = {
   voided_at: string | null;
   created_at: string;
 };
+
+/** One rise or fall in Wendish stock, and why. */
+export type StockMovement = {
+  moved_on: string;
+  moved_at: string | null;
+  mineral_id: string;
+  mineral_name: string;
+  kg: number;
+  kind: "bought" | "bought_raw_from_customer" | "into_separation" | "from_separation" | "bought_from_customer" | "sold" | "adjusted";
+  lot_id: string | null;
+  lot_no: string | null;
+  own_goods: boolean | null;
+  sale_id: string | null;
+  sale_no: string | null;
+  party_name: string | null;
+  note: string | null;
+};
+
+export const movementLabels: Record<StockMovement["kind"], string> = {
+  bought: "Bought",
+  bought_raw_from_customer: "Bought raw from a customer",
+  into_separation: "Went into separation",
+  from_separation: "Came out of separation",
+  bought_from_customer: "Bought from a customer",
+  sold: "Sold",
+  adjusted: "Adjusted",
+};
+
+/** Goods a customer has in the shed until they collect them. */
+export type CustomerStock = {
+  lot_id: string;
+  lot_no: string | null;
+  customer_id: string | null;
+  customer_name: string | null;
+  state: "raw" | "separated";
+  mineral_id: string;
+  mineral_name: string;
+  kg: number;
+  since: string;
+};
+
+/** Where a delivery's pages live: customers' goods under Goods in, Wendish's own under Purchases. */
+export function goodsHref(lot: { id: string; source: LotSource }, tail = "") {
+  return `${lot.source === "own_purchase" ? "/purchases" : "/lots"}/${lot.id}${tail}`;
+}

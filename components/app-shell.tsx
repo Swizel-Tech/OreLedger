@@ -85,7 +85,7 @@ const tabChoices: { href: string; short: string; feature?: string }[] = [
   { href: "/payroll", short: "Wages", feature: "payroll" },
   { href: "/stock", short: "Stock", feature: "stock" },
   { href: "/sales", short: "Sales", feature: "sales" },
-  { href: "/purchases", short: "Ore", feature: "purchases" },
+  { href: "/purchases", short: "Buying", feature: "purchases" },
   { href: "/parties", short: "Contacts", feature: "contacts" },
 ];
 type Can = { allowed: string[]; isManager: boolean };
@@ -270,7 +270,7 @@ export function AppShell({
             </span>
           )}
           <div className="min-w-0 leading-tight">
-            <p className="font-display truncate text-lg font-semibold">{section?.label ?? titles[pathname] ?? "Wendish"}</p>
+            <p className="font-display truncate text-lg font-semibold">{section?.label.replace(/ \(.*\)$/, "") ?? titles[pathname] ?? "Wendish"}</p>
             <p className="hidden text-xs text-muted sm:block">{today}</p>
           </div>
         </div>
