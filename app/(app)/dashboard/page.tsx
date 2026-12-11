@@ -193,8 +193,11 @@ export default async function DashboardPage() {
         <section className="flex flex-col items-center gap-6 side-glass rounded-2xl border border-white/10 p-6 text-center text-side-ink shadow-xl shadow-brand/25 sm:flex-row sm:text-left lg:col-span-2">
           <Ring pct={pct} size={156} tone="sky" label={d.target > 0 ? `${Math.round(pct)}% of the monthly target` : "No monthly target set"}>
             <div>
-              <p className="font-display tabular text-4xl font-semibold leading-none text-white">{d.target > 0 ? `${Math.round(pct)}%` : "—"}</p>
-              <p className="mt-1 text-xs text-side-muted">of target</p>
+              {/* Past ten times the target a percentage stops meaning anything and no longer fits the ring. */}
+              <p className={cn("font-display tabular font-semibold leading-none text-white", pct >= 1000 ? "text-3xl" : "text-4xl")}>
+                {d.target <= 0 ? "—" : pct >= 1000 ? `${Math.round(pct / 100).toLocaleString("en-NG")}×` : `${Math.round(pct)}%`}
+              </p>
+              <p className="mt-1 text-xs text-side-muted">{pct >= 1000 ? "the target" : "of target"}</p>
             </div>
           </Ring>
           <div className="w-full min-w-0 flex-1">
@@ -213,9 +216,9 @@ export default async function DashboardPage() {
                   to track progress here.
                 </>
               ) : toGo > 0 ? (
-                `${toGo.toLocaleString("en-NG", { maximumFractionDigits: 2 })} tonnes to go to reach ${d.target.toLocaleString("en-NG")} tonnes.`
+                `${toGo.toLocaleString("en-NG", { maximumFractionDigits: 2 })} ${toGo === 1 ? "tonne" : "tonnes"} to go to reach ${d.target.toLocaleString("en-NG")} ${d.target === 1 ? "tonne" : "tonnes"}.`
               ) : (
-                `Target of ${d.target.toLocaleString("en-NG")} tonnes reached.`
+                `Target of ${d.target.toLocaleString("en-NG")} ${d.target === 1 ? "tonne" : "tonnes"} reached.`
               )}
             </p>
           </div>
