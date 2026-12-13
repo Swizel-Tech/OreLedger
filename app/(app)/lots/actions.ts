@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireGoods } from "@/lib/access";
+import { resolveContact } from "@/lib/contacts";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState, LotSettlement, LotStatus } from "@/lib/types";
 import { sendAlert } from "@/lib/email";
@@ -44,9 +45,6 @@ const lotSchema = z
   .superRefine((v, ctx) => {
     if (v.gross_kg <= v.tare_kg) {
       ctx.addIssue({ code: "custom", path: ["tare_kg"], message: "Tare must be less than the gross weight" });
-    }
-    if (v.source === "customer" && !v.customer_id) {
-      ctx.addIssue({ code: "custom", path: ["customer_id"], message: "Choose the customer" });
     }
     if (v.source === "customer" && v.settlement === "raw_buyout" && v.raw_price_per_kg === null) {
       ctx.addIssue({ code: "custom", path: ["raw_price_per_kg"], message: "Enter the price per kg for the raw ore" });
@@ -92,6 +90,14 @@ export async function saveLot(id: string | null, _prev: FormState, formData: For
     return { error: "Check the highlighted fields.", fieldErrors: { [key]: [mineral.error] } };
   }
   row.input_mineral_id = mineral.id;
+
+  // The customer or supplier: picked from contacts, or typed in and added to them now.
+  const person = own
+    ? await resolveContact(supabase, formData, "supplier_id", "supplier", { required: false, missing: "Pick the supplier or type their name" })
+    : await resolveContact(supabase, formData, "customer_id", "customer", { required: true, missing: "Pick the customer or type their name" });
+  if ("error" in person) return { error: "Check the highlighted fields.", fieldErrors: { [person.field]: [person.error] } };
+  if (own) row.supplier_id = person.id;
+  else row.customer_id = person.id;
 
   const save = (r: object) => (id ? supabase.from("lots").update(r).eq("id", id).is("voided_at", null).select("id") : supabase.from("lots").insert(r).select("id"));
   let { data, error } = await save(row);

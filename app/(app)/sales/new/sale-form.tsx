@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { Boxes, Handshake, Plus, Trash2 } from "lucide-react";
+import { ContactPicker, type ContactOption } from "@/components/contact-picker";
 import { MoneyInput } from "@/components/money-input";
 import { Button, Field, FormSection, LinkButton, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
@@ -15,7 +15,7 @@ type Line = { key: number; mineral_id: string; weight_kg: string; price_per_kg: 
 const blank = (key: number): Line => ({ key, mineral_id: "", weight_kg: "", price_per_kg: "" });
 const amount = (l: Line) => Math.round((Number(l.weight_kg) || 0) * (Number(l.price_per_kg) || 0) * 100) / 100;
 
-export function SaleForm({ buyers, stock, today }: { buyers: { id: string; name: string }[]; stock: Stock[]; today: string }) {
+export function SaleForm({ contacts, stock, today }: { contacts: ContactOption[]; stock: Stock[]; today: string }) {
   const { state, pending, onSubmit } = useFormAction(saveSale);
   const [lines, setLines] = useState<Line[]>([blank(1)]);
   const [nextKey, setNextKey] = useState(2);
@@ -53,28 +53,18 @@ export function SaleForm({ buyers, stock, today }: { buyers: { id: string; name:
       <div className="flex min-w-0 flex-col gap-6">
         <FormSection icon={Handshake} tone="slate" title="Who is buying">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Buyer" required error={e.buyer_id?.[0]}>
-              <select name="buyer_id" required defaultValue="" className={inputClass}>
-                <option value="">Choose a buyer…</option>
-                {buyers.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
+            <ContactPicker
+              name="buyer_id"
+              label="Buyer"
+              role="buyer"
+              required
+              contacts={contacts}
+              error={e.buyer_id?.[0]}
+              hint="Pick from your contacts, or type a new name and they are added when you save."
+            />
             <Field label="Date of sale" required error={e.sale_date?.[0]}>
               <input name="sale_date" type="date" required max={today} defaultValue={today} className={inputClass} />
             </Field>
-            {buyers.length === 0 && (
-              <p className="text-sm text-warn sm:col-span-2">
-                No buyers yet.{" "}
-                <Link href="/parties/new" className="font-medium underline">
-                  Add a contact
-                </Link>{" "}
-                with the Buyer role first.
-              </p>
-            )}
           </div>
         </FormSection>
 

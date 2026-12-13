@@ -141,7 +141,7 @@ export function FormSection({
   children: ReactNode;
 }) {
   return (
-    <section className="glass glass-lit rounded-2xl">
+    <section className="glass glass-lit relative rounded-2xl focus-within:z-20">
       <header className="flex items-center gap-3 border-b border-line px-5 py-4">
         <IconChip icon={Icon} tone={tone} />
         <div>

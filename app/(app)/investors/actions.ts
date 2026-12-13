@@ -5,12 +5,13 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { requireFeature } from "@/lib/access";
+import { resolveContact } from "@/lib/contacts";
 import { sendAlert } from "@/lib/email";
 import { buildSchedule } from "@/lib/investments";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/lib/types";
 import { formatMoney, todayISO } from "@/lib/utils";
-import { nameRule, optionalText } from "@/lib/validation";
+import { optionalText } from "@/lib/validation";
 
 const method = z.enum(["transfer", "cash", "pos", "cheque", "other"], "Choose how it was paid");
 const fail = (error: z.ZodError): FormState => ({ error: "Check the highlighted fields.", fieldErrors: z.flattenError(error).fieldErrors });
@@ -81,21 +82,10 @@ export async function saveInvestment(_prev: FormState, formData: FormData): Prom
   const v = parsed.data;
   const supabase = await createClient();
 
-  // The investor: an existing contact, or a new name that is saved as an Investor contact.
-  let investorId = v.investor_id;
-  if (investorId === "new") {
-    const named = nameRule("Name").safeParse(v.investor_name);
-    if (!named.success) return { error: "Check the highlighted fields.", fieldErrors: { investor_name: [named.error.issues[0]?.message ?? "Enter the name"] } };
-    const created = await supabase.from("parties").insert({ name: named.data, roles: ["investor"] }).select("id").single();
-    if (created.error) return { error: created.error.message };
-    investorId = created.data.id;
-  } else if (!z.uuid().safeParse(investorId).success) {
-    return { error: "Check the highlighted fields.", fieldErrors: { investor_id: ["Choose the investor"] } };
-  } else {
-    const { data: party } = await supabase.from("parties").select("roles").eq("id", investorId).maybeSingle();
-    const roles = (party?.roles ?? []) as string[];
-    if (party && !roles.includes("investor")) await supabase.from("parties").update({ roles: [...roles, "investor"] }).eq("id", investorId);
-  }
+  // The investor: picked from contacts, or typed in and added to them now.
+  const investor = await resolveContact(supabase, formData, "investor_id", "investor", { required: true, missing: "Pick the investor or type their name" });
+  if ("error" in investor) return { error: "Check the highlighted fields.", fieldErrors: { [investor.field]: [investor.error] } };
+  const investorId = investor.id;
 
   const fixed = v.return_type === "fixed_rate";
   const schedule = fixed && v.end_date ? buildSchedule({ amount: v.amount, start: v.start_date, end: v.end_date, ratePct: v.rate_pct, ratePeriod: v.rate_period, frequency: v.payout_frequency }) : [];

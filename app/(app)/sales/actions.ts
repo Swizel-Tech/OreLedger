@@ -5,13 +5,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { sendAlert } from "@/lib/email";
 import { requireFeature } from "@/lib/access";
+import { resolveContact } from "@/lib/contacts";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/lib/types";
 import { formatMoney, todayISO } from "@/lib/utils";
 import { optionalText } from "@/lib/validation";
 
 const schema = z.object({
-  buyer_id: z.uuid("Choose the buyer"),
   sale_date: z.iso.date("Enter the date").refine((d) => d <= todayISO(), "The date cannot be in the future"),
   notes: optionalText(500),
   items: z
@@ -34,7 +34,6 @@ export async function saveSale(_prev: FormState, formData: FormData): Promise<Fo
     return { error: "The sale lines could not be read. Try again." };
   }
   const parsed = schema.safeParse({
-    buyer_id: String(formData.get("buyer_id") ?? ""),
     sale_date: String(formData.get("sale_date") ?? ""),
     notes: String(formData.get("notes") ?? ""),
     items,
@@ -45,8 +44,11 @@ export async function saveSale(_prev: FormState, formData: FormData): Promise<Fo
   const v = parsed.data;
 
   const supabase = await createClient();
+  // The buyer: picked from contacts, or typed in and added to them now.
+  const buyer = await resolveContact(supabase, formData, "buyer_id", "buyer", { required: true, missing: "Pick the buyer or type their name" });
+  if ("error" in buyer) return { error: "Check the highlighted fields.", fieldErrors: { [buyer.field]: [buyer.error] } };
   const { data, error } = await supabase.rpc("create_sale", {
-    p_buyer: v.buyer_id,
+    p_buyer: buyer.id,
     p_date: v.sale_date,
     p_notes: v.notes,
     p_items: v.items,

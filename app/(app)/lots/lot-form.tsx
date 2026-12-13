@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { Scale, UserRound, Wallet } from "lucide-react";
 import { MoneyInput } from "@/components/money-input";
+import { ContactPicker, type ContactOption } from "@/components/contact-picker";
 import { Button, Field, FormSection, LinkButton, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import type { Lot, LotSource } from "@/lib/types";
@@ -28,8 +28,7 @@ function num(v: string) {
 export function LotForm({
   mode,
   lot,
-  customers,
-  suppliers,
+  contacts,
   minerals,
   buyable,
   defaultRate,
@@ -40,8 +39,7 @@ export function LotForm({
   /** "customer": a customer's truck (Goods in). "purchase": goods Wendish bought (Purchases). */
   mode: "customer" | "purchase";
   lot?: Lot;
-  customers: Option[];
-  suppliers: Option[];
+  contacts: ContactOption[];
   minerals: Option[];
   buyable: Option[];
   defaultRate: number;
@@ -105,48 +103,31 @@ export function LotForm({
         >
           {own ? (
             <div>
-              <Field label="Supplier" error={e.supplier_id?.[0]} hint="Optional. Not listed? Add them under Customers & contacts as a supplier.">
-                <select name="supplier_id" defaultValue={lot?.supplier_id ?? ""} className={inputClass}>
-                  <option value="">Not recorded</option>
-                  {suppliers.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
+              <ContactPicker
+                name="supplier_id"
+                label="Supplier"
+                role="supplier"
+                contacts={contacts}
+                defaultId={lot?.supplier_id}
+                error={e.supplier_id?.[0]}
+                hint="Optional. Pick from your contacts, or type a new name and they are added when you save."
+              />
               <p className="mt-4 rounded-xl bg-surface-2 px-4 py-3 text-sm text-muted">
                 {purchase ? `Weighing in purchase ${purchase.purchase_no}. Enter what the shed scale reads. ` : ""}
                 These goods go straight into Wendish stock. Ore can be separated later; a mineral bought to resell is ready to sell.
               </p>
             </div>
           ) : (
-            <div>
-              <Field
-                label="Customer"
-                required
-                error={e.customer_id?.[0]}
-                hint={customers.length === 0 ? undefined : "Not listed? Add them under Customers & contacts first."}
-              >
-                <select name="customer_id" required defaultValue={lot?.customer_id ?? ""} className={inputClass}>
-                  <option value="">Choose a customer…</option>
-                  {customers.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              {customers.length === 0 && (
-                <p className="mt-2 text-sm text-warn">
-                  No customers yet.{" "}
-                  <Link href="/parties/new" className="font-medium underline">
-                    Add one first
-                  </Link>
-                  .
-                </p>
-              )}
-            </div>
+            <ContactPicker
+              name="customer_id"
+              label="Customer"
+              role="customer"
+              required
+              contacts={contacts}
+              defaultId={lot?.customer_id}
+              error={e.customer_id?.[0]}
+              hint="Pick from your contacts, or type a new name and they are added when you save."
+            />
           )}
         </FormSection>
 

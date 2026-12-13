@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { sendAlert } from "@/lib/email";
 import { canUse, getAccess, requireFeature } from "@/lib/access";
+import { resolveContact } from "@/lib/contacts";
 import { createClient } from "@/lib/supabase/server";
 import { invoiceTitles, type FormState, type InvoiceSummary } from "@/lib/types";
 import { formatMoney, todayISO } from "@/lib/utils";
@@ -174,7 +175,10 @@ export async function saveCustomInvoice(_prev: FormState, formData: FormData): P
   const supabase = await createClient();
   let partyId = v.party_id;
   if (v.to_kind === "contact") {
-    if (!z.uuid().safeParse(partyId).success) return { error: "Check the highlighted fields.", fieldErrors: { party_id: ["Choose who it is for"] } };
+    // Picked from contacts, or typed in and added to them now as "Other".
+    const contact = await resolveContact(supabase, formData, "party_id", "other", { required: true, missing: "Pick who it is for or type their name", tagExisting: false });
+    if ("error" in contact) return { error: "Check the highlighted fields.", fieldErrors: { [contact.field]: [contact.error] } };
+    partyId = contact.id as string;
   } else {
     // Staff and one-off names are kept as contacts marked "Staff" or "Other", so the
     // invoice, its payments and its receipts all hang off one record. Reuse the name if it exists.

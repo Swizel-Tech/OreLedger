@@ -2,21 +2,20 @@
 
 import { useMemo, useState } from "react";
 import { CalendarClock, HandCoins, Link2, UserRound } from "lucide-react";
+import { ContactPicker, type ContactOption } from "@/components/contact-picker";
 import { MoneyInput } from "@/components/money-input";
 import { Button, Field, FormSection, LinkButton, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import { buildSchedule } from "@/lib/investments";
 import type { PayoutFrequency, RatePeriod } from "@/lib/types";
 import { cn, formatDate, formatMoney } from "@/lib/utils";
-import { hints, patterns } from "@/lib/validation";
 import { saveInvestment } from "./actions";
 
 type LotOption = { id: string; lot_no: string; label: string };
 
-export function InvestmentForm({ investors, lots, today }: { investors: { id: string; name: string }[]; lots: LotOption[]; today: string }) {
+export function InvestmentForm({ contacts, lots, today }: { contacts: ContactOption[]; lots: LotOption[]; today: string }) {
   const { state, pending, onSubmit } = useFormAction(saveInvestment);
   const e = state.fieldErrors ?? {};
-  const [investor, setInvestor] = useState(investors.length ? "" : "new");
   const [amount, setAmount] = useState("");
   const [start, setStart] = useState(today);
   const [end, setEnd] = useState("");
@@ -39,24 +38,15 @@ export function InvestmentForm({ investors, lots, today }: { investors: { id: st
     <form onSubmit={onSubmit} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="flex flex-col gap-6">
         <FormSection icon={UserRound} tone="plum" title="The investor">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Investor" required error={e.investor_id?.[0]} wide={investor !== "new"}>
-              <select name="investor_id" required value={investor} onChange={(ev) => setInvestor(ev.target.value)} className={inputClass}>
-                <option value="">Choose…</option>
-                {investors.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-                <option value="new">Someone new (type the name)</option>
-              </select>
-            </Field>
-            {investor === "new" && (
-              <Field label="Investor name" required error={e.investor_name?.[0]} hint="Saved under Contacts as an Investor.">
-                <input name="investor_name" required minLength={2} maxLength={160} pattern={patterns.name} title={hints.name} placeholder="e.g. Alhaji Sule Ventures" className={inputClass} />
-              </Field>
-            )}
-          </div>
+          <ContactPicker
+            name="investor_id"
+            label="Investor"
+            role="investor"
+            required
+            contacts={contacts}
+            error={e.investor_id?.[0]}
+            hint="Pick from your contacts, or type a new name and they are added when you save."
+          />
         </FormSection>
 
         <FormSection icon={HandCoins} tone="brass" title="The money" description="An invoice for this amount is created for the investor straight away.">

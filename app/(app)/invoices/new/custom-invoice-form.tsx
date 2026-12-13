@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FileText, ListPlus, Plus, Trash2 } from "lucide-react";
+import { ContactPicker, type ContactOption } from "@/components/contact-picker";
 import { MoneyInput } from "@/components/money-input";
 import { Button, Field, FormSection, LinkButton, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
@@ -14,7 +15,7 @@ type Line = { key: number; description: string; quantity: string; unit: string; 
 const blank = (key: number): Line => ({ key, description: "", quantity: "1", unit: "", unit_price: "" });
 const amount = (l: Line) => Math.round((Number(l.quantity) || 0) * (Number(l.unit_price) || 0) * 100) / 100;
 
-export function CustomInvoiceForm({ parties, staffNames, today }: { parties: { id: string; name: string }[]; staffNames: string[]; today: string }) {
+export function CustomInvoiceForm({ contacts, staffNames, today }: { contacts: ContactOption[]; staffNames: string[]; today: string }) {
   const { state, pending, onSubmit } = useFormAction(saveCustomInvoice);
   const [lines, setLines] = useState<Line[]>([blank(1)]);
   const [nextKey, setNextKey] = useState(2);
@@ -71,16 +72,19 @@ export function CustomInvoiceForm({ parties, staffNames, today }: { parties: { i
           </div>
 
           {toKind === "contact" ? (
-            <Field label="Contact" required error={e.party_id?.[0]} wide hint="Customers, suppliers, buyers and investors.">
-              <select name="party_id" required defaultValue="" className={inputClass}>
-                <option value="">Choose a contact…</option>
-                {parties.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
+            <div className="sm:col-span-2">
+              <ContactPicker
+                name="party_id"
+                label="Contact"
+                role="other"
+                newAs="contact"
+                tagExisting={false}
+                required
+                contacts={contacts}
+                error={e.party_id?.[0]}
+                hint="Pick from your contacts, or type a new name and they are added when you save."
+              />
+            </div>
           ) : (
             <Field
               label={toKind === "staff" ? "Staff name" : "Name"}
