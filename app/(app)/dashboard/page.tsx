@@ -295,9 +295,8 @@ function daysLeftInMonth() {
 }
 
 /** The month's progress as a small ring: sky blue on the way, green once the target is met. */
-function TargetRing({ pct, met }: { pct: number; met: boolean }) {
-  const size = 112;
-  const stroke = 11;
+function TargetRing({ pct, met, size = 112 }: { pct: number; met: boolean; size?: number }) {
+  const stroke = Math.round(size / 10);
   const r = (size - stroke) / 2;
   const length = 2 * Math.PI * r;
   const shown = Math.min(Math.max(pct, 0), 100);
@@ -327,10 +326,10 @@ function TargetRing({ pct, met }: { pct: number; met: boolean }) {
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">
         <div>
-          <p className={cn("font-display tabular font-semibold leading-none", pct >= 1000 ? "text-xl" : "text-2xl", met && "text-ok")}>
+          <p className={cn("font-display tabular font-semibold leading-none", size < 100 ? "text-lg" : pct >= 1000 ? "text-xl" : "text-2xl", met && "text-ok")}>
             {pct >= 1000 ? `${Math.round(pct / 100)}×` : `${Math.round(pct)}%`}
           </p>
-          <p className="mt-1 text-[11px] text-muted">{met ? "target met" : "of target"}</p>
+          <p className={cn("text-muted", size < 100 ? "mt-0.5 text-[10px]" : "mt-1 text-[11px]")}>{met ? "target met" : "of target"}</p>
         </div>
       </div>
     </div>
@@ -401,144 +400,136 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
-        {/* Stock at a glance: what Wendish owns, by mineral, and what customers have in the shed. */}
-        <section className="side-glass relative overflow-hidden rounded-3xl border border-white/10 p-6 text-side-ink shadow-xl shadow-brand/25 sm:p-7 lg:col-span-2">
-          <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-leaf/20 blur-3xl" />
-          <div className="relative flex flex-wrap items-start justify-between gap-4">
+        {/* Stock at a glance. Compact while stock is small; each mineral adds a row, so it grows as separation fills it. */}
+        <section className="side-glass relative overflow-hidden rounded-3xl border border-white/10 p-5 text-side-ink shadow-xl shadow-brand/25 sm:p-6 lg:col-span-2">
+          <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 size-64 rounded-full bg-leaf/20 blur-3xl" />
+          <div className="relative grid items-start gap-5 sm:grid-cols-[minmax(0,13rem)_1fr] sm:gap-8">
             <div>
               <p className="flex items-center gap-2 text-sm font-medium text-side-muted">
                 <Boxes className="size-4" aria-hidden="true" /> Wendish stock now
               </p>
-              <p className="mt-2 flex items-baseline gap-2">
-                <span className="font-display tabular text-6xl font-semibold leading-none tracking-tight text-white">{fmtT(d.stockKg)}</span>
-                <span className="text-xl font-medium text-highlight">tonnes</span>
+              <p className="mt-2 flex items-baseline gap-1.5">
+                <span className="font-display tabular text-[2.75rem] font-semibold leading-none tracking-tight text-white">{fmtT(d.stockKg)}</span>
+                <span className="text-base font-medium text-highlight">tonnes</span>
               </p>
-              <p className="mt-2 text-sm text-side-muted">
+              <p className="mt-1.5 text-xs text-side-muted">
                 {d.stockRows.length === 0
                   ? "Nothing in stock yet."
-                  : `${d.stockRows.length} ${d.stockRows.length === 1 ? "mineral" : "minerals"}${d.rawKg > 0.0005 ? `, ${fmtT(d.rawKg)} t of it still as bought` : ""}`}
+                  : d.rawKg > 0.0005
+                    ? `${fmtT(d.stockKg - d.rawKg)} t ready to sell, ${fmtT(d.rawKg)} t not yet separated`
+                    : `${d.stockRows.length} ${d.stockRows.length === 1 ? "mineral" : "minerals"}, all ready to sell`}
               </p>
+              <Link href="/stock" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-highlight hover:underline">
+                Open stock <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
             </div>
-            <Link
-              href="/stock"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-white/20"
-            >
-              Open stock <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
+
+            <div className="min-w-0">
+              {shownStock.length > 0 ? (
+                <ul className={cn("grid gap-3", shownStock.length > 3 && "xl:grid-cols-2 xl:gap-x-6")}>
+                  {shownStock.map((row) => {
+                    const rawPart = Math.min(d.rawBy.get(row.mineral_id) ?? 0, row.on_hand_kg);
+                    return (
+                      <li key={row.mineral_id}>
+                        <Link href={`/stock?mineral=${row.mineral_id}`} className="group block">
+                          <span className="flex items-baseline justify-between gap-3 text-sm">
+                            <span className="truncate font-medium text-white group-hover:underline">{row.name}</span>
+                            <span className="font-display tabular shrink-0 font-semibold text-white">{fmtT(row.on_hand_kg)} t</span>
+                          </span>
+                          <span className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-white/10">
+                            <span className="h-full bg-gradient-to-r from-highlight to-leaf" style={{ width: `${((row.on_hand_kg - rawPart) / maxStock) * 100}%` }} />
+                            <span className="h-full bg-highlight/45" style={{ width: `${(rawPart / maxStock) * 100}%` }} />
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <LinkButton href="/purchases/new">
+                  <Plus className="size-4" aria-hidden="true" /> Record a purchase
+                </LinkButton>
+              )}
+              {d.stockRows.length > shownStock.length && (
+                <p className="mt-2 text-xs text-side-muted">and {d.stockRows.length - shownStock.length} more in Stock</p>
+              )}
+              {d.rawKg > 0.0005 && (
+                <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-side-muted">
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-2 w-4 rounded-full bg-gradient-to-r from-highlight to-leaf" /> Ready to sell
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-2 w-4 rounded-full bg-highlight/45" /> Not yet separated
+                  </span>
+                </p>
+              )}
+
+              <Link
+                href="/stock?tab=customers"
+                className="mt-4 flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 transition hover:bg-white/10"
+              >
+                <Warehouse className="size-4 shrink-0 text-highlight" aria-hidden="true" />
+                <span className="min-w-0 flex-1 text-sm text-white sm:truncate">
+                  Customers&apos; goods in the shed
+                  <span className="text-side-muted">
+                    {!d.stockReady
+                      ? " · needs the latest database update"
+                      : d.heldKg > 0.0005
+                        ? ` · ${d.heldCustomers} ${d.heldCustomers === 1 ? "customer" : "customers"}`
+                        : " · none right now"}
+                  </span>
+                </span>
+                <span className="font-display tabular shrink-0 font-semibold text-white">{fmtT(d.heldKg)} t</span>
+              </Link>
+            </div>
           </div>
-
-          {shownStock.length > 0 ? (
-            <ul className="relative mt-6 grid gap-3 sm:grid-cols-2 sm:gap-x-6">
-              {shownStock.map((row) => {
-                const rawPart = Math.min(d.rawBy.get(row.mineral_id) ?? 0, row.on_hand_kg);
-                return (
-                  <li key={row.mineral_id}>
-                    <Link href={`/stock?mineral=${row.mineral_id}`} className="group block">
-                      <span className="flex items-baseline justify-between gap-3 text-sm">
-                        <span className="truncate font-medium text-white group-hover:underline">{row.name}</span>
-                        <span className="font-display tabular shrink-0 font-semibold text-white">{fmtT(row.on_hand_kg)} t</span>
-                      </span>
-                      <span className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-white/10">
-                        <span className="h-full bg-gradient-to-r from-highlight to-leaf" style={{ width: `${((row.on_hand_kg - rawPart) / maxStock) * 100}%` }} />
-                        <span className="h-full bg-highlight/45" style={{ width: `${(rawPart / maxStock) * 100}%` }} />
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <div className="relative mt-6 flex flex-wrap gap-2">
-              <LinkButton href="/purchases/new">
-                <Plus className="size-4" aria-hidden="true" /> Record a purchase
-              </LinkButton>
-            </div>
-          )}
-          {d.stockRows.length > shownStock.length && (
-            <p className="relative mt-3 text-xs text-side-muted">and {d.stockRows.length - shownStock.length} more in Stock</p>
-          )}
-          {d.rawKg > 0.0005 && (
-            <p className="relative mt-3 flex items-center gap-3 text-xs text-side-muted">
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-4 rounded-full bg-gradient-to-r from-highlight to-leaf" /> Ready to sell
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2 w-4 rounded-full bg-highlight/45" /> As bought, not separated
-              </span>
-            </p>
-          )}
-
-          <Link
-            href="/stock?tab=customers"
-            className="relative mt-6 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 transition hover:bg-white/10"
-          >
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-highlight">
-              <Warehouse className="size-5" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-white">Customers&apos; goods in the shed</span>
-              <span className="block text-xs text-side-muted">
-                {!d.stockReady
-                  ? "Needs the latest database update"
-                  : d.heldKg > 0.0005
-                    ? `For ${d.heldCustomers} ${d.heldCustomers === 1 ? "customer" : "customers"}, until collected or bought`
-                    : "Nothing held for customers right now"}
-              </span>
-            </span>
-            <span className="font-display tabular shrink-0 text-xl font-semibold text-white">{fmtT(d.heldKg)} t</span>
-          </Link>
         </section>
 
         {/* The month's tonnage against the target. */}
-        <section className="relative flex flex-col overflow-hidden rounded-3xl border border-line bg-surface p-6 shadow-card">
-          <p className="text-sm font-medium text-muted">Weighed in this {d.monthName}</p>
-          <p className="mt-2 flex items-baseline gap-1.5">
-            <span className="font-display tabular text-5xl font-semibold leading-none">{fmtT(d.monthKg)}</span>
-            <span className="text-sm font-medium text-muted">tonnes</span>
-          </p>
-          {d.target > 0 ? (
-            <>
-              <div className="mt-5 flex items-center gap-5">
-                <TargetRing pct={pct} met={met} />
-                <dl className="grid gap-2.5 text-sm">
-                  <div>
-                    <dt className="text-xs text-muted">Monthly target</dt>
-                    <dd className="font-display tabular text-lg font-semibold">{fmt(d.target)} t</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-muted">{met ? "Over the target" : `Still to go, ${d.daysLeft} ${d.daysLeft === 1 ? "day" : "days"} left`}</dt>
-                    <dd className={cn("font-display tabular text-lg font-semibold", met && "text-ok")}>{met ? `${fmt(monthTonnes - d.target)} t` : `${fmt(toGo)} t`}</dd>
-                  </div>
-                </dl>
-              </div>
-              {!met && <p className="mt-4 text-xs text-muted">About {fmt(toGo / Math.max(d.daysLeft, 1))} t a day reaches it.</p>}
-            </>
-          ) : (
-            <p className="mt-5 rounded-2xl bg-surface-2 px-4 py-3 text-sm text-muted">
-              No monthly target yet.{" "}
-              <Link href="/settings" className="font-semibold text-brand hover:underline">
-                Set one in Settings
-              </Link>{" "}
-              to track progress here.
-            </p>
-          )}
-          <ul className="mt-auto grid gap-2 pt-5">
+        <section className="relative flex flex-col overflow-hidden rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-muted">Weighed in this {d.monthName}</p>
+              <p className="mt-2 flex items-baseline gap-1.5">
+                <span className="font-display tabular text-4xl font-semibold leading-none">{fmtT(d.monthKg)}</span>
+                <span className="text-sm font-medium text-muted">tonnes</span>
+              </p>
+              <p className="mt-1.5 text-xs text-muted">
+                {d.target > 0 ? (
+                  met ? (
+                    <span className="font-medium text-ok">{fmt(monthTonnes - d.target)} t over the {fmt(d.target)} t target</span>
+                  ) : (
+                    <>
+                      {fmt(toGo)} t to go of {fmt(d.target)} t, {d.daysLeft} {d.daysLeft === 1 ? "day" : "days"} left
+                    </>
+                  )
+                ) : (
+                  <Link href="/settings" className="font-medium text-brand hover:underline">
+                    Set a monthly target
+                  </Link>
+                )}
+              </p>
+            </div>
+            {d.target > 0 && <TargetRing pct={pct} met={met} size={84} />}
+          </div>
+          <ul className="mt-4 grid gap-2">
             {[
               { icon: Factory, label: "From customers", v: d.monthCustomer, href: "/lots", tone: "bg-slate/12 text-slate" },
               { icon: ShoppingCart, label: "Bought by Wendish", v: d.monthOwn, href: "/purchases", tone: "bg-leaf/12 text-ok" },
             ].map((t) => (
               <li key={t.label}>
-                <Link href={t.href} className="flex items-center gap-3 rounded-2xl bg-surface-2 px-3.5 py-2.5 transition hover:bg-brand/8">
-                  <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", t.tone)}>
-                    <t.icon className="size-4" aria-hidden="true" />
+                <Link href={t.href} className="flex items-center gap-2.5 rounded-xl bg-surface-2 px-3 py-2 transition hover:bg-brand/8">
+                  <span className={cn("grid size-7 shrink-0 place-items-center rounded-lg", t.tone)}>
+                    <t.icon className="size-3.5" aria-hidden="true" />
                   </span>
-                  <span className="min-w-0 flex-1 text-sm">
-                    <span className="block font-medium">{t.label}</span>
-                    <span className="block text-xs text-muted">
-                      {t.v.count} {t.v.count === 1 ? "load" : "loads"} this month
+                  <span className="min-w-0 flex-1 truncate text-sm">
+                    {t.label}
+                    <span className="text-muted">
+                      {" "}
+                      · {t.v.count} {t.v.count === 1 ? "load" : "loads"}
                     </span>
                   </span>
-                  <span className="font-display tabular shrink-0 font-semibold">{fmtT(t.v.kg)} t</span>
+                  <span className="font-display tabular shrink-0 text-sm font-semibold">{fmtT(t.v.kg)} t</span>
                 </Link>
               </li>
             ))}

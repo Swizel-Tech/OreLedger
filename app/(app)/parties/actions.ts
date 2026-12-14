@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireFeature } from "@/lib/access";
+import { contactUses } from "@/lib/contacts";
+import { adminConfigured, createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/lib/types";
 import { nameRule, optionalEmail, optionalPhone, optionalText } from "@/lib/validation";
@@ -15,7 +17,6 @@ const schema = z.object({
   email: optionalEmail,
   address: optionalText(),
   notes: optionalText(1000),
-  is_active: z.boolean(),
 });
 
 export async function saveParty(id: string | null, _prev: FormState, formData: FormData): Promise<FormState> {
@@ -27,7 +28,6 @@ export async function saveParty(id: string | null, _prev: FormState, formData: F
     email: formData.get("email") ?? "",
     address: formData.get("address") ?? "",
     notes: formData.get("notes") ?? "",
-    is_active: id ? formData.get("is_active") === "on" : true,
   });
   if (!parsed.success) {
     return { error: "Check the highlighted fields.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
@@ -42,6 +42,30 @@ export async function saveParty(id: string | null, _prev: FormState, formData: F
   if (error) return { error: error.message };
   if (!data?.length) return { error: "Not saved. This account may not have access." };
 
+  revalidatePath("/parties");
+  redirect("/parties");
+}
+
+export async function setPartyActive(id: string, active: boolean): Promise<FormState> {
+  await requireFeature("contacts");
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("parties").update({ is_active: active }).eq("id", id).select("id");
+  if (error) return { error: error.message };
+  if (!data?.length) return { error: "Not saved. This account may not have access." };
+  revalidatePath("/parties");
+  revalidatePath(`/parties/${id}`);
+  return { ok: true };
+}
+
+export async function deleteParty(id: string): Promise<FormState> {
+  await requireFeature("manager");
+  const uses = await contactUses(id);
+  if (uses.length) return { error: `This contact has ${uses.join(", ")} on record, so it can't be deleted. Deactivate it instead.` };
+  if (!adminConfigured()) return { error: "Deleting needs the secret key set in Vercel. Deactivate the contact instead." };
+  const { error } = await createAdminClient().from("parties").delete().eq("id", id);
+  if (error) {
+    return { error: error.code === "23503" ? "This contact is used on other records, so it can't be deleted. Deactivate it instead." : error.message };
+  }
   revalidatePath("/parties");
   redirect("/parties");
 }

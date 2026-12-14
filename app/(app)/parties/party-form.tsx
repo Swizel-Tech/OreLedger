@@ -63,12 +63,6 @@ export function PartyForm({ party, defaultRole }: { party?: Party; defaultRole?:
           <textarea name="notes" rows={2} defaultValue={party?.notes ?? ""} className={inputClass} />
         </Field>
 
-        {party && (
-          <label className="flex items-center gap-2 text-sm sm:col-span-2">
-            <input type="checkbox" name="is_active" defaultChecked={party.is_active} className="size-4 accent-[var(--brand)]" />
-            Active (untick to hide from pick-lists; history is kept)
-          </label>
-        )}
        </div>
       </FormSection>
 

@@ -6,14 +6,17 @@ import { Badge, Card, EmptyState, td, th } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { statusLabels, type Lot, type Party } from "@/lib/types";
 import { formatDate, formatKg } from "@/lib/utils";
+import { canUse, getAccess } from "@/lib/access";
+import { contactUses } from "@/lib/contacts";
 import { PartyForm } from "../party-form";
+import { PartyManage } from "../party-manage";
 
 export const metadata: Metadata = { title: "Contact" };
 
 export default async function PartyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const [{ data: party }, { data: lots }] = await Promise.all([
+  const [{ data: party }, { data: lots }, uses, access] = await Promise.all([
     supabase.from("parties").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("lots")
@@ -21,6 +24,8 @@ export default async function PartyPage({ params }: { params: Promise<{ id: stri
       .eq("customer_id", id)
       .order("arrival_date", { ascending: false })
       .limit(50),
+    contactUses(id),
+    getAccess(),
   ]);
   if (!party) notFound();
   const history = (lots ?? []) as Pick<Lot, "id" | "lot_no" | "arrival_date" | "net_kg" | "status">[];
@@ -29,6 +34,9 @@ export default async function PartyPage({ params }: { params: Promise<{ id: stri
     <>
       <PageHeader back={{ href: "/parties", label: "Customers & contacts" }} title={(party as Party).name} description="Edit this contact's details." />
       <PartyForm party={party as Party} />
+
+      <h2 className="font-display mb-3 mt-8 text-lg font-semibold">Remove this contact</h2>
+      <PartyManage id={id} name={(party as Party).name} active={(party as Party).is_active} uses={uses} canDelete={canUse(access, "manager")} />
 
       <Card title="Goods brought in" className="mt-8 max-w-3xl">
         {history.length === 0 ? (

@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import type { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { nameRule } from "@/lib/validation";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -52,13 +52,14 @@ export async function resolveContact(
   // The same name typed again is the same person.
   const { data: existing } = await supabase
     .from("parties")
-    .select("id, roles, phone")
+    .select("id, roles, phone, is_active")
     .ilike("name", named.data.replace(/[%_\\]/g, "\\$&"))
     .limit(1)
     .maybeSingle();
   if (existing) {
     const roles = (existing.roles ?? []) as string[];
-    const patch: { roles?: string[]; phone?: string } = {};
+    const patch: { roles?: string[]; phone?: string; is_active?: boolean } = {};
+    if (existing.is_active === false) patch.is_active = true;
     if (!roles.includes(role)) patch.roles = [...roles, role];
     if (phone && !existing.phone) patch.phone = phone;
     if (Object.keys(patch).length) await supabase.from("parties").update(patch).eq("id", existing.id);
@@ -68,4 +69,31 @@ export async function resolveContact(
   const created = await supabase.from("parties").insert({ name: named.data, roles: [role], phone }).select("id").single();
   if (created.error) return { error: `The new contact could not be saved: ${created.error.message}`, field };
   return { id: created.data.id };
+}
+
+/** Every record that points at a contact, so they can't be deleted out from under it. */
+export async function contactUses(id: string) {
+  const supabase = await createClient();
+  const count = async (table: string, column: string) => {
+    const { count: n } = await supabase.from(table).select("id", { count: "exact", head: true }).eq(column, id);
+    return n ?? 0;
+  };
+  const [goods, bought, sales, invoices, payments, investments, oldPurchases] = await Promise.all([
+    count("lots", "customer_id"),
+    count("lots", "supplier_id"),
+    count("sales", "buyer_id"),
+    count("invoices", "party_id"),
+    count("payments", "party_id"),
+    count("investments", "investor_id"),
+    count("ore_purchases", "supplier_id"),
+  ]);
+  const parts: string[] = [];
+  const add = (n: number, one: string, many: string) => n && parts.push(`${n} ${n === 1 ? one : many}`);
+  add(goods, "delivery", "deliveries");
+  add(bought + oldPurchases, "purchase", "purchases");
+  add(sales, "sale", "sales");
+  add(invoices, "invoice", "invoices");
+  add(payments, "payment", "payments");
+  add(investments, "investment", "investments");
+  return parts;
 }
