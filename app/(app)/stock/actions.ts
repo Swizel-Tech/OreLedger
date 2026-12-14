@@ -47,3 +47,16 @@ export async function addAdjustment(_prev: FormState, formData: FormData): Promi
   revalidatePath("/stock");
   return { ok: true };
 }
+
+/** Notes on a supplier (quality, reliability, price), kept on their contact. */
+export async function saveSupplierNote(supplierId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  await requireFeature("stock");
+  const notes = String(formData.get("notes") ?? "").trim().slice(0, 1000);
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("parties").update({ notes: notes || null }).eq("id", supplierId).select("id");
+  if (error) return { error: error.message };
+  if (!data?.length) return { error: "Not saved. This account may not have access." };
+  revalidatePath("/stock");
+  revalidatePath(`/parties/${supplierId}`);
+  return { ok: true };
+}

@@ -112,6 +112,19 @@ const labourSchema = z.object({
 
 export async function addLabourEntry(_prev: FormState, formData: FormData): Promise<FormState> {
   await requireFeature("payroll");
+  // Paid by the tonne: the wage is the rate times the tonnes, worked out here so it can't be typed wrong.
+  let perTonne: { tonnes: number; rate_per_tonne: number } | null = null;
+  if (field(formData, "pay_basis") === "tonne") {
+    const rate = Number(field(formData, "rate_per_tonne"));
+    const tonnes = Number(field(formData, "tonnes"));
+    const errs: Record<string, string[]> = {};
+    if (!(rate > 0) || rate > 1e8) errs.rate_per_tonne = ["Enter the rate per tonne"];
+    if (!(tonnes > 0) || tonnes > 100000) errs.tonnes = ["Enter the tonnes"];
+    if (Object.keys(errs).length) return { error: "Check the highlighted fields.", fieldErrors: errs };
+    perTonne = { tonnes: Math.round(tonnes * 1000) / 1000, rate_per_tonne: Math.round(rate * 100) / 100 };
+  }
+
+  const perTonneAmount = perTonne ? String(Math.round(perTonne.rate_per_tonne * perTonne.tonnes * 100) / 100) : null;
   const parsed = labourSchema.safeParse({
     work_date: field(formData, "work_date"),
     worker_name: field(formData, "worker_name"),
@@ -121,7 +134,7 @@ export async function addLabourEntry(_prev: FormState, formData: FormData): Prom
     lot_id: field(formData, "lot_id"),
     time_in: field(formData, "time_in"),
     time_out: field(formData, "time_out"),
-    amount: field(formData, "amount"),
+    amount: perTonneAmount ?? field(formData, "amount"),
     method: field(formData, "method"),
     paid_by: field(formData, "paid_by"),
     notes: field(formData, "notes"),
@@ -133,7 +146,13 @@ export async function addLabourEntry(_prev: FormState, formData: FormData): Prom
   }
 
   const supabase = await createClient();
-  let { error } = await supabase.from("labour_entries").insert(v);
+  const row = perTonne ? { ...v, ...perTonne } : v;
+  let { error } = await supabase.from("labour_entries").insert(row);
+  if (error && perTonne && /tonnes|rate_per_tonne/.test(error.message)) {
+    // The per-tonne database update has not been run yet: keep the working in the note.
+    const note = `${perTonne.tonnes} t at ₦${perTonne.rate_per_tonne.toLocaleString("en-NG")}/t`;
+    ({ error } = await supabase.from("labour_entries").insert({ ...v, notes: v.notes ? `${note}. ${v.notes}` : note }));
+  }
   if (error && /paid_by/.test(error.message)) {
     // The "paid by" database update has not been run yet: save the entry without it.
     const { paid_by: _unused, ...rest } = v;

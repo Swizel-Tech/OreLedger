@@ -6,13 +6,14 @@ import { DownloadButton } from "@/components/download-button";
 import { PaymentForm, VoidWithReason } from "@/components/money-forms";
 import { PageHeader } from "@/components/page-header";
 import { ReceiptLink } from "@/components/receipt-link";
-import { Badge, Button, Card, EmptyState, buttonClass } from "@/components/ui";
+import { Badge, Card, EmptyState, buttonClass } from "@/components/ui";
 import { investmentState } from "@/lib/investments";
 import { createClient } from "@/lib/supabase/server";
 import { methodLabels, returnTerms, type Dividend, type InvestmentSummary, type Payment } from "@/lib/types";
 import { cn, formatDate, formatMoney, todayISO } from "@/lib/utils";
 import { payInvestor, receiveInvestment, voidInvestment, voidInvestorPayment, voidPayout } from "../actions";
 import { PayoutForm } from "./parts";
+import { ConfirmRemove } from "@/components/confirm-remove";
 
 export const metadata: Metadata = { title: "Investment" };
 
@@ -106,11 +107,7 @@ export default async function InvestmentPage({ params }: { params: Promise<{ id:
                         </p>
                       </div>
                       {d.status === "due" && paid === 0 && !isVoid && (
-                        <form action={voidPayout.bind(null, inv.id, d.id)}>
-                          <Button type="submit" variant="danger" small title="Cancel this payout">
-                            Cancel
-                          </Button>
-                        </form>
+                        <ConfirmRemove action={voidPayout.bind(null, inv.id, d.id)} label="Cancel" />
                       )}
                     </li>
                   );
@@ -147,11 +144,7 @@ export default async function InvestmentPage({ params }: { params: Promise<{ id:
                       <div className="flex shrink-0 items-center gap-2">
                         <ReceiptLink paymentId={p.id} receiptNo={p.receipt_no} voucher={p.direction === "out"} />
                         {p.direction === "out" && !isVoid && (
-                          <form action={voidInvestorPayment.bind(null, inv.id, p.id)}>
-                            <Button type="submit" variant="danger" small title="Remove this payment (kept in the audit log)">
-                              Remove
-                            </Button>
-                          </form>
+                          <ConfirmRemove action={voidInvestorPayment.bind(null, inv.id, p.id)} label="Remove" />
                         )}
                       </div>
                     </li>

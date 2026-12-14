@@ -316,6 +316,9 @@ export type LabourEntry = {
   notes: string | null;
   /** Who handed over the money. Set once the "paid by" database update has been run. */
   paid_by?: string | null;
+  /** Paid by the tonne: the tonnes and the rate used. Empty for a fixed amount. */
+  tonnes?: number | null;
+  rate_per_tonne?: number | null;
   logged_at: string;
   voided_at: string | null;
 };

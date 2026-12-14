@@ -5,12 +5,13 @@ import { Scale } from "lucide-react";
 import { PaymentForm, VoidWithReason } from "@/components/money-forms";
 import { ReceiptLink } from "@/components/receipt-link";
 import { PageHeader } from "@/components/page-header";
-import { Button, Card, EmptyState, LinkButton } from "@/components/ui";
+import { Card, EmptyState, LinkButton } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { methodLabels, type Payment, type PurchaseSummary } from "@/lib/types";
 import { cn, formatDate, formatKg, formatMoney, todayISO, tonnesNumber } from "@/lib/utils";
 import { voidPayment } from "../../../invoices/actions";
 import { recordPurchasePayment, voidPurchase } from "../../actions";
+import { ConfirmRemove } from "@/components/confirm-remove";
 
 export const metadata: Metadata = { title: "Ore purchase" };
 
@@ -151,11 +152,7 @@ export default async function PurchasePage({ params }: { params: Promise<{ id: s
                     <div className="flex shrink-0 items-center gap-2">
                       <ReceiptLink paymentId={pay.id} receiptNo={pay.receipt_no} voucher />
                       {!isVoid && (
-                        <form action={voidPayment.bind(null, pay.id, null)}>
-                          <Button type="submit" variant="danger" small>
-                            Remove
-                          </Button>
-                        </form>
+                        <ConfirmRemove action={voidPayment.bind(null, pay.id, null)} label="Remove" />
                       )}
                     </div>
                   </li>

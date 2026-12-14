@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui";
 
 /** A Remove button that asks "Remove? Yes / Keep" first, so a slip of the finger doesn't lose a record. */
-export function ConfirmRemove({ action, label = "Remove", question = "Remove this?" }: { action: () => Promise<unknown>; label?: string; question?: string }) {
+export function ConfirmRemove({ action, label = "Remove", question = "Are you sure?" }: { action: (formData: FormData) => Promise<unknown>; label?: string; question?: string }) {
   const [asking, setAsking] = useState(false);
   const [pending, start] = useTransition();
   if (!asking) {
@@ -24,7 +24,7 @@ export function ConfirmRemove({ action, label = "Remove", question = "Remove thi
         disabled={pending}
         onClick={() =>
           start(async () => {
-            await action();
+            await action(new FormData());
             setAsking(false);
           })
         }

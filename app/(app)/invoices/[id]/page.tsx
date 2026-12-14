@@ -7,7 +7,7 @@ import { PaymentForm, VoidWithReason } from "@/components/money-forms";
 import { ReceiptLink } from "@/components/receipt-link";
 import { DownloadButton } from "@/components/download-button";
 import { PageHeader } from "@/components/page-header";
-import { Badge, Button, Card, EmptyState, buttonClass, td, th } from "@/components/ui";
+import { Badge, Card, EmptyState, buttonClass, td, th } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import {
   invoiceStatusLabels,
@@ -20,6 +20,7 @@ import {
 } from "@/lib/types";
 import { cn, formatDate, formatMoney, todayISO } from "@/lib/utils";
 import { recordPayment, voidInvoice, voidPayment } from "../actions";
+import { ConfirmRemove } from "@/components/confirm-remove";
 
 export const metadata: Metadata = { title: "Invoice" };
 
@@ -216,11 +217,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                     <div className="flex shrink-0 items-center gap-2">
                       <ReceiptLink paymentId={p.id} receiptNo={p.receipt_no} voucher={!incoming} />
                       {!isVoid && (
-                        <form action={voidPayment.bind(null, p.id, inv.id)}>
-                          <Button type="submit" variant="danger" small title="Remove this payment (kept in the audit log)">
-                            Remove
-                          </Button>
-                        </form>
+                        <ConfirmRemove action={voidPayment.bind(null, p.id, inv.id)} label="Remove" />
                       )}
                     </div>
                   </li>

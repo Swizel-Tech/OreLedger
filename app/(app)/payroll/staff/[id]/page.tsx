@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
-import { Badge, Button, Card, EmptyState } from "@/components/ui";
+import { Badge, Card, EmptyState } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { methodLabels, salaryKindLabels, type SalaryPayment, type Staff } from "@/lib/types";
 import { formatDate, formatMoney, todayISO } from "@/lib/utils";
 import { voidSalaryPayment } from "../../actions";
 import { SalaryForm, StaffForm } from "../../forms";
+import { ConfirmRemove } from "@/components/confirm-remove";
 
 export const metadata: Metadata = { title: "Staff pay" };
 
@@ -68,11 +69,7 @@ export default async function StaffPage({ params }: { params: Promise<{ id: stri
                         {p.reference ? `, ref ${p.reference}` : ""}
                       </p>
                     </div>
-                    <form action={voidSalaryPayment.bind(null, p.id)}>
-                      <Button type="submit" variant="danger" small title="Remove this entry (kept in the audit log)">
-                        Remove
-                      </Button>
-                    </form>
+                    <ConfirmRemove action={voidSalaryPayment.bind(null, p.id)} label="Remove" />
                   </li>
                 ))}
               </ul>

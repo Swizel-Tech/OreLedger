@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { movementLabels, type CustomerStock, type StockMovement } from "@/lib/types";
 import { cn, formatDate, formatKg, formatTonnes, todayISO } from "@/lib/utils";
 import { AdjustForm } from "./adjust-form";
+import { BySupplier, loadBySupplier } from "./by-supplier";
 
 export const metadata: Metadata = { title: "Stock" };
 
@@ -77,6 +78,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
     moves = (res.data ?? []) as StockMovement[];
   }
   const filtered = mineral ? all.find((s) => s.mineral_id === mineral) : undefined;
+  const bySupplier = customers ? null : await loadBySupplier(supabase);
 
   const tabs = [
     { key: "wendish", label: "Wendish stock", sub: formatTonnes(total), href: "/stock" },
@@ -236,6 +238,8 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
               </div>
             </Card>
           </div>
+
+          {bySupplier && <BySupplier data={bySupplier} canEditNotes />}
 
           <Card
             title={filtered ? `History: ${filtered.name}` : "History"}

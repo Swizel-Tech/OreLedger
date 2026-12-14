@@ -27,6 +27,7 @@ import { DownloadButton } from "@/components/download-button";
 import { MoneyInput } from "@/components/money-input";
 import Link from "next/link";
 import { FileText } from "lucide-react";
+import { ConfirmRemove } from "@/components/confirm-remove";
 
 
 type LotRow = Lot & { customer: { id: string; name: string } | null; mineral: { name: string } | null };
@@ -435,11 +436,7 @@ export async function LotDetail({ id, section }: { id: string; section: "lots" |
                         )}
                         {!locked && (
                           <td className={cn(td, "text-right")}>
-                            <form action={voidOutput.bind(null, o.id, lot.id)}>
-                              <Button type="submit" variant="danger" small title="Remove this line (kept in the audit log)">
-                                Remove
-                              </Button>
-                            </form>
+                            <ConfirmRemove action={voidOutput.bind(null, o.id, lot.id)} label="Remove" />
                           </td>
                         )}
                       </tr>
@@ -549,11 +546,7 @@ export async function LotDetail({ id, section }: { id: string; section: "lots" |
                   <span className="flex shrink-0 items-center gap-3">
                     <span className="tabular font-semibold">{formatMoney(Number(c.amount))}</span>
                     {!locked && (
-                      <form action={removeLotCost.bind(null, c.id, lot.id)}>
-                        <Button type="submit" variant="danger" small title="Remove this cost (kept in the audit log)">
-                          Remove
-                        </Button>
-                      </form>
+                      <ConfirmRemove action={removeLotCost.bind(null, c.id, lot.id)} label="Remove" />
                     )}
                   </span>
                 </li>

@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Clock, HardHat } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import { Button, Card, EmptyState, LoadProblem } from "@/components/ui";
+import { Card, EmptyState, LoadProblem } from "@/components/ui";
 import { getAccess } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { methodLabels, type LabourEntry } from "@/lib/types";
 import { cn, formatDate, formatDateTime, formatMoney, formatTime, nowTime, todayISO } from "@/lib/utils";
 import { voidLabourEntry } from "../actions";
 import { LabourForm } from "../forms";
+import { ConfirmRemove } from "@/components/confirm-remove";
 
 export const metadata: Metadata = { title: "Daily register" };
 
@@ -121,6 +122,7 @@ export default async function LabourPage({ searchParams }: { searchParams: Promi
                     </p>
                     <p className="truncate text-sm text-muted">
                       {l.task}
+                      {l.tonnes && l.rate_per_tonne ? `, ${Number(l.tonnes).toLocaleString("en-NG")} t at ${formatMoney(Number(l.rate_per_tonne))}/t` : ""}
                       {l.lot ? `, for ${l.lot.lot_no}` : ""}
                       {l.notes ? `. ${l.notes}` : ""}
                     </p>
@@ -141,11 +143,7 @@ export default async function LabourPage({ searchParams }: { searchParams: Promi
                     </p>
                   </div>
                   <span className="font-display tabular whitespace-nowrap text-lg font-semibold">{formatMoney(Number(l.amount))}</span>
-                  <form action={voidLabourEntry.bind(null, l.id)}>
-                    <Button type="submit" variant="danger" small title="Remove this entry (kept in the audit log)">
-                      Remove
-                    </Button>
-                  </form>
+                  <ConfirmRemove action={voidLabourEntry.bind(null, l.id)} label="Remove" />
                 </li>
               ))}
             </ul>

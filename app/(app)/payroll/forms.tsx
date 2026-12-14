@@ -128,15 +128,20 @@ export function SalaryForm({ staffId, today, salary, owedThisMonth }: { staffId:
   );
 }
 
-const commonTasks = ["Offloading truck", "Loading truck", "Bagging", "Sorting", "Washing ore", "Cleaning the shed", "Security", "Machine operator", "Errand or purchase", "Repairs and maintenance"];
+const commonTasks = ["Separation", "Offloading truck", "Loading truck", "Bagging", "Sorting", "Washing ore", "Cleaning the shed", "Security", "Machine operator", "Errand or purchase", "Repairs and maintenance"];
 
 /** One line in the daily register. After saving, the date and task stay so the next person is quick to add. */
 export function LabourForm({ date, today, now, lots, knownNames, payers, me }: { date: string; today: string; now: string; lots: { id: string; lot_no: string }[]; knownNames: string[]; payers: string[]; me: string }) {
   const nameRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [task, setTask] = useState("");
+  const [task, setTask] = useState("Separation");
+  const [basis, setBasis] = useState<"tonne" | "fixed">("tonne");
+  const [rate, setRate] = useState("");
+  const [tonnes, setTonnes] = useState("");
+  const wage = basis === "tonne" ? Math.round(Number(rate || 0) * Number(tonnes || 0) * 100) / 100 : 0;
   const { state, pending, onSubmit } = useFormAction(addLabourEntry, () => {
+    setTonnes("");
     setName("");
     setPhone("");
     nameRef.current?.focus();
@@ -170,9 +175,60 @@ export function LabourForm({ date, today, now, lots, knownNames, payers, me }: {
               <input name="task_other" required minLength={2} maxLength={200} autoFocus placeholder="e.g. Fixing the gate, errand to town" className={inputClass} />
             </Field>
           )}
-          <Field label="Amount (₦)" required error={e.amount?.[0]}>
-            <MoneyInput name="amount" required className={inputClass} />
+          <Field label="Paid by the" required>
+            <span className="mt-1.5 grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface/80 p-1">
+              {(
+                [
+                  ["tonne", "Tonne"],
+                  ["fixed", "Fixed amount"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setBasis(key)}
+                  aria-pressed={basis === key}
+                  className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${basis === key ? "bg-brand text-white shadow" : "text-muted hover:text-ink"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </span>
+            <input type="hidden" name="pay_basis" value={basis} />
           </Field>
+          {basis === "tonne" ? (
+            <>
+              <Field label="Rate per tonne (₦)" required error={e.rate_per_tonne?.[0]} hint="Today's rate. It can change from job to job.">
+                <MoneyInput name="rate_per_tonne" required value={rate} onValueChange={setRate} className={inputClass} />
+              </Field>
+              <Field label="Tonnes" required error={e.tonnes?.[0]}>
+                <input
+                  name="tonnes"
+                  type="number"
+                  inputMode="decimal"
+                  required
+                  min="0.001"
+                  step="0.001"
+                  value={tonnes}
+                  onChange={(ev) => setTonnes(ev.target.value)}
+                  placeholder="e.g. 4.5"
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="Wage" error={e.amount?.[0]}>
+                <span className="font-display tabular mt-1.5 flex h-[46px] items-center rounded-xl border border-ok/30 bg-ok/8 px-3.5 text-lg font-semibold text-ok">
+                  {wage > 0 ? `₦${wage.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "₦0.00"}
+                </span>
+                <span className="mt-1 block text-xs text-muted">
+                  {wage > 0 ? `${Number(tonnes).toLocaleString("en-NG")} t × ₦${Number(rate).toLocaleString("en-NG")}` : "Rate × tonnes"}
+                </span>
+              </Field>
+            </>
+          ) : (
+            <Field label="Amount (₦)" required error={e.amount?.[0]}>
+              <MoneyInput name="amount" required className={inputClass} />
+            </Field>
+          )}
           <Field label="How it was paid" required error={e.method?.[0]}>
             <select name="method" defaultValue="cash" className={inputClass}>
               {methods}
