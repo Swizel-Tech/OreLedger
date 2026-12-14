@@ -2,28 +2,34 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowDownLeft,
+  ArrowRight,
+  ArrowUpRight,
   Award,
   Boxes,
-  Check,
   CircleDashed,
+  Factory,
   Flame,
+  Handshake,
   Lock,
   Plus,
-  TrendingUp,
-  Trophy,
+  ShoppingCart,
   Truck,
   Wallet,
+  Warehouse,
   XCircle,
 } from "lucide-react";
 import { Badge, Card, LinkButton, StatCard } from "@/components/ui";
 import { appConfig } from "@/config/app";
+import { canUse, getAccess } from "@/lib/access";
+import { loadReport, resolvePeriod } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/server";
-import { statusLabels, statusTone, type LotStatus } from "@/lib/types";
-import { cn, formatDate, formatMoney, formatTime, todayISO, tonnesNumber } from "@/lib/utils";
+import { goodsHref, movementLabels, statusLabels, statusTone, type LotSettlement, type LotSource, type LotStatus, type StockMovement } from "@/lib/types";
+import { cn, formatDate, formatKg, formatMoney, formatTime, todayISO, tonnesNumber } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-type Check = { label: string; state: "ok" | "todo" | "fail"; detail: string; href?: string };
+type SetupCheck = { label: string; state: "ok" | "todo" | "fail"; detail: string; href?: string };
 type LotRow = {
   id: string;
   lot_no: string;
@@ -31,9 +37,14 @@ type LotRow = {
   arrival_time: string | null;
   net_kg: number;
   status: LotStatus;
-  source: string;
+  source: LotSource;
+  settlement: LotSettlement | null;
+  supplier_id: string | null;
+  collected_at: string | null;
   customer: { name: string } | null;
+  mineral: { name: string } | null;
 };
+type StockRow = { mineral_id: string; name: string; on_hand_kg: number };
 
 function greeting() {
   const hour = Number(
@@ -42,26 +53,74 @@ function greeting() {
   return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 }
 
+/** Where a delivery's goods are now, in plain words. */
+function whereNow(l: LotRow): { text: string; step: number } {
+  const own = l.source === "own_purchase";
+  if (own) {
+    if (l.status === "received") return { text: "In Wendish stock, as bought", step: 1 };
+    if (l.status === "processing") return { text: "Being separated", step: 2 };
+    return { text: "Separated into Wendish stock", step: 3 };
+  }
+  if (l.settlement === "raw_buyout") return { text: "Bought raw by Wendish, in Wendish stock", step: 3 };
+  if (l.status === "received") return { text: "In the shed, waiting for separation", step: 1 };
+  if (l.status === "processing") return { text: "Being separated", step: 2 };
+  if (l.status === "separated") return { text: "Separated, waiting to be settled", step: 2 };
+  if (l.collected_at) return { text: "Settled and collected by the customer", step: 3 };
+  if (l.settlement === "company_buyout") return { text: "Settled; Wendish bought what it chose", step: 3 };
+  return { text: "Settled; customer's goods still in the shed", step: 3 };
+}
+
+const summarise = (rows: LotRow[]) => ({ count: rows.length, kg: rows.reduce((sum, l) => sum + Number(l.net_kg), 0) });
+
+/** One stock movement as a short sentence: "Bought from Jos Minerals", "Sold to Kano Metals". */
+function moveText(m: StockMovement) {
+  const who = m.party_name;
+  switch (m.kind) {
+    case "bought":
+      return who ? `Bought from ${who}` : "Bought by Wendish";
+    case "bought_raw_from_customer":
+      return who ? `Bought raw from ${who}` : "Bought raw from a customer";
+    case "bought_from_customer":
+      return who ? `Bought from ${who} after separation` : "Bought from a customer";
+    case "sold":
+      return who ? `Sold to ${who}` : "Sold";
+    case "adjusted":
+      return m.note ? `Adjusted: ${m.note}` : "Adjusted";
+    default:
+      return movementLabels[m.kind];
+  }
+}
+
 async function load() {
   const supabase = await createClient();
+  const access = await getAccess();
   const today = todayISO();
   const monthStart = `${today.slice(0, 7)}-01`;
+  const seesMoney = canUse(access, "reports");
 
-  const [settings, member, lots, stock, checks, invoices, purchases] = await Promise.all([
+  const [settings, member, lots, stock, raw, held, moves, soldMoves, checks, invoices, purchases, report] = await Promise.all([
     supabase.from("settings").select("*").maybeSingle(),
     supabase.rpc("is_app_user"),
     supabase
       .from("lots")
-      .select("id, lot_no, arrival_date, arrival_time, net_kg, status, source, customer:parties!lots_customer_id_fkey(name)")
+      .select(
+        "id, lot_no, arrival_date, arrival_time, net_kg, status, source, settlement, supplier_id, collected_at, customer:parties!lots_customer_id_fkey(name), mineral:minerals(name)",
+      )
       .neq("status", "void")
       .order("arrival_date", { ascending: false })
-      .order("lot_no", { ascending: false })
+      .order("created_at", { ascending: false })
       .limit(1000),
-    supabase.from("stock_on_hand").select("on_hand_kg"),
+    supabase.from("stock_on_hand").select("*"),
+    supabase.from("stock_raw_on_hand").select("mineral_id, kg"),
+    supabase.from("customer_stock").select("customer_id, customer_name, kg"),
+    supabase.from("stock_movements").select("*").order("moved_on", { ascending: false }).order("moved_at", { ascending: false }).limit(6),
+    supabase.from("stock_movements").select("kg, kind, moved_on").eq("kind", "sold").gte("moved_on", monthStart),
     supabase.from("lot_weight_check").select("lot_no, flagged").not("flagged", "is", null).order("lot_no", { ascending: false }).limit(200),
     supabase.from("invoice_summary").select("direction, balance").is("voided_at", null).gt("balance", 0.004),
     supabase.from("purchase_summary").select("balance").is("voided_at", null).gt("balance", 0.004),
+    seesMoney ? loadReport(supabase, resolvePeriod({ period: "month" })).catch(() => null) : Promise.resolve(null),
   ]);
+
   const unpaid = (invoices.data ?? []) as { direction: "in" | "out"; balance: number }[];
   const owedIn = unpaid.filter((i) => i.direction === "in").reduce((sum, i) => sum + Number(i.balance), 0);
   const owedOut =
@@ -71,10 +130,7 @@ async function load() {
   const tablesOk = !settings.error;
   const isMember = member.data === true;
   const s = settings.data ?? {};
-  const businessFilled = Boolean(s.rc_number && s.account_number);
-
-  const setup: Check[] = [
-    { label: "Signed in", state: "ok", detail: "Sign-in is working." },
+  const setup: SetupCheck[] = [
     {
       label: "Database tables",
       state: tablesOk ? "ok" : "fail",
@@ -87,21 +143,34 @@ async function load() {
     },
     {
       label: "Business details for invoices",
-      state: businessFilled ? "ok" : "todo",
-      detail: businessFilled ? "Name, RC number and bank details are set." : "Add the RC number and bank details.",
+      state: s.rc_number && s.account_number ? "ok" : "todo",
+      detail: "Add the RC number and bank details so they print on invoices.",
       href: "/settings",
     },
   ];
 
   const all = (lots.data ?? []) as unknown as LotRow[];
-  const open = all.filter((l) => ["received", "processing", "separated"].includes(l.status));
+  const customerLots = all.filter((l) => l.source === "customer");
+  const open = customerLots.filter((l) => ["received", "processing", "separated"].includes(l.status));
+  const todays = all.filter((l) => l.arrival_date === today);
   const monthKg = all.filter((l) => l.arrival_date >= monthStart).reduce((sum, l) => sum + Number(l.net_kg), 0);
-  const todayCount = all.filter((l) => l.arrival_date === today).length;
-  const totalKg = all.reduce((sum, l) => sum + Number(l.net_kg), 0);
-  const stockKg = ((stock.data ?? []) as { on_hand_kg: number }[]).reduce((sum, r) => sum + Number(r.on_hand_kg), 0);
+
+  // Supplier names for the latest purchases.
+  const recent = all.slice(0, 7);
+  const supplierIds = [...new Set(recent.map((l) => l.supplier_id).filter(Boolean))] as string[];
+  const suppliers = new Map<string, string>();
+  if (supplierIds.length) {
+    const { data } = await supabase.from("parties").select("id, name").in("id", supplierIds);
+    for (const p of (data ?? []) as { id: string; name: string }[]) suppliers.set(p.id, p.name);
+  }
+
+  const stockRows = ((stock.data ?? []) as StockRow[]).map((r) => ({ ...r, on_hand_kg: Number(r.on_hand_kg) })).filter((r) => r.on_hand_kg > 0.0005);
+  stockRows.sort((a, b) => b.on_hand_kg - a.on_hand_kg);
+  const rawBy = new Map<string, number>();
+  for (const r of (raw.data ?? []) as { mineral_id: string; kg: number }[]) rawBy.set(r.mineral_id, (rawBy.get(r.mineral_id) ?? 0) + Number(r.kg));
+  const heldRows = (held.data ?? []) as { customer_id: string | null; customer_name: string | null; kg: number }[];
 
   const checked = (checks.data ?? []) as { lot_no: string; flagged: boolean }[];
-  const flagged = checked.filter((c) => c.flagged).length;
   let streak = 0;
   for (const c of checked) {
     if (c.flagged) break;
@@ -110,18 +179,35 @@ async function load() {
 
   return {
     setup,
-    recent: all.slice(0, 6),
+    seesMoney,
+    recent,
+    suppliers,
     openCount: open.length,
-    todayCount,
+    openKg: open.reduce((sum, l) => sum + Number(l.net_kg), 0),
+    todayCount: todays.length,
+    todayKg: todays.reduce((sum, l) => sum + Number(l.net_kg), 0),
     monthKg,
-    totalKg,
+    totalKg: all.reduce((sum, l) => sum + Number(l.net_kg), 0),
     totalLots: all.length,
-    stockKg,
-    flagged,
+    stockRows,
+    stockKg: stockRows.reduce((sum, r) => sum + r.on_hand_kg, 0),
+    rawKg: stockRows.reduce((sum, r) => sum + Math.min(rawBy.get(r.mineral_id) ?? 0, r.on_hand_kg), 0),
+    rawBy,
+    heldKg: heldRows.reduce((sum, h) => sum + Number(h.kg), 0),
+    heldCustomers: new Set(heldRows.map((h) => h.customer_id ?? h.customer_name)).size,
+    stockReady: !held.error && !moves.error,
+    moves: (moves.data ?? []) as StockMovement[],
+    soldKg: ((soldMoves.data ?? []) as { kg: number; kind: string; moved_on: string }[])
+      .filter((m) => m.kind === "sold" && m.moved_on >= monthStart)
+      .reduce((sum, m) => sum + Math.abs(Number(m.kg)), 0),
+    monthCustomer: summarise(all.filter((l) => l.arrival_date >= monthStart && l.source === "customer")),
+    monthOwn: summarise(all.filter((l) => l.arrival_date >= monthStart && l.source !== "customer")),
+    flagged: checked.filter((c) => c.flagged).length,
     streak,
     owedIn,
     owedOut,
     moneyReady: !invoices.error,
+    report,
     target: Number(s.monthly_target_tonnes ?? 0),
     monthName: new Intl.DateTimeFormat(appConfig.locale, { month: "long", timeZone: appConfig.timeZone }).format(new Date()),
     daysLeft: daysLeftInMonth(),
@@ -161,24 +247,23 @@ function daysLeftInMonth() {
   return new Date(Date.UTC(y, m, 0)).getUTCDate() - day + 1;
 }
 
-/** The month's progress as a ring: sky blue on the way, green with a tick once the target is met. */
-function TargetRing({ pct, met, hasTarget }: { pct: number; met: boolean; hasTarget: boolean }) {
-  const size = 168;
-  const stroke = 14;
+/** The month's progress as a small ring: sky blue on the way, green once the target is met. */
+function TargetRing({ pct, met }: { pct: number; met: boolean }) {
+  const size = 112;
+  const stroke = 11;
   const r = (size - stroke) / 2;
   const length = 2 * Math.PI * r;
   const shown = Math.min(Math.max(pct, 0), 100);
-  const label = !hasTarget ? "No monthly target set" : met ? "Monthly target met" : `${Math.round(pct)}% of the monthly target`;
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={label}>
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={met ? "Monthly target met" : `${Math.round(pct)}% of the monthly target`}>
       <svg width={size} height={size} className="-rotate-90">
         <defs>
           <linearGradient id="target-arc" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor={met ? "#8ff0c0" : "#7cc8ff"} />
+            <stop offset="0%" stopColor={met ? "#34d399" : "#5cb8ff"} />
             <stop offset="100%" stopColor={met ? "#01be64" : "#1d8fe0"} />
           </linearGradient>
         </defs>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#fff" strokeOpacity={0.1} strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth={stroke} />
         <circle
           className="ring-arc"
           cx={size / 2}
@@ -190,25 +275,29 @@ function TargetRing({ pct, met, hasTarget }: { pct: number; met: boolean; hasTar
           strokeLinecap="round"
           strokeDasharray={length}
           strokeDashoffset={length * (1 - shown / 100)}
-          style={{ "--ring-length": length, filter: `drop-shadow(0 0 10px ${met ? "rgba(1,190,100,.55)" : "rgba(92,184,255,.5)"})` } as React.CSSProperties}
+          style={{ "--ring-length": length } as React.CSSProperties}
         />
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">
-        {met ? (
-          <div className="flex flex-col items-center">
-            <span className="grid size-14 place-items-center rounded-full bg-leaf text-white shadow-lg shadow-leaf/40">
-              <Check className="size-8" strokeWidth={3} aria-hidden="true" />
-            </span>
-            <p className="mt-2 text-xs font-semibold text-[#8ff0c0]">Target met</p>
-          </div>
-        ) : (
-          <div>
-            <p className="font-display tabular text-[2.6rem] font-semibold leading-none text-white">{hasTarget ? `${Math.round(pct)}%` : "—"}</p>
-            <p className="mt-1.5 text-xs text-side-muted">{hasTarget ? "of target" : "no target"}</p>
-          </div>
-        )}
+        <div>
+          <p className={cn("font-display tabular font-semibold leading-none", pct >= 1000 ? "text-xl" : "text-2xl", met && "text-ok")}>
+            {pct >= 1000 ? `${Math.round(pct / 100)}×` : `${Math.round(pct)}%`}
+          </p>
+          <p className="mt-1 text-[11px] text-muted">{met ? "target met" : "of target"}</p>
+        </div>
       </div>
     </div>
+  );
+}
+
+/** Three dots for a delivery's journey: arrived, separated, done. */
+function Journey({ step }: { step: number }) {
+  return (
+    <span className="flex items-center gap-1" aria-hidden="true">
+      {[1, 2, 3].map((n) => (
+        <span key={n} className={cn("h-1.5 rounded-full", n <= step ? "w-5 bg-brand" : "w-3 bg-line")} />
+      ))}
+    </span>
   );
 }
 
@@ -218,16 +307,19 @@ const stateIcon = {
   fail: <XCircle className="size-5 text-danger" aria-label="Needs attention" />,
 };
 
+const fmtT = (kg: number) => tonnesNumber(kg);
+
 export default async function DashboardPage() {
   const d = await load();
   const todo = d.setup.filter((c) => c.state !== "ok");
   const monthTonnes = d.monthKg / 1000;
   const pct = d.target > 0 ? (monthTonnes / d.target) * 100 : 0;
   const toGo = Math.max(d.target - monthTonnes, 0);
-  const over = Math.max(monthTonnes - d.target, 0);
   const met = d.target > 0 && monthTonnes >= d.target;
   const fmt = (n: number) => n.toLocaleString("en-NG", { maximumFractionDigits: 2 });
-  const unit = (n: number) => (n === 1 ? "tonne" : "tonnes");
+  const maxStock = Math.max(...d.stockRows.map((r) => r.on_hand_kg), 1);
+  const shownStock = d.stockRows.slice(0, 6);
+  const r = d.report;
 
   const milestones = [
     { label: "First delivery", detail: "Record one truckload", earned: d.totalLots >= 1 },
@@ -235,7 +327,7 @@ export default async function DashboardPage() {
     { label: "100 tonnes", detail: "Total weighed in", earned: d.totalKg >= 100_000 },
     { label: "Clean five", detail: "5 deliveries in a row within tolerance", earned: d.streak >= 5 },
     { label: "500 tonnes", detail: "Total weighed in", earned: d.totalKg >= 500_000 },
-    { label: "Target met", detail: `Hit the ${d.monthName} target`, earned: d.target > 0 && monthTonnes >= d.target },
+    { label: "Target met", detail: `Hit the ${d.monthName} target`, earned: met },
   ];
   const earned = milestones.filter((m) => m.earned).length;
 
@@ -246,188 +338,375 @@ export default async function DashboardPage() {
           <h1 className="font-display text-[2rem] font-semibold leading-tight sm:text-4xl">{greeting()}</h1>
           <p className="mt-1.5 text-[15px] text-muted">
             {d.todayCount === 0
-              ? "No trucks weighed in yet today."
-              : `${d.todayCount} ${d.todayCount === 1 ? "truck" : "trucks"} weighed in today.`}{" "}
-            {d.openCount > 0 && `${d.openCount} ${d.openCount === 1 ? "delivery is" : "deliveries are"} still open.`}
+              ? "No goods weighed in yet today."
+              : `${d.todayCount} ${d.todayCount === 1 ? "load" : "loads"} weighed in today, ${fmtT(d.todayKg)} tonnes.`}{" "}
+            {d.openCount > 0 && `${d.openCount} customer ${d.openCount === 1 ? "delivery is" : "deliveries are"} still open.`}
           </p>
+        </div>
+        <div className="hidden flex-wrap gap-2 sm:flex">
+          <LinkButton href="/purchases/new" variant="secondary">
+            <ShoppingCart className="size-4" aria-hidden="true" /> New purchase
+          </LinkButton>
+          <LinkButton href="/sales/new" variant="secondary">
+            <Handshake className="size-4" aria-hidden="true" /> New sale
+          </LinkButton>
         </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
-        {/* The month's tonnage against the target: the one figure the shed runs on. */}
+        {/* Stock at a glance: what Wendish owns, by mineral, and what customers have in the shed. */}
         <section className="side-glass relative overflow-hidden rounded-3xl border border-white/10 p-6 text-side-ink shadow-xl shadow-brand/25 sm:p-7 lg:col-span-2">
-          <span aria-hidden="true" className={cn("pointer-events-none absolute -left-16 -top-20 size-64 rounded-full blur-3xl", met ? "bg-leaf/25" : "bg-highlight/20")} />
-          <div className="relative flex flex-col items-center gap-6 text-center sm:flex-row sm:items-center sm:gap-7 sm:text-left">
-            <TargetRing pct={pct} met={met} hasTarget={d.target > 0} />
-
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-side-muted">Weighed in this {d.monthName}</p>
-              <p className="mt-1.5 flex items-baseline justify-center gap-2 sm:justify-start">
-                <span className="font-display tabular text-6xl font-semibold leading-none tracking-tight text-white sm:text-7xl">{tonnesNumber(d.monthKg)}</span>
+          <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-leaf/20 blur-3xl" />
+          <div className="relative flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="flex items-center gap-2 text-sm font-medium text-side-muted">
+                <Boxes className="size-4" aria-hidden="true" /> Wendish stock now
+              </p>
+              <p className="mt-2 flex items-baseline gap-2">
+                <span className="font-display tabular text-6xl font-semibold leading-none tracking-tight text-white">{fmtT(d.stockKg)}</span>
                 <span className="text-xl font-medium text-highlight">tonnes</span>
               </p>
-              {d.target > 0 ? (
-                <p className={cn("mt-4 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold", met ? "bg-leaf/20 text-[#8ff0c0]" : "bg-white/10 text-white")}>
-                  {met ? <Trophy className="size-4" aria-hidden="true" /> : <TrendingUp className="size-4" aria-hidden="true" />}
-                  {met
-                    ? over > 0
-                      ? `Target met, ${fmt(over)} ${unit(over)} over`
-                      : "Target met"
-                    : `${fmt(toGo)} ${unit(toGo)} to go`}
-                </p>
-              ) : (
-                <p className="mt-4 text-sm text-side-ink">
-                  No monthly target yet.{" "}
-                  <Link href="/settings" className="font-semibold text-white underline underline-offset-4">
-                    Set one in Settings
-                  </Link>{" "}
-                  to track progress here.
-                </p>
-              )}
+              <p className="mt-2 text-sm text-side-muted">
+                {d.stockRows.length === 0
+                  ? "Nothing in stock yet."
+                  : `${d.stockRows.length} ${d.stockRows.length === 1 ? "mineral" : "minerals"}${d.rawKg > 0.0005 ? `, ${fmtT(d.rawKg)} t of it still as bought` : ""}`}
+              </p>
             </div>
+            <Link
+              href="/stock"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-white/20"
+            >
+              Open stock <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
           </div>
 
-          {d.target > 0 && (
-            <div className="relative mt-7">
-              {/* The track is the whole month's target; past it, the bar stays full and the extra is named above. */}
-              <div className="h-2.5 overflow-hidden rounded-full bg-white/10" role="presentation">
-                <div
-                  className={cn("h-full rounded-full bg-gradient-to-r", met ? "from-highlight via-leaf to-[#8ff0c0]" : "from-highlight to-brand")}
-                  style={{ width: `${Math.max(Math.min(pct, 100), pct > 0 ? 3 : 0)}%` }}
-                />
-              </div>
-              <dl className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
-                {[
-                  { label: "Monthly target", value: `${fmt(d.target)} t` },
-                  met ? { label: "Reached", value: `${pct >= 1000 ? `${fmt(Math.round(pct / 100))}×` : `${Math.round(pct)}%`}` } : { label: "Still to weigh in", value: `${fmt(toGo)} t` },
-                  met ? { label: `Days left in ${d.monthName}`, value: String(d.daysLeft) } : { label: `Needed each day (${d.daysLeft} left)`, value: `${fmt(toGo / Math.max(d.daysLeft, 1))} t` },
-                ].map((t) => (
-                  <div key={t.label} className="rounded-2xl border border-white/10 bg-white/[0.06] px-3 py-2.5 text-left sm:px-4 sm:py-3">
-                    <dt className="text-[11px] leading-tight text-side-muted sm:text-xs">{t.label}</dt>
-                    <dd className="font-display tabular mt-1 text-lg font-semibold leading-none text-white sm:text-xl">{t.value}</dd>
-                  </div>
-                ))}
-              </dl>
+          {shownStock.length > 0 ? (
+            <ul className="relative mt-6 grid gap-3 sm:grid-cols-2 sm:gap-x-6">
+              {shownStock.map((row) => {
+                const rawPart = Math.min(d.rawBy.get(row.mineral_id) ?? 0, row.on_hand_kg);
+                return (
+                  <li key={row.mineral_id}>
+                    <Link href={`/stock?mineral=${row.mineral_id}`} className="group block">
+                      <span className="flex items-baseline justify-between gap-3 text-sm">
+                        <span className="truncate font-medium text-white group-hover:underline">{row.name}</span>
+                        <span className="font-display tabular shrink-0 font-semibold text-white">{fmtT(row.on_hand_kg)} t</span>
+                      </span>
+                      <span className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-white/10">
+                        <span className="h-full bg-gradient-to-r from-highlight to-leaf" style={{ width: `${((row.on_hand_kg - rawPart) / maxStock) * 100}%` }} />
+                        <span className="h-full bg-highlight/45" style={{ width: `${(rawPart / maxStock) * 100}%` }} />
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className="relative mt-6 flex flex-wrap gap-2">
+              <LinkButton href="/purchases/new">
+                <Plus className="size-4" aria-hidden="true" /> Record a purchase
+              </LinkButton>
             </div>
           )}
+          {d.stockRows.length > shownStock.length && (
+            <p className="relative mt-3 text-xs text-side-muted">and {d.stockRows.length - shownStock.length} more in Stock</p>
+          )}
+          {d.rawKg > 0.0005 && (
+            <p className="relative mt-3 flex items-center gap-3 text-xs text-side-muted">
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-4 rounded-full bg-gradient-to-r from-highlight to-leaf" /> Ready to sell
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-4 rounded-full bg-highlight/45" /> As bought, not separated
+              </span>
+            </p>
+          )}
+
+          <Link
+            href="/stock?tab=customers"
+            className="relative mt-6 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 transition hover:bg-white/10"
+          >
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-highlight">
+              <Warehouse className="size-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-white">Customers&apos; goods in the shed</span>
+              <span className="block text-xs text-side-muted">
+                {!d.stockReady
+                  ? "Needs the latest database update"
+                  : d.heldKg > 0.0005
+                    ? `For ${d.heldCustomers} ${d.heldCustomers === 1 ? "customer" : "customers"}, until collected or bought`
+                    : "Nothing held for customers right now"}
+              </span>
+            </span>
+            <span className="font-display tabular shrink-0 text-xl font-semibold text-white">{fmtT(d.heldKg)} t</span>
+          </Link>
         </section>
 
-        <section className="rounded-2xl border border-line bg-surface p-6 shadow-card">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-medium text-muted">Clean weight streak</p>
-            <span className={cn("grid size-9 place-items-center rounded-xl", d.streak > 0 ? "bg-copper/12 text-copper" : "bg-muted/10 text-muted")}>
-              <Flame className="size-[18px]" aria-hidden="true" />
-            </span>
-          </div>
-          <p className="mt-3 flex items-baseline gap-1.5">
-            <span className="font-display tabular text-6xl font-semibold leading-none">{d.streak}</span>
-            <span className="text-sm font-medium text-muted">{d.streak === 1 ? "delivery" : "deliveries"} in a row</span>
+        {/* The month's tonnage against the target. */}
+        <section className="relative flex flex-col overflow-hidden rounded-3xl border border-line bg-surface p-6 shadow-card">
+          <p className="text-sm font-medium text-muted">Weighed in this {d.monthName}</p>
+          <p className="mt-2 flex items-baseline gap-1.5">
+            <span className="font-display tabular text-5xl font-semibold leading-none">{fmtT(d.monthKg)}</span>
+            <span className="text-sm font-medium text-muted">tonnes</span>
           </p>
-          <p className="mt-3 text-sm text-muted">
-            {d.streak > 0
-              ? "Separated deliveries whose weights added up, counted back from the latest."
-              : "Starts counting when a separated delivery's weights add up within the tolerance."}
-          </p>
+          {d.target > 0 ? (
+            <>
+              <div className="mt-5 flex items-center gap-5">
+                <TargetRing pct={pct} met={met} />
+                <dl className="grid gap-2.5 text-sm">
+                  <div>
+                    <dt className="text-xs text-muted">Monthly target</dt>
+                    <dd className="font-display tabular text-lg font-semibold">{fmt(d.target)} t</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted">{met ? "Over the target" : `Still to go, ${d.daysLeft} ${d.daysLeft === 1 ? "day" : "days"} left`}</dt>
+                    <dd className={cn("font-display tabular text-lg font-semibold", met && "text-ok")}>{met ? `${fmt(monthTonnes - d.target)} t` : `${fmt(toGo)} t`}</dd>
+                  </div>
+                </dl>
+              </div>
+              {!met && <p className="mt-4 text-xs text-muted">About {fmt(toGo / Math.max(d.daysLeft, 1))} t a day reaches it.</p>}
+            </>
+          ) : (
+            <p className="mt-5 rounded-2xl bg-surface-2 px-4 py-3 text-sm text-muted">
+              No monthly target yet.{" "}
+              <Link href="/settings" className="font-semibold text-brand hover:underline">
+                Set one in Settings
+              </Link>{" "}
+              to track progress here.
+            </p>
+          )}
+          <ul className="mt-auto grid gap-2 pt-5">
+            {[
+              { icon: Factory, label: "From customers", v: d.monthCustomer, href: "/lots", tone: "bg-slate/12 text-slate" },
+              { icon: ShoppingCart, label: "Bought by Wendish", v: d.monthOwn, href: "/purchases", tone: "bg-leaf/12 text-ok" },
+            ].map((t) => (
+              <li key={t.label}>
+                <Link href={t.href} className="flex items-center gap-3 rounded-2xl bg-surface-2 px-3.5 py-2.5 transition hover:bg-brand/8">
+                  <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", t.tone)}>
+                    <t.icon className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1 text-sm">
+                    <span className="block font-medium">{t.label}</span>
+                    <span className="block text-xs text-muted">
+                      {t.v.count} {t.v.count === 1 ? "load" : "loads"} this month
+                    </span>
+                  </span>
+                  <span className="font-display tabular shrink-0 font-semibold">{fmtT(t.v.kg)} t</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       </div>
 
       <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={Truck} tone="slate" label="Goods in process" value={String(d.openCount)} hint="Received, in separation or awaiting settlement" href="/lots" />
-        <StatCard icon={Boxes} tone="brand" label="Wendish stock" value={tonnesNumber(d.stockKg)} unit="tonnes" hint="All minerals on hand" href="/stock" />
         <StatCard
-          icon={AlertTriangle}
-          tone={d.flagged ? "danger" : "ok"}
-          label="Weight check flags"
-          value={String(d.flagged)}
-          hint={d.flagged ? "Deliveries with weight unaccounted for" : "Every separated delivery adds up"}
-          href="/lots?show=all"
+          icon={Truck}
+          tone="slate"
+          label="Customer goods in process"
+          value={String(d.openCount)}
+          unit={d.openCount === 1 ? "delivery" : "deliveries"}
+          hint={d.openCount ? `${fmtT(d.openKg)} t received, in separation or awaiting settlement` : "Nothing waiting on the shed"}
+          href="/lots"
+        />
+        <StatCard
+          icon={Handshake}
+          tone="ok"
+          label={`Sold in ${d.monthName}`}
+          value={fmtT(d.soldKg)}
+          unit="tonnes"
+          hint={r ? `${formatMoney(r.totals.sales)} received from sales` : "From Wendish stock"}
+          href="/sales"
         />
         <StatCard
           icon={Wallet}
           tone="plum"
           label="Owed to Wendish"
           value={d.moneyReady ? formatMoney(d.owedIn) : "—"}
-          hint={d.moneyReady ? `Wendish owes ${formatMoney(d.owedOut)}` : "Run the Phase 2 database file to switch this on"}
+          hint={d.moneyReady ? `Wendish owes ${formatMoney(d.owedOut)}` : "Needs the money database update"}
           href="/invoices"
+        />
+        <StatCard
+          icon={AlertTriangle}
+          tone={d.flagged ? "danger" : "ok"}
+          label="Weight check"
+          value={d.flagged ? String(d.flagged) : "Clean"}
+          unit={d.flagged ? (d.flagged === 1 ? "flag" : "flags") : undefined}
+          hint={d.flagged ? "Deliveries with weight unaccounted for" : d.streak ? `${d.streak} separated in a row added up` : "Every separated delivery adds up"}
+          href="/lots?show=all"
         />
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-3">
-        <Card title="Latest goods in" className="lg:col-span-2" actions={<Link href="/lots" className="text-sm font-medium text-brand hover:underline">See all</Link>}>
+        <Card
+          title="Latest goods"
+          description="Customers' deliveries and Wendish purchases, newest first"
+          className="lg:col-span-2"
+          actions={
+            <Link href="/lots" className="text-sm font-medium text-brand hover:underline">
+              See all
+            </Link>
+          }
+        >
           {d.recent.length === 0 ? (
             <div className="flex flex-col items-center px-6 py-10 text-center">
               <WeighbridgeArt className="w-full max-w-sm" />
               <p className="font-display mt-5 text-xl font-semibold">The scale is clear</p>
-              <p className="mx-auto mt-1 max-w-sm text-sm text-muted">
-                When a truck is weighed in, it shows up here with its tonnage and where it has got to.
-              </p>
-              <ol className="mt-5 flex flex-wrap justify-center gap-2 text-xs font-medium text-muted">
-                {["Weigh in", "Separate", "Settle"].map((step, i) => (
-                  <li key={step} className="flex items-center gap-1.5 rounded-full border border-line bg-surface-2 py-1 pl-1 pr-3">
-                    <span className="grid size-5 place-items-center rounded-full bg-brand text-[11px] text-brand-ink">{i + 1}</span>
-                    {step}
-                  </li>
-                ))}
-              </ol>
-              <LinkButton href="/lots/new" className="mt-6">
-                <Plus className="size-4" aria-hidden="true" /> Record the first delivery
-              </LinkButton>
+              <p className="mx-auto mt-1 max-w-sm text-sm text-muted">Each load shows here with what it is, whose it is and where it has got to.</p>
+              <div className="mt-6 flex flex-wrap justify-center gap-2">
+                <LinkButton href="/lots/new">
+                  <Plus className="size-4" aria-hidden="true" /> Receive a customer&apos;s goods
+                </LinkButton>
+                <LinkButton href="/purchases/new" variant="secondary">
+                  <ShoppingCart className="size-4" aria-hidden="true" /> Record a purchase
+                </LinkButton>
+              </div>
             </div>
           ) : (
-            <>
-              <ul className="divide-y divide-line">
-                {d.recent.map((l) => (
+            <ul className="divide-y divide-line">
+              {d.recent.map((l) => {
+                const own = l.source === "own_purchase";
+                const who = own ? (l.supplier_id ? d.suppliers.get(l.supplier_id) : null) : l.customer?.name;
+                const now = whereNow(l);
+                return (
                   <li key={l.id}>
-                    <Link href={`/lots/${l.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5 transition hover:bg-surface-2">
-                      <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-slate/12 text-slate sm:grid">
-                        <Truck className="size-5" aria-hidden="true" />
+                    <Link href={goodsHref(l)} className="flex items-start gap-3 px-4 py-3.5 transition hover:bg-surface-2 sm:items-center sm:gap-4 sm:px-5">
+                      <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", own ? "bg-leaf/12 text-ok" : "bg-slate/12 text-slate")}>
+                        {own ? <ShoppingCart className="size-5" aria-hidden="true" /> : <Factory className="size-5" aria-hidden="true" />}
                       </span>
-                      <div className="min-w-0 flex-1 basis-48">
-                        <p className="text-[15px] font-semibold sm:truncate">
-                          {l.lot_no} <span className="font-normal text-muted">from {l.source === "own_purchase" ? "Wendish stock" : (l.customer?.name ?? "customer")}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[15px] font-semibold leading-snug">
+                          {l.mineral?.name ?? "Goods"}{" "}
+                          <span className="font-normal text-muted">{own ? (who ? `bought from ${who}` : "bought by Wendish") : `from ${who ?? "a customer"}`}</span>
                         </p>
-                        <p className="text-xs text-muted">
-                          {formatDate(l.arrival_date)}
+                        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                          <Journey step={now.step} />
+                          <span className="font-medium text-ink/80">{now.text}</span>
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted">
+                          {l.lot_no} · {formatDate(l.arrival_date)}
                           {l.arrival_time ? ` at ${formatTime(l.arrival_time)}` : ""}
                         </p>
                       </div>
-                      <p className="font-display tabular whitespace-nowrap text-lg font-semibold">{tonnesNumber(l.net_kg)} t</p>
-                      <Badge tone={statusTone[l.status]}>{statusLabels[l.status]}</Badge>
+                      <div className="flex shrink-0 flex-col items-end gap-1.5">
+                        <span className="font-display tabular whitespace-nowrap text-lg font-semibold leading-none">{fmtT(l.net_kg)} t</span>
+                        <Badge tone={own ? "ok" : statusTone[l.status]}>{own ? "Wendish" : statusLabels[l.status]}</Badge>
+                      </div>
                     </Link>
                   </li>
-                ))}
-              </ul>
-              {d.recent.length < 5 && (
-                <div className="border-t border-line p-4">
-                  <Link
-                    href="/lots/new"
-                    className="flex items-center gap-4 rounded-xl border-2 border-dashed border-line px-4 py-4 text-sm text-muted transition hover:border-brand/50 hover:text-ink"
-                  >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
-                      <Plus className="size-5" aria-hidden="true" />
-                    </span>
-                    <span>
-                      <span className="block text-[15px] font-semibold text-ink">Next truck</span>
-                      Weigh in the next load and it lands here.
-                    </span>
-                    <WeighbridgeArt className="ml-auto hidden h-14 w-auto opacity-70 sm:block" />
-                  </Link>
-                </div>
-              )}
-            </>
+                );
+              })}
+            </ul>
           )}
         </Card>
 
-        <Card title="Milestones" description={`${earned} of ${milestones.length} reached`}>
-          <ul className="grid grid-cols-2 gap-3 p-5">
+        <Card
+          title="Goods movement"
+          description="Latest ins and outs of Wendish stock"
+          actions={
+            <Link href="/stock" className="text-sm font-medium text-brand hover:underline">
+              Track all
+            </Link>
+          }
+        >
+          {!d.stockReady ? (
+            <p className="px-5 py-6 text-sm text-warn">Needs the latest database update.</p>
+          ) : d.moves.length === 0 ? (
+            <p className="px-5 py-8 text-center text-sm text-muted">Purchases, separation, buy-outs and sales show here as they happen.</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {d.moves.map((m, i) => {
+                const up = Number(m.kg) > 0;
+                const ref = m.lot_no ?? m.sale_no;
+                return (
+                  <li key={`${m.kind}-${m.lot_id ?? m.sale_id ?? ""}-${m.mineral_id}-${i}`} className="flex items-start gap-3 px-4 py-3 sm:px-5">
+                    <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg", up ? "bg-ok/10 text-ok" : "bg-danger/10 text-danger")}>
+                      {up ? <ArrowDownLeft className="size-4" aria-hidden="true" /> : <ArrowUpRight className="size-4" aria-hidden="true" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">{m.mineral_name}</span>
+                      <span className="block truncate text-xs text-muted">
+                        {moveText(m)}
+                      </span>
+                      <span className="block text-xs text-muted">
+                        {formatDate(m.moved_on)}
+                        {ref ? ` · ${ref}` : ""}
+                      </span>
+                    </span>
+                    <span className={cn("font-display tabular shrink-0 whitespace-nowrap text-sm font-semibold", up ? "text-ok" : "text-danger")}>
+                      {up ? "+" : "−"}
+                      {formatKg(Math.abs(Number(m.kg)))}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-3">
+        {r ? (
+          <Card
+            title={`Money in ${d.monthName}`}
+            description="Counted on the day money actually moved"
+            className="lg:col-span-2"
+            actions={
+              <Link href="/reports" className="text-sm font-medium text-brand hover:underline">
+                Full report
+              </Link>
+            }
+          >
+            <div className="grid gap-3 p-5 sm:grid-cols-3">
+              {[
+                { label: "Money in", value: r.income, tone: "text-ok" },
+                { label: "Money out", value: r.costs, tone: "text-copper" },
+                { label: r.operating >= 0 ? "Ahead by" : "Short by", value: Math.abs(r.operating), tone: r.operating >= 0 ? "text-ok" : "text-danger" },
+              ].map((t) => (
+                <div key={t.label} className="rounded-2xl border border-line bg-surface-2 px-4 py-3">
+                  <p className="text-xs text-muted">{t.label}</p>
+                  <p className={cn("font-display tabular mt-1 text-2xl font-semibold leading-none", t.tone)}>{formatMoney(t.value)}</p>
+                </div>
+              ))}
+            </div>
+            <dl className="grid gap-x-8 border-t border-line px-5 py-4 text-sm sm:grid-cols-2">
+              {[
+                ["Separation fees received", r.totals.fees],
+                ["Mineral sales received", r.totals.sales],
+                ["Ore and minerals bought", r.totals.ore],
+                ["Running expenses", r.totals.expenses],
+                ["Salaries and daily labour", r.totals.salaries + r.totals.wages],
+                ["Paid to investors", r.totals.investor_payout + r.totals.investor_back],
+              ].map(([label, value]) => (
+                <div key={label as string} className="flex items-baseline justify-between gap-3 border-b border-line/60 py-2 last:border-0 sm:[&:nth-last-child(2)]:border-0">
+                  <dt className="text-muted">{label}</dt>
+                  <dd className="tabular font-semibold">{formatMoney(value as number)}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="border-t border-line px-5 py-4">
+              <p className="text-xs font-medium text-muted">Who paid Wendish the most this month</p>
+              {r.topPayers.length === 0 ? (
+                <p className="mt-2 text-sm text-muted">No money received yet this month.</p>
+              ) : (
+                <ol className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {r.topPayers.slice(0, 4).map(([name, amount], i) => (
+                    <li key={name} className="flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2 text-sm">
+                      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-brand/12 text-xs font-semibold text-brand">{i + 1}</span>
+                      <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
+                      <span className="tabular shrink-0 font-semibold">{formatMoney(amount)}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </Card>
+        ) : null}
+
+        <Card title="Milestones" description={`${earned} of ${milestones.length} reached`} className={r ? undefined : "lg:col-span-3"}>
+          <ul className={cn("grid grid-cols-2 gap-3 p-5", !r && "sm:grid-cols-3 lg:grid-cols-6")}>
             {milestones.map((m) => (
-              <li
-                key={m.label}
-                className={cn(
-                  "rounded-xl border p-3",
-                  m.earned ? "border-accent/50 bg-accent/10" : "border-dashed border-line",
-                )}
-              >
+              <li key={m.label} className={cn("rounded-xl border p-3", m.earned ? "border-accent/50 bg-accent/10" : "border-dashed border-line")}>
                 <span className={cn("grid size-8 place-items-center rounded-full", m.earned ? "bg-accent text-white" : "bg-muted/10 text-muted")}>
                   {m.earned ? <Award className="size-4" aria-hidden="true" /> : <Lock className="size-3.5" aria-hidden="true" />}
                 </span>
@@ -436,6 +715,12 @@ export default async function DashboardPage() {
               </li>
             ))}
           </ul>
+          {d.streak > 0 && (
+            <p className="flex items-center gap-2 border-t border-line px-5 py-3 text-sm text-muted">
+              <Flame className="size-4 text-copper" aria-hidden="true" />
+              Clean weight streak: <span className="font-semibold text-ink">{d.streak}</span>
+            </p>
+          )}
         </Card>
       </div>
 

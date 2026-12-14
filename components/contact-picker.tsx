@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, UserPlus, X } from "lucide-react";
+import { Check, ChevronDown, Pencil, Search, UserPlus, X } from "lucide-react";
 import { inputClass } from "@/components/ui";
 import { patterns, hints } from "@/lib/validation";
 import { cn } from "@/lib/utils";
@@ -58,6 +58,8 @@ export function ContactPicker({
   const [chosen, setChosen] = useState<ContactOption | null>(start ?? null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  // After "Add a new …" is tapped: the box is cleared and asks for the new name.
+  const [adding, setAdding] = useState(false);
   const listId = useId();
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -87,14 +89,22 @@ export function ContactPicker({
   const clear = () => {
     setChosen(null);
     setText("");
+    setAdding(false);
     setOpen(true);
+    input.current?.focus();
+  };
+  const startAdding = () => {
+    setChosen(null);
+    setText("");
+    setAdding(true);
+    setOpen(false);
     input.current?.focus();
   };
 
   // Choices shown: the matches, then "Add …" for a new name.
-  const options: ({ kind: "contact"; c: ContactOption } | { kind: "new" })[] = [
+  const options: ({ kind: "contact"; c: ContactOption } | { kind: "new" } | { kind: "start" })[] = [
     ...matches.map((c) => ({ kind: "contact" as const, c })),
-    ...(isNew ? [{ kind: "new" as const }] : []),
+    isNew ? { kind: "new" as const } : { kind: "start" as const },
   ];
 
   const onKey = (ev: React.KeyboardEvent<HTMLInputElement>) => {
@@ -109,6 +119,7 @@ export function ContactPicker({
       ev.preventDefault();
       const o = options[Math.min(active, options.length - 1)];
       if (o.kind === "contact") pick(o.c);
+      else if (o.kind === "start") startAdding();
       else setOpen(false);
     } else if (ev.key === "Escape") {
       setOpen(false);
@@ -144,18 +155,23 @@ export function ContactPicker({
           pattern={isNew ? patterns.name : undefined}
           title={isNew ? hints.name : undefined}
           value={text}
-          placeholder={placeholder ?? "Type a name or pick one"}
+          placeholder={adding ? `New ${roleName}'s name` : (placeholder ?? "Type a name…")}
           onChange={(ev) => {
             setText(ev.target.value);
             setChosen(null);
+            if (!ev.target.value) setAdding(false);
             setOpen(true);
             setActive(0);
           }}
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 120)}
           onKeyDown={onKey}
-          className={cn(inputClass, "pr-16", picked && "font-semibold")}
+          className={cn(inputClass, "pl-10 pr-16", picked && "font-semibold", adding && !text && "ring-2 ring-brand/40")}
         />
+        {/* A search glass, or a pencil while a new name is being typed, so it is plain the box takes typing. */}
+        <span className="pointer-events-none absolute left-3 top-1/2 mt-[3px] -translate-y-1/2 text-muted">
+          {adding || isNew ? <Pencil className="size-4 text-brand" aria-hidden="true" /> : <Search className="size-4" aria-hidden="true" />}
+        </span>
         <span className="absolute inset-y-0 right-2 mt-1.5 flex items-center gap-0.5">
           {text && (
             <button type="button" onClick={clear} aria-label="Clear" className="grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink">
@@ -181,8 +197,14 @@ export function ContactPicker({
           <ul
             id={listId}
             role="listbox"
-            className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-xl shadow-ink/10"
+            className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-xl shadow-ink/10"
           >
+            {!query && (
+              <li role="presentation" className="flex items-center gap-2 px-3 pb-1.5 pt-2 text-xs font-medium text-muted">
+                <Search className="size-3.5 shrink-0" aria-hidden="true" />
+                Type in the box to search, or to add someone new
+              </li>
+            )}
             {options.map((o, i) =>
               o.kind === "contact" ? (
                 <li
@@ -202,6 +224,23 @@ export function ContactPicker({
                     </span>
                   </span>
                   {picked?.id === o.c.id && <Check className="size-4 shrink-0 text-brand" aria-hidden="true" />}
+                </li>
+              ) : o.kind === "start" ? (
+                <li
+                  key="start"
+                  role="option"
+                  aria-selected={false}
+                  onMouseDown={(ev) => ev.preventDefault()}
+                  onMouseEnter={() => setActive(i)}
+                  onClick={startAdding}
+                  className={cn(
+                    // Pinned to the bottom of the list, so it stays in sight however many contacts there are.
+                    "sticky -bottom-1 -mx-1 -mb-1 mt-1 flex cursor-pointer items-center gap-2.5 border-t border-line px-4 py-3 font-semibold text-brand",
+                    i === active ? "bg-surface-2" : "bg-surface",
+                  )}
+                >
+                  <UserPlus className="size-4 shrink-0" aria-hidden="true" />
+                  {query ? `Not ${text.trim()}? Add a new ${roleName}` : `Add a new ${roleName}`}
                 </li>
               ) : (
                 <li
@@ -227,6 +266,11 @@ export function ContactPicker({
       {error ? (
         <span role="alert" className="mt-1.5 block text-xs font-normal text-danger">
           {error}
+        </span>
+      ) : adding && !text ? (
+        <span className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-brand">
+          <Pencil className="size-3.5" aria-hidden="true" />
+          Type the new {roleName}&apos;s name in the box above.
         </span>
       ) : isNew ? (
         <div className="mt-2.5 rounded-xl border border-brand/25 bg-brand/[0.06] p-3">
