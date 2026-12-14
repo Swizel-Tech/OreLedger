@@ -25,7 +25,7 @@ import { canUse, getAccess } from "@/lib/access";
 import { loadReport, resolvePeriod } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/server";
 import { goodsHref, movementLabels, statusLabels, statusTone, type LotSettlement, type LotSource, type LotStatus, type StockMovement } from "@/lib/types";
-import { cn, formatDate, formatKg, formatMoney, formatTime, todayISO, tonnesNumber } from "@/lib/utils";
+import { cn, formatDate, formatMoney, formatTime, todayISO, tonnesNumber } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -41,6 +41,9 @@ type LotRow = {
   settlement: LotSettlement | null;
   supplier_id: string | null;
   collected_at: string | null;
+  created_at: string;
+  separated_on: string | null;
+  separated_at: string | null;
   customer: { name: string } | null;
   mineral: { name: string } | null;
 };
@@ -73,6 +76,48 @@ function whereNow(l: LotRow): { text: string; step: number } {
 const summarise = (rows: LotRow[]) => ({ count: rows.length, kg: rows.reduce((sum, l) => sum + Number(l.net_kg), 0) });
 
 /** One stock movement as a short sentence: "Bought from Jos Minerals", "Sold to Kano Metals". */
+type Move = {
+  key: string;
+  date: string;
+  at: string;
+  mineral: string;
+  text: string;
+  ref: string | null;
+  kg: number;
+  tone: "in" | "out" | "customer";
+  href: string | null;
+};
+
+// One timeline for everything that moves: Wendish stock in and out, plus customers'
+// goods arriving at the shed, being separated and being collected.
+function goodsMoves(stock: StockMovement[], customerLots: LotRow[]): Move[] {
+  const out: Move[] = stock.map((m, i) => ({
+    key: `s-${m.kind}-${m.lot_id ?? m.sale_id ?? ""}-${m.mineral_id}-${i}`,
+    date: m.moved_on,
+    at: m.moved_at ?? "",
+    mineral: m.mineral_name ?? "Goods",
+    text: moveText(m),
+    ref: m.lot_no ?? m.sale_no ?? null,
+    kg: Number(m.kg),
+    tone: Number(m.kg) > 0 ? "in" : "out",
+    href: m.lot_id ? goodsHref({ id: m.lot_id, source: m.own_goods ? "own_purchase" : "customer" }) : m.sale_id ? "/sales" : null,
+  }));
+  for (const l of customerLots.slice(0, 40)) {
+    const who = l.customer?.name ?? "a customer";
+    const mineral = l.mineral?.name ?? "Goods";
+    const href = goodsHref(l);
+    out.push({ key: `r-${l.id}`, date: l.arrival_date, at: l.created_at, mineral, text: `Received from ${who}, into the shed`, ref: l.lot_no, kg: Number(l.net_kg), tone: "customer", href });
+    if (l.separated_on && l.settlement !== "raw_buyout") {
+      out.push({ key: `p-${l.id}`, date: l.separated_on, at: l.separated_at ?? "", mineral, text: `Separated for ${who}`, ref: l.lot_no, kg: Number(l.net_kg), tone: "customer", href });
+    }
+    if (l.collected_at) {
+      out.push({ key: `c-${l.id}`, date: l.collected_at.slice(0, 10), at: l.collected_at, mineral, text: `Collected by ${who}, left the shed`, ref: l.lot_no, kg: Number(l.net_kg), tone: "out", href });
+    }
+  }
+  out.sort((a, b) => (a.date === b.date ? (b.at > a.at ? 1 : b.at < a.at ? -1 : 0) : a.date < b.date ? 1 : -1));
+  return out.slice(0, 8);
+}
+
 function moveText(m: StockMovement) {
   const who = m.party_name;
   switch (m.kind) {
@@ -104,7 +149,7 @@ async function load() {
     supabase
       .from("lots")
       .select(
-        "id, lot_no, arrival_date, arrival_time, net_kg, status, source, settlement, supplier_id, collected_at, customer:parties!lots_customer_id_fkey(name), mineral:minerals(name)",
+        "id, lot_no, arrival_date, arrival_time, net_kg, status, source, settlement, supplier_id, collected_at, created_at, separated_on, separated_at, customer:parties!lots_customer_id_fkey(name), mineral:minerals(name)",
       )
       .neq("status", "void")
       .order("arrival_date", { ascending: false })
@@ -113,7 +158,7 @@ async function load() {
     supabase.from("stock_on_hand").select("*"),
     supabase.from("stock_raw_on_hand").select("mineral_id, kg"),
     supabase.from("customer_stock").select("customer_id, customer_name, kg"),
-    supabase.from("stock_movements").select("*").order("moved_on", { ascending: false }).order("moved_at", { ascending: false }).limit(6),
+    supabase.from("stock_movements").select("*").order("moved_on", { ascending: false }).order("moved_at", { ascending: false }).limit(10),
     supabase.from("stock_movements").select("kg, kind, moved_on").eq("kind", "sold").gte("moved_on", monthStart),
     supabase.from("lot_weight_check").select("lot_no, flagged").not("flagged", "is", null).order("lot_no", { ascending: false }).limit(200),
     supabase.from("invoice_summary").select("direction, balance").is("voided_at", null).gt("balance", 0.004),
@@ -155,9 +200,10 @@ async function load() {
   const todays = all.filter((l) => l.arrival_date === today);
   const monthKg = all.filter((l) => l.arrival_date >= monthStart).reduce((sum, l) => sum + Number(l.net_kg), 0);
 
-  // Supplier names for the latest purchases.
-  const recent = all.slice(0, 7);
-  const supplierIds = [...new Set(recent.map((l) => l.supplier_id).filter(Boolean))] as string[];
+  // The latest of each kind, so purchases never get pushed off by a busy week of deliveries.
+  const recentCustomer = customerLots.slice(0, 4);
+  const recentOwn = all.filter((l) => l.source !== "customer").slice(0, 4);
+  const supplierIds = [...new Set(recentOwn.map((l) => l.supplier_id).filter(Boolean))] as string[];
   const suppliers = new Map<string, string>();
   if (supplierIds.length) {
     const { data } = await supabase.from("parties").select("id, name").in("id", supplierIds);
@@ -180,7 +226,8 @@ async function load() {
   return {
     setup,
     seesMoney,
-    recent,
+    recentCustomer,
+    recentOwn,
     suppliers,
     openCount: open.length,
     openKg: open.reduce((sum, l) => sum + Number(l.net_kg), 0),
@@ -196,7 +243,7 @@ async function load() {
     heldKg: heldRows.reduce((sum, h) => sum + Number(h.kg), 0),
     heldCustomers: new Set(heldRows.map((h) => h.customer_id ?? h.customer_name)).size,
     stockReady: !held.error && !moves.error,
-    moves: (moves.data ?? []) as StockMovement[],
+    moves: goodsMoves((moves.data ?? []) as StockMovement[], customerLots),
     soldKg: ((soldMoves.data ?? []) as { kg: number; kind: string; moved_on: string }[])
       .filter((m) => m.kind === "sold" && m.moved_on >= monthStart)
       .reduce((sum, m) => sum + Math.abs(Number(m.kg)), 0),
@@ -540,15 +587,10 @@ export default async function DashboardPage() {
       <div className="mt-5 grid gap-5 lg:grid-cols-3">
         <Card
           title="Latest goods"
-          description="Customers' deliveries and Wendish purchases, newest first"
+          description="The newest customer deliveries and Wendish purchases"
           className="lg:col-span-2"
-          actions={
-            <Link href="/lots" className="text-sm font-medium text-brand hover:underline">
-              See all
-            </Link>
-          }
         >
-          {d.recent.length === 0 ? (
+          {d.recentCustomer.length === 0 && d.recentOwn.length === 0 ? (
             <div className="flex flex-col items-center px-6 py-10 text-center">
               <WeighbridgeArt className="w-full max-w-sm" />
               <p className="font-display mt-5 text-xl font-semibold">The scale is clear</p>
@@ -563,48 +605,34 @@ export default async function DashboardPage() {
               </div>
             </div>
           ) : (
-            <ul className="divide-y divide-line">
-              {d.recent.map((l) => {
-                const own = l.source === "own_purchase";
-                const who = own ? (l.supplier_id ? d.suppliers.get(l.supplier_id) : null) : l.customer?.name;
-                const now = whereNow(l);
-                return (
-                  <li key={l.id}>
-                    <Link href={goodsHref(l)} className="flex items-start gap-3 px-4 py-3.5 transition hover:bg-surface-2 sm:items-center sm:gap-4 sm:px-5">
-                      <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", own ? "bg-leaf/12 text-ok" : "bg-slate/12 text-slate")}>
-                        {own ? <ShoppingCart className="size-5" aria-hidden="true" /> : <Factory className="size-5" aria-hidden="true" />}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[15px] font-semibold leading-snug">
-                          {l.mineral?.name ?? "Goods"}{" "}
-                          <span className="font-normal text-muted">{own ? (who ? `bought from ${who}` : "bought by Wendish") : `from ${who ?? "a customer"}`}</span>
-                        </p>
-                        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-                          <Journey step={now.step} />
-                          <span className="font-medium text-ink/80">{now.text}</span>
-                        </p>
-                        <p className="mt-0.5 text-xs text-muted">
-                          {l.lot_no} · {formatDate(l.arrival_date)}
-                          {l.arrival_time ? ` at ${formatTime(l.arrival_time)}` : ""}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1.5">
-                        <span className="font-display tabular whitespace-nowrap text-lg font-semibold leading-none">{fmtT(l.net_kg)} t</span>
-                        <Badge tone={own ? "ok" : statusTone[l.status]}>{own ? "Wendish" : statusLabels[l.status]}</Badge>
-                      </div>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+            <div>
+              <GoodsGroup
+                title="From customers"
+                href="/lots"
+                empty="No customer goods yet."
+                addHref="/lots/new"
+                addLabel="Receive goods"
+                rows={d.recentCustomer}
+                suppliers={d.suppliers}
+              />
+              <GoodsGroup
+                title="Wendish purchases"
+                href="/purchases"
+                empty="No purchases yet."
+                addHref="/purchases/new"
+                addLabel="Record a purchase"
+                rows={d.recentOwn}
+                suppliers={d.suppliers}
+              />
+            </div>
           )}
         </Card>
 
         <Card
           title="Goods movement"
-          description="Latest ins and outs of Wendish stock"
+          description="Where goods have gone: in, through the shed, and out"
           actions={
-            <Link href="/stock" className="text-sm font-medium text-brand hover:underline">
+            <Link href="/stock" className="whitespace-nowrap text-sm font-medium text-brand hover:underline">
               Track all
             </Link>
           }
@@ -612,31 +640,56 @@ export default async function DashboardPage() {
           {!d.stockReady ? (
             <p className="px-5 py-6 text-sm text-warn">Needs the latest database update.</p>
           ) : d.moves.length === 0 ? (
-            <p className="px-5 py-8 text-center text-sm text-muted">Purchases, separation, buy-outs and sales show here as they happen.</p>
+            <p className="px-5 py-8 text-center text-sm text-muted">Deliveries, purchases, separation, collections and sales show here as they happen.</p>
           ) : (
             <ul className="divide-y divide-line">
-              {d.moves.map((m, i) => {
-                const up = Number(m.kg) > 0;
-                const ref = m.lot_no ?? m.sale_no;
-                return (
-                  <li key={`${m.kind}-${m.lot_id ?? m.sale_id ?? ""}-${m.mineral_id}-${i}`} className="flex items-start gap-3 px-4 py-3 sm:px-5">
-                    <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg", up ? "bg-ok/10 text-ok" : "bg-danger/10 text-danger")}>
-                      {up ? <ArrowDownLeft className="size-4" aria-hidden="true" /> : <ArrowUpRight className="size-4" aria-hidden="true" />}
+              {d.moves.map((m) => {
+                const icon =
+                  m.tone === "in" ? (
+                    <ArrowDownLeft className="size-4" aria-hidden="true" />
+                  ) : m.tone === "out" ? (
+                    <ArrowUpRight className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Factory className="size-4" aria-hidden="true" />
+                  );
+                const body = (
+                  <>
+                    <span
+                      className={cn(
+                        "mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg",
+                        m.tone === "in" ? "bg-ok/10 text-ok" : m.tone === "out" ? "bg-danger/10 text-danger" : "bg-slate/12 text-slate",
+                      )}
+                    >
+                      {icon}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">{m.mineral_name}</span>
-                      <span className="block truncate text-xs text-muted">
-                        {moveText(m)}
-                      </span>
+                      <span className="block truncate text-sm font-semibold">{m.mineral}</span>
+                      <span className="block text-xs text-muted">{m.text}</span>
                       <span className="block text-xs text-muted">
-                        {formatDate(m.moved_on)}
-                        {ref ? ` · ${ref}` : ""}
+                        {formatDate(m.date)}
+                        {m.ref ? ` · ${m.ref}` : ""}
                       </span>
                     </span>
-                    <span className={cn("font-display tabular shrink-0 whitespace-nowrap text-sm font-semibold", up ? "text-ok" : "text-danger")}>
-                      {up ? "+" : "−"}
-                      {formatKg(Math.abs(Number(m.kg)))}
+                    <span
+                      className={cn(
+                        "font-display tabular shrink-0 whitespace-nowrap text-sm font-semibold",
+                        m.tone === "in" ? "text-ok" : m.tone === "out" ? "text-danger" : "text-ink/80",
+                      )}
+                    >
+                      {m.tone === "in" ? "+" : m.tone === "out" && m.kg < 0 ? "−" : ""}
+                      {fmtT(Math.abs(m.kg))} t
                     </span>
+                  </>
+                );
+                return (
+                  <li key={m.key}>
+                    {m.href ? (
+                      <Link href={m.href} className="flex items-start gap-3 px-4 py-3 transition hover:bg-surface-2 sm:px-5">
+                        {body}
+                      </Link>
+                    ) : (
+                      <div className="flex items-start gap-3 px-4 py-3 sm:px-5">{body}</div>
+                    )}
                   </li>
                 );
               })}
@@ -743,5 +796,77 @@ export default async function DashboardPage() {
         </ul>
       )}
     </>
+  );
+}
+
+function GoodsGroup({
+  title,
+  href,
+  empty,
+  addHref,
+  addLabel,
+  rows,
+  suppliers,
+}: {
+  title: string;
+  href: string;
+  empty: string;
+  addHref: string;
+  addLabel: string;
+  rows: LotRow[];
+  suppliers: Map<string, string>;
+}) {
+  return (
+    <section className="border-t border-line first:border-t-0">
+      <div className="flex items-center justify-between gap-3 bg-surface-2/60 px-4 py-2 sm:px-5">
+        <h3 className="text-sm font-semibold text-ink/80">{title}</h3>
+        <Link href={href} className="text-sm font-medium text-brand hover:underline">
+          See all
+        </Link>
+      </div>
+      {rows.length === 0 ? (
+        <p className="px-4 py-4 text-sm text-muted sm:px-5">
+          {empty}{" "}
+          <Link href={addHref} className="font-medium text-brand hover:underline">
+            {addLabel}
+          </Link>
+        </p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {rows.map((l) => {
+            const own = l.source === "own_purchase";
+            const who = own ? (l.supplier_id ? suppliers.get(l.supplier_id) : null) : l.customer?.name;
+            const now = whereNow(l);
+            return (
+              <li key={l.id}>
+                <Link href={goodsHref(l)} className="flex items-start gap-3 px-4 py-3.5 transition hover:bg-surface-2 sm:items-center sm:gap-4 sm:px-5">
+                  <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", own ? "bg-leaf/12 text-ok" : "bg-slate/12 text-slate")}>
+                    {own ? <ShoppingCart className="size-5" aria-hidden="true" /> : <Factory className="size-5" aria-hidden="true" />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] font-semibold leading-snug">
+                      {l.mineral?.name ?? "Goods"}{" "}
+                      <span className="font-normal text-muted">{own ? (who ? `bought from ${who}` : "bought by Wendish") : `from ${who ?? "a customer"}`}</span>
+                    </p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                      <Journey step={now.step} />
+                      <span className="font-medium text-ink/80">{now.text}</span>
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted">
+                      {l.lot_no} · {formatDate(l.arrival_date)}
+                      {l.arrival_time ? ` at ${formatTime(l.arrival_time)}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1.5">
+                    <span className="font-display tabular whitespace-nowrap text-lg font-semibold leading-none">{fmtT(l.net_kg)} t</span>
+                    <Badge tone={own ? "ok" : statusTone[l.status]}>{own ? "Wendish" : statusLabels[l.status]}</Badge>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
