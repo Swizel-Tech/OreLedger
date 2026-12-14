@@ -13,7 +13,7 @@ const IN_GROUPS: LedgerLine["group"][] = ["fees", "sales", "other_in"];
 const OUT_GROUPS: LedgerLine["group"][] = ["ore", "salaries", "wages", "expenses", "other_out", "investor_payout"];
 
 export const outLabels: Partial<Record<LedgerLine["group"], string>> = {
-  ore: "Goods bought",
+  ore: "Goods purchases (with transport and levies)",
   salaries: "Salaries",
   wages: "Daily wages",
   expenses: "Running expenses",
@@ -60,6 +60,8 @@ export async function loadPayback(supabase: Supabase) {
   const capitalTotal = capital.reduce((sum, c) => sum + c.amount, 0);
   const received = lines.filter((l) => l.direction === "in").reduce((sum, l) => sum + l.amount, 0);
   const spentRunning = lines.filter((l) => l.direction === "out").reduce((sum, l) => sum + l.amount, 0);
+  const purchases = lines.filter((l) => l.direction === "out" && l.group === "ore").reduce((sum, l) => sum + l.amount, 0);
+  const running = spentRunning - purchases;
   const spent = capitalTotal + spentRunning;
   const gap = spent - received;
 
@@ -152,6 +154,8 @@ export async function loadPayback(supabase: Supabase) {
     capital,
     capitalTotal,
     spentRunning,
+    purchases,
+    running,
     spent,
     received,
     gap,

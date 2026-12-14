@@ -77,7 +77,8 @@ export default async function PaybackPage() {
           </div>
           <p className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-side-muted">
             <span>
-              Capital {formatMoney(d.capitalTotal)} + money out {formatMoney(d.spentRunning)}
+              Capital {formatMoney(d.capitalTotal)} + goods purchases {formatMoney(d.purchases)}
+              {d.running > 0 ? ` + running costs ${formatMoney(d.running)}` : ""}
             </span>
             <span>{d.countingFrom ? `Counting from ${formatDate(d.countingFrom)}` : "Counting from the first record"}</span>
           </p>
@@ -113,10 +114,27 @@ export default async function PaybackPage() {
               </p>
               <ul className="mt-2 space-y-1.5">
                 <Row label="Capital (land, machines, setup)" value={d.capitalTotal} total={d.spent} tone="spent" />
-                {d.outBy.map(([g, v]) => (
-                  <Row key={g} label={outLabels[g] ?? g} value={v} total={d.spent} tone="spent" />
-                ))}
+                {d.outBy
+                  .filter(([g]) => g === "ore")
+                  .map(([g, v]) => (
+                    <Row key={g} label={outLabels[g] ?? g} value={v} total={d.spent} tone="spent" />
+                  ))}
               </ul>
+              {d.running > 0 && (
+                <>
+                  <p className="mt-4 flex justify-between text-xs font-semibold text-muted">
+                    <span>Running costs</span>
+                    <span className="tabular">{formatMoney(d.running)}</span>
+                  </p>
+                  <ul className="mt-2 space-y-1.5">
+                    {d.outBy
+                      .filter(([g]) => g !== "ore")
+                      .map(([g, v]) => (
+                        <Row key={g} label={outLabels[g] ?? g} value={v} total={d.spent} tone="spent" />
+                      ))}
+                  </ul>
+                </>
+              )}
             </div>
             <div>
               <p className="flex justify-between font-semibold">

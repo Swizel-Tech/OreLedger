@@ -9,10 +9,12 @@ type Month = { month: string; label: string; received: number; spent: number; ca
 export function shortNaira(n: number) {
   const a = Math.abs(n);
   const sign = n < 0 ? "−" : "";
-  if (a >= 1e9) return `${sign}₦${(a / 1e9).toFixed(a >= 1e10 ? 0 : 1).replace(/\.0$/, "")}bn`;
-  if (a >= 1e6) return `${sign}₦${(a / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, "")}m`;
-  if (a >= 1e3) return `${sign}₦${Math.round(a / 1e3)}k`;
-  return `${sign}₦${Math.round(a)}`;
+  // Up to two decimals, never rounded into a different unit: 1,030,000 is ₦1.03m, 500,000 is ₦500k.
+  const trim = (v: number) => v.toLocaleString("en-NG", { maximumFractionDigits: 2 });
+  if (a >= 1e9) return `${sign}₦${trim(a / 1e9)}bn`;
+  if (a >= 1e6) return `${sign}₦${trim(a / 1e6)}m`;
+  if (a >= 1e3) return `${sign}₦${trim(a / 1e3)}k`;
+  return `${sign}₦${trim(a)}`;
 }
 const full = (n: number) => `₦${n.toLocaleString("en-NG", { maximumFractionDigits: 0 })}`;
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-NG", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -174,7 +176,7 @@ export function MonthBars({ months }: { months: Month[] }) {
           <span className="size-2.5 rounded-sm bg-[var(--chart-in)]" /> Money in
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm bg-[var(--chart-spent)]" /> Money out (running costs)
+          <span className="size-2.5 rounded-sm bg-[var(--chart-spent)]" /> Money out (purchases and running costs)
         </span>
       </div>
       <div ref={ref} className="relative select-none">
