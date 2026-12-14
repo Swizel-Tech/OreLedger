@@ -30,6 +30,9 @@
   /* Mineral colours, used to tell figures and categories apart */
   --copper: #c4622d;
   --slate: #4a6fa5;
+  /* Payback charts: total spent and money in (validated for colour-blind separation). */
+  --chart-spent: #1d8fe0;
+  --chart-in: #01a85a;
   --plum: #7a4b8f;
   --side: #0b2545;
   --side-ink: #d9e6f5;
@@ -73,6 +76,8 @@
   --warn: #e5a54a;
   --copper: #e58a57;
   --slate: #8fb0df;
+  --chart-spent: #2a8fd8;
+  --chart-in: #1fae68;
   --plum: #b58bc8;
   --side: #050d18;
   --side-ink: #d9e6f5;

@@ -26,6 +26,7 @@ import {
   Wallet,
   X,
   type LucideIcon,
+  TrendingUp,
 } from "lucide-react";
 import { navItems, type NavItem } from "@/config/app";
 import { NavProgress, RefreshOnReturn } from "@/components/app-feel";
@@ -49,6 +50,7 @@ const icons: Record<string, LucideIcon> = {
   "/investors": Wallet,
   "/parties": Users,
   "/reports": BarChart3,
+  "/payback": TrendingUp,
   "/team": ShieldCheck,
   "/settings": Settings,
 };
@@ -67,6 +69,7 @@ const iconTint: Record<string, string> = {
   "/investors": "text-fuchsia-300",
   "/parties": "text-violet-300",
   "/reports": "text-lime-300",
+  "/payback": "text-emerald-300",
   "/team": "text-yellow-300",
   "/settings": "text-slate-300",
 };

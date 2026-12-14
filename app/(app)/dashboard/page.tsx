@@ -22,6 +22,7 @@ import {
 import { Badge, Card, LinkButton, StatCard } from "@/components/ui";
 import { appConfig } from "@/config/app";
 import { canUse, getAccess } from "@/lib/access";
+import { loadPayback } from "@/lib/payback";
 import { loadReport, resolvePeriod } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/server";
 import { goodsHref, movementLabels, statusLabels, statusTone, type LotSettlement, type LotSource, type LotStatus, type StockMovement } from "@/lib/types";
@@ -143,7 +144,7 @@ async function load() {
   const monthStart = `${today.slice(0, 7)}-01`;
   const seesMoney = canUse(access, "reports");
 
-  const [settings, member, lots, stock, raw, held, moves, soldMoves, checks, invoices, purchases, report] = await Promise.all([
+  const [settings, member, lots, stock, raw, held, moves, soldMoves, checks, invoices, purchases, report, payback] = await Promise.all([
     supabase.from("settings").select("*").maybeSingle(),
     supabase.rpc("is_app_user"),
     supabase
@@ -164,6 +165,7 @@ async function load() {
     supabase.from("invoice_summary").select("direction, balance").is("voided_at", null).gt("balance", 0.004),
     supabase.from("purchase_summary").select("balance").is("voided_at", null).gt("balance", 0.004),
     seesMoney ? loadReport(supabase, resolvePeriod({ period: "month" })).catch(() => null) : Promise.resolve(null),
+    seesMoney ? loadPayback(supabase).catch(() => null) : Promise.resolve(null),
   ]);
 
   const unpaid = (invoices.data ?? []) as { direction: "in" | "out"; balance: number }[];
@@ -255,6 +257,7 @@ async function load() {
     owedOut,
     moneyReady: !invoices.error,
     report,
+    payback: payback && payback.ready ? payback : null,
     target: Number(s.monthly_target_tonnes ?? 0),
     monthName: new Intl.DateTimeFormat(appConfig.locale, { month: "long", timeZone: appConfig.timeZone }).format(new Date()),
     daysLeft: daysLeftInMonth(),
@@ -692,42 +695,55 @@ export default async function DashboardPage() {
       <div className="mt-5 grid gap-5 lg:grid-cols-3">
         {r ? (
           <Card
-            title={`Money in ${d.monthName}`}
-            description="Counted on the day money actually moved"
+            title="Payback"
+            description="Capital and everything spent since, against money coming in"
             className="lg:col-span-2"
             actions={
-              <Link href="/reports" className="text-sm font-medium text-brand hover:underline">
-                Full report
+              <Link href="/payback" className="whitespace-nowrap text-sm font-medium text-brand hover:underline">
+                Track it
               </Link>
             }
           >
-            <div className="grid gap-3 p-5 sm:grid-cols-3">
-              {[
-                { label: "Money in", value: r.income, tone: "text-ok" },
-                { label: "Money out", value: r.costs, tone: "text-copper" },
-                { label: r.operating >= 0 ? "Ahead by" : "Short by", value: Math.abs(r.operating), tone: r.operating >= 0 ? "text-ok" : "text-danger" },
-              ].map((t) => (
-                <div key={t.label} className="rounded-2xl border border-line bg-surface-2 px-4 py-3">
-                  <p className="text-xs text-muted">{t.label}</p>
-                  <p className={cn("font-display tabular mt-1 text-2xl font-semibold leading-none", t.tone)}>{formatMoney(t.value)}</p>
+            {d.payback ? (
+              <div className="p-5">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <p className="text-xs text-muted">{d.payback.gap > 0 ? "Still to recover" : "In profit by"}</p>
+                    <p className={cn("font-display tabular mt-1 text-3xl font-semibold leading-none", d.payback.gap > 0 ? "text-ink" : "text-ok")}>
+                      {formatMoney(Math.abs(d.payback.gap))}
+                    </p>
+                  </div>
+                  <p className="text-sm text-muted">
+                    {d.payback.gap > 0
+                      ? d.payback.paybackMonth
+                        ? `Back by ${d.payback.paybackMonth} at this pace`
+                        : `${d.payback.pct.toLocaleString("en-NG", { maximumFractionDigits: 1 })}% back so far`
+                      : "Capital fully recovered"}
+                  </p>
                 </div>
-              ))}
-            </div>
-            <dl className="grid gap-x-8 border-t border-line px-5 py-4 text-sm sm:grid-cols-2">
-              {[
-                ["Separation fees received", r.totals.fees],
-                ["Mineral sales received", r.totals.sales],
-                ["Ore and minerals bought", r.totals.ore],
-                ["Running expenses", r.totals.expenses],
-                ["Salaries and daily labour", r.totals.salaries + r.totals.wages],
-                ["Paid to investors", r.totals.investor_payout + r.totals.investor_back],
-              ].map(([label, value]) => (
-                <div key={label as string} className="flex items-baseline justify-between gap-3 border-b border-line/60 py-2 last:border-0 sm:[&:nth-last-child(2)]:border-0">
-                  <dt className="text-muted">{label}</dt>
-                  <dd className="tabular font-semibold">{formatMoney(value as number)}</dd>
+                <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-surface-2" role="img" aria-label={`${Math.round(d.payback.pct)}% recovered`}>
+                  <span
+                    className="h-full rounded-full bg-gradient-to-r from-highlight to-leaf"
+                    style={{ width: `${Math.max(Math.min(d.payback.pct, 100), d.payback.received > 0 ? 1 : 0)}%` }}
+                  />
                 </div>
-              ))}
-            </dl>
+                <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+                  {[
+                    { label: "Total spent", value: d.payback.spent, hint: "Capital and all spending since" },
+                    { label: "Money in so far", value: d.payback.received, hint: "Fees, sales and other income" },
+                    { label: `Money in this ${d.monthName}`, value: d.payback.thisMonth.received, hint: r.totals.fees || r.totals.sales ? `Fees ${formatMoney(r.totals.fees)}, sales ${formatMoney(r.totals.sales)}` : "Nothing received yet this month" },
+                  ].map((t) => (
+                    <div key={t.label} className="rounded-2xl border border-line bg-surface-2 px-4 py-3">
+                      <dt className="text-xs text-muted">{t.label}</dt>
+                      <dd className="font-display tabular mt-1 text-xl font-semibold leading-none">{formatMoney(t.value)}</dd>
+                      <dd className="mt-1.5 truncate text-xs text-muted">{t.hint}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ) : (
+              <p className="px-5 py-6 text-sm text-warn">Payback needs the latest database update (20261214000000_payback.sql).</p>
+            )}
             <div className="border-t border-line px-5 py-4">
               <p className="text-xs font-medium text-muted">Who paid Wendish the most this month</p>
               {r.topPayers.length === 0 ? (
