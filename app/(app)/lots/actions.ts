@@ -113,6 +113,17 @@ export async function saveLot(id: string | null, _prev: FormState, formData: For
   const lotId = data?.[0]?.id as string | undefined;
   if (!lotId) return { error: "Not saved. It may be void, or this account may not have access." };
 
+  // Costs added on the delivery (transport, levies, loading) move with its date.
+  if (id) {
+    await supabase
+      .from("expenses")
+      .update({ expense_date: row.arrival_date })
+      .eq("lot_id", lotId)
+      .eq("description", "Cost on goods received")
+      .is("voided_at", null)
+      .neq("expense_date", row.arrival_date);
+  }
+
   // Keep where the separated minerals go in step with how the lot settles.
   if (id && settlement) {
     const sync = await syncOutputs(supabase, lotId, settlement);

@@ -397,6 +397,7 @@ export type Expense = {
   method?: string | null;
   reference?: string | null;
   voided_at: string | null;
+  void_reason?: string | null;
   created_at: string;
 };
 

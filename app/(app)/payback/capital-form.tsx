@@ -6,6 +6,7 @@ import { MoneyInput } from "@/components/money-input";
 import { Button, Field, FormSection, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import { saveCapital, setCountingFrom, voidCapital } from "./actions";
+import { DateInput } from "@/components/date-input";
 
 const kinds = ["Land", "Machines and equipment", "Building and shed work", "Generator and power", "Vehicles", "Installation and setup"];
 
@@ -46,7 +47,7 @@ export function CapitalForm({ today }: { today: string }) {
             <MoneyInput name="amount" required className={inputClass} />
           </Field>
           <Field label="Date paid" required error={e.spent_on?.[0]}>
-            <input name="spent_on" type="date" required max={today} defaultValue={today} className={inputClass} />
+            <DateInput name="spent_on" required max={today} defaultValue={today} className={inputClass} />
           </Field>
           <Field label="Notes" error={e.notes?.[0]} wide>
             <input name="notes" maxLength={300} placeholder="e.g. Second jig from Kaduna" className={inputClass} />
@@ -73,7 +74,7 @@ export function CountingFromForm({ value, today }: { value: string | null; today
   return (
     <form onSubmit={onSubmit} className="flex flex-wrap items-start gap-3">
       <Field label="Count money in and out from" hint="Leave empty to count from the first record.">
-        <input name="payback_from" type="date" max={today} defaultValue={value ?? ""} className={inputClass} />
+        <DateInput name="payback_from" max={today} defaultValue={value ?? ""} className={inputClass} />
       </Field>
       <Button type="submit" variant="secondary" small disabled={pending} className="mt-8">
         {pending ? "Saving…" : "Save date"}

@@ -8,6 +8,7 @@ import { Button, Field, FormSection, LinkButton, inputClass } from "@/components
 import { useFormAction } from "@/components/use-form-action";
 import { formatKg, formatMoney, tonnesNumber } from "@/lib/utils";
 import { saveSale } from "../actions";
+import { DateInput } from "@/components/date-input";
 
 type Stock = { mineral_id: string; name: string; on_hand_kg: number };
 type Line = { key: number; mineral_id: string; weight_kg: string; price_per_kg: string };
@@ -63,7 +64,7 @@ export function SaleForm({ contacts, stock, today }: { contacts: ContactOption[]
               hint="Pick from your contacts, or type a new name and they are added when you save."
             />
             <Field label="Date of sale" required error={e.sale_date?.[0]}>
-              <input name="sale_date" type="date" required max={today} defaultValue={today} className={inputClass} />
+              <DateInput name="sale_date" required max={today} defaultValue={today} className={inputClass} />
             </Field>
           </div>
         </FormSection>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Boxes, Building2, CalendarClock, PartyPopper } from "lucide-react";
+import { Boxes, Building2, Receipt } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { MonthBars, PaybackLine } from "@/components/payback-charts";
 import { Card, td, th } from "@/components/ui";
@@ -28,7 +28,10 @@ export default async function PaybackPage() {
   }
 
   const inProfit = d.gap <= 0;
-  const pct = Math.min(d.pct, 100);
+  // Money in covers the spending since first; whatever is left over pays back the CapEx.
+  const capexBack = Math.min(Math.max(d.received - d.spentRunning, 0), d.capitalTotal);
+  const capexLeft = d.capitalTotal - capexBack;
+  const capexPct = d.capitalTotal > 0 ? (capexBack / d.capitalTotal) * 100 : 0;
 
   return (
     <>
@@ -40,49 +43,63 @@ export default async function PaybackPage() {
       {/* Where it stands. */}
       <section className="side-glass relative overflow-hidden rounded-3xl border border-white/10 p-5 text-side-ink shadow-xl shadow-brand/25 sm:p-7">
         <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 size-64 rounded-full bg-leaf/20 blur-3xl" />
-        <div className="relative flex flex-wrap items-end justify-between gap-6">
-          <div>
+        {/* CapEx on its own, expenditure since beside it. */}
+        <div className="relative grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+          <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.06] p-4 sm:p-5">
             <p className="flex items-center gap-2 text-sm font-medium text-side-muted">
-              {inProfit ? <PartyPopper className="size-4" aria-hidden="true" /> : <CalendarClock className="size-4" aria-hidden="true" />}
-              {inProfit ? `In profit${d.brokeEven ? ` since ${formatDate(d.brokeEven)}` : ""}` : "Still to recover"}
+              <Building2 className="size-4" aria-hidden="true" /> Capital expenditure (CapEx)
             </p>
-            <p className={cn("font-display tabular mt-2 text-[2.6rem] font-semibold leading-none tracking-tight sm:text-5xl", inProfit ? "text-leaf-soft" : "text-white")}>
-              {formatMoney(Math.abs(d.gap))}
-            </p>
-            <p className="mt-2 text-sm text-side-muted">
-              {inProfit ? "Money in has passed everything spent, capital included." : `${d.pct.toLocaleString("en-NG", { maximumFractionDigits: 1 })}% of everything spent has come back.`}
+            <p className="font-display tabular mt-2 text-[1.85rem] font-semibold leading-none tracking-tight text-white sm:text-5xl">{formatMoney(d.capitalTotal)}</p>
+            <p className="mt-1.5 text-xs text-side-muted">Land, machines and setup</p>
+            <div className="mt-5 flex h-2.5 overflow-hidden rounded-full bg-white/10" role="img" aria-label={`${Math.round(capexPct)}% of CapEx recovered`}>
+              <span className="h-full rounded-full bg-gradient-to-r from-highlight to-leaf" style={{ width: `${Math.max(capexPct, capexBack > 0 ? 1 : 0)}%` }} />
+            </div>
+            <p className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm">
+              <span className="text-white">
+                {formatMoney(capexBack)} recovered <span className="text-side-muted">({capexPct.toLocaleString("en-NG", { maximumFractionDigits: 1 })}%)</span>
+              </span>
+              <span className="text-side-muted">{capexLeft > 0 ? `${formatMoney(capexLeft)} to go` : "Fully recovered"}</span>
             </p>
           </div>
-          <dl className="grid grid-cols-2 gap-x-8 gap-y-3 text-sm sm:grid-cols-3">
-            <div>
-              <dt className="text-xs text-side-muted">Total spent</dt>
-              <dd className="font-display tabular text-lg font-semibold text-white">{formatMoney(d.spent)}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-side-muted">Money in</dt>
-              <dd className="font-display tabular text-lg font-semibold text-white">{formatMoney(d.received)}</dd>
-            </div>
-            <div className="col-span-2 sm:col-span-1">
-              <dt className="text-xs text-side-muted">{inProfit ? "Average a month" : "Payback at this pace"}</dt>
-              <dd className="font-display text-lg font-semibold text-white">
-                {inProfit ? formatMoney(d.pace) : d.paybackMonth ?? <span className="text-base font-medium text-side-muted">Not yet: costs are ahead of income</span>}
-              </dd>
-            </div>
-          </dl>
+
+          <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:p-5">
+            <p className="flex items-center gap-2 text-sm font-medium text-side-muted">
+              <Receipt className="size-4" aria-hidden="true" /> Expenditure since
+            </p>
+            <p className="font-display tabular mt-2 text-2xl font-semibold leading-none text-white sm:text-3xl">{formatMoney(d.spentRunning)}</p>
+            <dl className="mt-4 space-y-2 text-sm">
+              <div className="flex justify-between gap-3">
+                <dt className="text-side-muted">Goods purchases</dt>
+                <dd className="tabular font-semibold text-white">{formatMoney(d.purchases)}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-side-muted">Running costs</dt>
+                <dd className="tabular font-semibold text-white">{formatMoney(d.running)}</dd>
+              </div>
+            </dl>
+          </div>
         </div>
 
-        <div className="relative mt-6">
-          <div className="flex h-3 overflow-hidden rounded-full bg-white/10" role="img" aria-label={`${Math.round(d.pct)}% recovered`}>
-            <span className="h-full rounded-full bg-gradient-to-r from-highlight to-leaf" style={{ width: `${Math.max(pct, d.received > 0 ? 1 : 0)}%` }} />
+        <div className="relative mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3">
+            <p className="text-xs text-side-muted">Money in</p>
+            <p className="font-display tabular mt-1 text-xl font-semibold text-leaf-soft">{formatMoney(d.received)}</p>
           </div>
-          <p className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-side-muted">
-            <span>
-              Capital {formatMoney(d.capitalTotal)} + goods purchases {formatMoney(d.purchases)}
-              {d.running > 0 ? ` + running costs ${formatMoney(d.running)}` : ""}
-            </span>
-            <span>{d.countingFrom ? `Counting from ${formatDate(d.countingFrom)}` : "Counting from the first record"}</span>
-          </p>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3">
+            <p className="text-xs text-side-muted">{inProfit ? `In profit${d.brokeEven ? ` since ${formatDate(d.brokeEven)}` : ""}` : "Still to recover overall"}</p>
+            <p className={cn("font-display tabular mt-1 text-xl font-semibold", inProfit ? "text-leaf-soft" : "text-white")}>{formatMoney(Math.abs(d.gap))}</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3">
+            <p className="text-xs text-side-muted">{inProfit ? "Average a month" : "Payback at this pace"}</p>
+            <p className="font-display mt-1 text-xl font-semibold text-white">
+              {inProfit ? formatMoney(d.pace) : d.paybackMonth ?? <span className="text-sm font-medium text-side-muted">Not yet: spending is ahead of income</span>}
+            </p>
+          </div>
         </div>
+        <p className="relative mt-3 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-side-muted">
+          <span>Money in pays for expenditure first; what is left over recovers the CapEx.</span>
+          <span>{d.countingFrom ? `Counting from ${formatDate(d.countingFrom)}` : "Counting from the first record"}</span>
+        </p>
 
         {d.stockAtCost > 0 && (
           <Link

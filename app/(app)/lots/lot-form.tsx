@@ -10,6 +10,7 @@ import type { Lot, LotSource } from "@/lib/types";
 import { cn, formatKg, formatMoney, tonnesNumber } from "@/lib/utils";
 import { hints, patterns } from "@/lib/validation";
 import { saveLot } from "./actions";
+import { DateInput } from "@/components/date-input";
 
 type Option = { id: string; name: string };
 
@@ -134,7 +135,7 @@ export function LotForm({
         <FormSection icon={Scale} tone="brass" title="Weigh-in" description={own ? "What was bought, when it arrived, and what it weighed." : "What arrived, when, and what it weighed."}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Arrival date" required error={e.arrival_date?.[0]}>
-              <input name="arrival_date" type="date" required max={today} defaultValue={lot?.arrival_date ?? today} className={inputClass} />
+              <DateInput name="arrival_date" required max={today} defaultValue={lot?.arrival_date ?? today} className={inputClass} />
             </Field>
             <Field label="Arrival time" required error={e.arrival_time?.[0]}>
               <input name="arrival_time" type="time" required defaultValue={lot?.arrival_time?.slice(0, 5) ?? now} className={inputClass} />

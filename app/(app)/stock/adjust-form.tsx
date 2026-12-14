@@ -5,6 +5,7 @@ import { useFormAction } from "@/components/use-form-action";
 import { MoneyInput } from "@/components/money-input";
 import { Button, Field, inputClass } from "@/components/ui";
 import { addAdjustment } from "./actions";
+import { DateInput } from "@/components/date-input";
 
 export function AdjustForm({ minerals, today }: { minerals: { id: string; name: string; on_hand_kg: number }[]; today: string }) {
   const [mineralId, setMineralId] = useState("");
@@ -35,7 +36,7 @@ export function AdjustForm({ minerals, today }: { minerals: { id: string; name: 
         </select>
       </Field>
       <Field label="Date" error={e.adj_date?.[0]}>
-        <input name="adj_date" type="date" required defaultValue={today} className={inputClass} />
+        <DateInput name="adj_date" required defaultValue={today} className={inputClass} />
       </Field>
       <Field label="Add or remove">
         <select name="direction" value={direction} onChange={(ev) => setDirection(ev.target.value)} className={inputClass}>

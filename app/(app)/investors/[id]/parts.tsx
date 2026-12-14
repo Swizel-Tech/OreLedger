@@ -5,6 +5,7 @@ import { MoneyInput } from "@/components/money-input";
 import { Button, Field, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import { addPayout } from "../actions";
+import { DateInput } from "@/components/date-input";
 
 /** Enter a payout by hand: the profit share once it is known, or an extra payment. */
 export function PayoutForm({ investmentId, today }: { investmentId: string; today: string }) {
@@ -17,13 +18,13 @@ export function PayoutForm({ investmentId, today }: { investmentId: string; toda
         <MoneyInput name="amount_due" required className={inputClass} />
       </Field>
       <Field label="Covers from" required error={e.period_start?.[0]}>
-        <input name="period_start" type="date" required defaultValue={today} className={inputClass} />
+        <DateInput name="period_start" required defaultValue={today} className={inputClass} />
       </Field>
       <Field label="Covers to" required error={e.period_end?.[0]}>
-        <input name="period_end" type="date" required defaultValue={today} className={inputClass} />
+        <DateInput name="period_end" required defaultValue={today} className={inputClass} />
       </Field>
       <Field label="Due on" required error={e.due_date?.[0]}>
-        <input name="due_date" type="date" required defaultValue={today} className={inputClass} />
+        <DateInput name="due_date" required defaultValue={today} className={inputClass} />
       </Field>
       <Field label="Note" error={e.notes?.[0]} hint="e.g. 30% of the profit on GDS-2026-0004">
         <input name="notes" maxLength={300} className={inputClass} />

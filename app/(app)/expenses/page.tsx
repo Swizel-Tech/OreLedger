@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import { CalendarDays, Receipt, Tags, Wallet } from "lucide-react";
+import { CalendarDays, Receipt, RotateCcw, Tags, Wallet } from "lucide-react";
+import { ConfirmRemove } from "@/components/confirm-remove";
 import { ListSearch } from "@/components/list-search";
 import { PageHeader } from "@/components/page-header";
 import { Button, Card, EmptyState, LoadProblem, StatCard } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { methodLabels, type Expense } from "@/lib/types";
 import { formatDate, formatMoney, todayISO } from "@/lib/utils";
-import { voidExpense } from "./actions";
+import { restoreExpense, voidExpense } from "./actions";
 import { ExpenseForm } from "./expense-form";
 
 export const metadata: Metadata = { title: "Expenses" };
@@ -15,9 +16,10 @@ export default async function ExpensesPage() {
   const supabase = await createClient();
   const today = todayISO();
   const monthStart = `${today.slice(0, 7)}-01`;
-  const [expRes, lotsRes] = await Promise.all([
-    supabase.from("expenses").select("*, lot:lots(lot_no)").is("voided_at", null).order("expense_date", { ascending: false }).order("created_at", { ascending: false }).limit(500),
+  const [expRes, lotsRes, removedRes] = await Promise.all([
+    supabase.from("expenses").select("*, lot:lots(lot_no, source)").is("voided_at", null).order("expense_date", { ascending: false }).order("created_at", { ascending: false }).limit(1000),
     supabase.from("lots").select("id, lot_no").is("voided_at", null).order("created_at", { ascending: false }).limit(30),
+    supabase.from("expenses").select("*, lot:lots(lot_no, source)").not("voided_at", "is", null).order("voided_at", { ascending: false }).limit(50),
   ]);
   const header = <PageHeader title="Expenses" description="Running costs of the shed: fuel, power, repairs, transport and the rest." />;
   if (expRes.error) {
@@ -29,12 +31,14 @@ export default async function ExpensesPage() {
     );
   }
 
-  const all = (expRes.data ?? []) as (Expense & { lot: { lot_no: string } | null })[];
+  type Row = Expense & { lot: { lot_no: string; source: string } | null; voided_at?: string | null };
+  const all = (expRes.data ?? []) as Row[];
+  const removed = (removedRes.data ?? []) as Row[];
+  const sum = (rows: Row[]) => rows.reduce((total, x) => total + Number(x.amount), 0);
   const month = all.filter((x) => x.expense_date >= monthStart);
-  const monthTotal = month.reduce((sum, x) => sum + Number(x.amount), 0);
-  const todayTotal = all.filter((x) => x.expense_date === today).reduce((sum, x) => sum + Number(x.amount), 0);
+  const onGoods = all.filter((x) => x.lot?.source === "own_purchase");
   const byCategory = new Map<string, number>();
-  for (const x of month) byCategory.set(x.category, (byCategory.get(x.category) ?? 0) + Number(x.amount));
+  for (const x of all) byCategory.set(x.category, (byCategory.get(x.category) ?? 0) + Number(x.amount));
   const top = [...byCategory.entries()].sort((a, b) => b[1] - a[1])[0];
 
   return (
@@ -42,10 +46,10 @@ export default async function ExpensesPage() {
       {header}
 
       <div className="mb-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={Wallet} tone="danger" label="Spent this month" value={formatMoney(monthTotal)} hint={`${month.length} ${month.length === 1 ? "expense" : "expenses"}`} />
-        <StatCard icon={CalendarDays} tone="copper" label="Spent today" value={formatMoney(todayTotal)} hint={formatDate(today)} />
-        <StatCard icon={Tags} tone="brass" label="Biggest cost this month" value={top ? formatMoney(top[1]) : formatMoney(0)} hint={top ? top[0] : "Nothing recorded yet"} />
-        <StatCard icon={Receipt} tone="slate" label="Kinds of expense this month" value={String(byCategory.size)} hint="See Reports for any dates" href="/reports" />
+        <StatCard icon={Wallet} tone="danger" label="All expenses recorded" value={formatMoney(sum(all))} hint={`${all.length} ${all.length === 1 ? "expense" : "expenses"}`} />
+        <StatCard icon={CalendarDays} tone="copper" label="Spent this month" value={formatMoney(sum(month))} hint={month.length ? `${month.length} ${month.length === 1 ? "expense" : "expenses"}` : "Nothing dated this month"} />
+        <StatCard icon={Tags} tone="brass" label="Biggest kind of cost" value={top ? formatMoney(top[1]) : formatMoney(0)} hint={top ? top[0] : "Nothing recorded yet"} />
+        <StatCard icon={Receipt} tone="slate" label="Costs on goods bought" value={formatMoney(sum(onGoods))} hint="Transport, levies and loading on purchases" href="/purchases" />
       </div>
 
       <div className="flex flex-col gap-6">
@@ -77,16 +81,45 @@ export default async function ExpensesPage() {
                       </p>
                     </div>
                     <span className="font-display tabular whitespace-nowrap text-lg font-semibold">{formatMoney(Number(x.amount))}</span>
-                    <form action={voidExpense.bind(null, x.id)}>
-                      <Button type="submit" variant="danger" small title="Remove this expense (kept in the audit log)">
-                        Remove
-                      </Button>
-                    </form>
+                    <ConfirmRemove action={voidExpense.bind(null, x.id)} question={`Remove ${formatMoney(Number(x.amount))}?`} />
                   </li>
                 ))}
               </ul>
             )}
           </Card>
+
+          {removed.length > 0 && (
+            <details className="glass mt-5 rounded-2xl">
+              <summary className="flex cursor-pointer items-center justify-between gap-3 px-5 py-3.5 text-sm font-semibold">
+                <span className="flex items-center gap-2">
+                  <RotateCcw className="size-4 text-muted" aria-hidden="true" /> Removed expenses ({removed.length})
+                </span>
+                <span className="text-xs font-normal text-muted">Tap to see and restore</span>
+              </summary>
+              <ul className="divide-y divide-line border-t border-line">
+                {removed.map((x) => (
+                  <li key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 opacity-80">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold line-through decoration-muted/60">{x.category}</p>
+                      <p className="truncate text-xs text-muted">
+                        {formatDate(x.expense_date)}
+                        {x.lot ? `, for ${x.lot.lot_no}` : ""}
+                        {x.description ? `. ${x.description}` : ""}
+                        {x.voided_at ? ` · removed ${formatDate(x.voided_at.slice(0, 10))}` : ""}
+                        {x.void_reason && x.void_reason !== "Entered in error" ? ` (${x.void_reason})` : ""}
+                      </p>
+                    </div>
+                    <span className="font-display tabular whitespace-nowrap font-semibold">{formatMoney(Number(x.amount))}</span>
+                    <form action={restoreExpense.bind(null, x.id)}>
+                      <Button type="submit" variant="secondary" small>
+                        <RotateCcw className="size-3.5" aria-hidden="true" /> Restore
+                      </Button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </div>
       </div>
     </>

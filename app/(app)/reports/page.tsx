@@ -8,6 +8,7 @@ import { Button, Card, EmptyState, LoadProblem, StatCard, buttonClass, inputClas
 import { groupLabels, loadReport, resolvePeriod, type LedgerLine } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/server";
 import { cn, formatDate, formatMoney, formatTonnes } from "@/lib/utils";
+import { DateInput } from "@/components/date-input";
 
 export const metadata: Metadata = { title: "Reports" };
 
@@ -82,11 +83,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <form className="flex flex-wrap items-end gap-2">
           <label className="text-xs text-muted">
             From
-            <input type="date" name="from" required defaultValue={period.key === "custom" ? period.from : ""} className={cn(inputClass, "mt-0.5 py-1.5")} />
+            <DateInput name="from" required defaultValue={period.key === "custom" ? period.from : ""} className={cn(inputClass, "mt-0.5 py-1.5")} />
           </label>
           <label className="text-xs text-muted">
             To
-            <input type="date" name="to" required defaultValue={period.key === "custom" ? period.to : ""} className={cn(inputClass, "mt-0.5 py-1.5")} />
+            <DateInput name="to" required defaultValue={period.key === "custom" ? period.to : ""} className={cn(inputClass, "mt-0.5 py-1.5")} />
           </label>
           <Button type="submit" variant="secondary" small>
             Show

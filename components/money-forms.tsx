@@ -6,6 +6,7 @@ import { Button, Field, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import type { FormState } from "@/lib/types";
 import { formatMoney } from "@/lib/utils";
+import { DateInput } from "@/components/date-input";
 
 type Action = (prev: FormState, formData: FormData) => Promise<FormState>;
 
@@ -53,7 +54,7 @@ export function PaymentForm({
         </span>
       </Field>
       <Field label="Date" required error={e.payment_date?.[0]}>
-        <input name="payment_date" type="date" required max={today} defaultValue={today} className={inputClass} />
+        <DateInput name="payment_date" required max={today} defaultValue={today} className={inputClass} />
       </Field>
       <Field label="How it was paid" required error={e.method?.[0]}>
         <select name="method" required defaultValue="transfer" className={inputClass}>

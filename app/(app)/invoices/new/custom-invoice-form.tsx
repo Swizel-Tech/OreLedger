@@ -9,6 +9,7 @@ import { useFormAction } from "@/components/use-form-action";
 import { cn, formatMoney } from "@/lib/utils";
 import { hints, patterns } from "@/lib/validation";
 import { saveCustomInvoice } from "../actions";
+import { DateInput } from "@/components/date-input";
 
 type Line = { key: number; description: string; quantity: string; unit: string; unit_price: string };
 
@@ -112,10 +113,10 @@ export function CustomInvoiceForm({ contacts, staffNames, today }: { contacts: C
             </Field>
           )}
           <Field label="Invoice date" required error={e.issue_date?.[0]}>
-            <input name="issue_date" type="date" required defaultValue={today} className={inputClass} />
+            <DateInput name="issue_date" required defaultValue={today} className={inputClass} />
           </Field>
           <Field label="Due date" error={e.due_date?.[0]} hint="Leave empty for “on receipt”.">
-            <input name="due_date" type="date" min={today} className={inputClass} />
+            <DateInput name="due_date" min={today} className={inputClass} />
           </Field>
         </div>
       </FormSection>

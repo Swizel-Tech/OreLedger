@@ -9,6 +9,7 @@ import type { Staff } from "@/lib/types";
 import { formatMoney } from "@/lib/utils";
 import { hints, patterns } from "@/lib/validation";
 import { addLabourEntry, paySalary, saveStaff } from "./actions";
+import { DateInput } from "@/components/date-input";
 
 const methods = (
   <>
@@ -40,7 +41,7 @@ export function StaffForm({ staff }: { staff?: Staff }) {
             <input name="phone" type="tel" inputMode="tel" pattern={patterns.phone} title={hints.phone} defaultValue={staff?.phone ?? ""} placeholder="0803 123 4567" className={inputClass} />
           </Field>
           <Field label="Started on" error={e.start_date?.[0]}>
-            <input name="start_date" type="date" defaultValue={staff?.start_date ?? ""} className={inputClass} />
+            <DateInput name="start_date" defaultValue={staff?.start_date ?? ""} className={inputClass} />
           </Field>
           <Field label="Notes" error={e.notes?.[0]}>
             <input name="notes" maxLength={500} defaultValue={staff?.notes ?? ""} className={inputClass} />
@@ -104,7 +105,7 @@ export function SalaryForm({ staffId, today, salary, owedThisMonth }: { staffId:
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Date paid" required error={e.payment_date?.[0]}>
-          <input name="payment_date" type="date" required max={today} defaultValue={today} className={inputClass} />
+          <DateInput name="payment_date" required max={today} defaultValue={today} className={inputClass} />
         </Field>
         <Field label="How it was paid" required error={e.method?.[0]}>
           <select name="method" defaultValue="transfer" className={inputClass}>
@@ -178,7 +179,7 @@ export function LabourForm({ date, today, now, lots, knownNames, payers, me }: {
             </select>
           </Field>
           <Field label="Work date" required error={e.work_date?.[0]}>
-            <input name="work_date" type="date" required max={today} defaultValue={date} className={inputClass} />
+            <DateInput name="work_date" required max={today} defaultValue={date} className={inputClass} />
           </Field>
           <Field label="Time in" error={e.time_in?.[0]}>
             <input name="time_in" type="time" defaultValue={date === today ? now : ""} className={inputClass} />

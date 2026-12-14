@@ -729,9 +729,17 @@ export default async function DashboardPage() {
                 </div>
                 <dl className="mt-4 grid gap-3 sm:grid-cols-3">
                   {[
-                    { label: "Total spent", value: d.payback.spent, hint: "Capital and all spending since" },
-                    { label: "Money in so far", value: d.payback.received, hint: "Fees, sales and other income" },
-                    { label: `Money in this ${d.monthName}`, value: d.payback.thisMonth.received, hint: r.totals.fees || r.totals.sales ? `Fees ${formatMoney(r.totals.fees)}, sales ${formatMoney(r.totals.sales)}` : "Nothing received yet this month" },
+                    {
+                      label: "CapEx",
+                      value: d.payback.capitalTotal,
+                      hint: `${formatMoney(Math.min(Math.max(d.payback.received - d.payback.spentRunning, 0), d.payback.capitalTotal))} recovered so far`,
+                    },
+                    {
+                      label: "Expenditure since",
+                      value: d.payback.spentRunning,
+                      hint: "Goods purchases and running costs",
+                    },
+                    { label: "Money in so far", value: d.payback.received, hint: `This ${d.monthName}: ${formatMoney(d.payback.thisMonth.received)}` },
                   ].map((t) => (
                     <div key={t.label} className="rounded-2xl border border-line bg-surface-2 px-4 py-3">
                       <dt className="text-xs text-muted">{t.label}</dt>

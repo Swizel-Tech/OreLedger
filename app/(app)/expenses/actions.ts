@@ -60,4 +60,14 @@ export async function voidExpense(expenseId: string) {
   await supabase.from("expenses").update({ voided_at: new Date().toISOString(), void_reason: "Entered in error" }).eq("id", expenseId).is("voided_at", null);
   revalidatePath("/expenses");
   revalidatePath("/reports");
+  revalidatePath("/payback");
+}
+
+export async function restoreExpense(expenseId: string) {
+  await requireFeature("expenses");
+  const supabase = await createClient();
+  await supabase.from("expenses").update({ voided_at: null, void_reason: null }).eq("id", expenseId).not("voided_at", "is", null);
+  revalidatePath("/expenses");
+  revalidatePath("/reports");
+  revalidatePath("/payback");
 }

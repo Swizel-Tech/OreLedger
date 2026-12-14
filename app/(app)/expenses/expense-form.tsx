@@ -6,6 +6,7 @@ import { MoneyInput } from "@/components/money-input";
 import { Button, Field, FormSection, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
 import { saveExpense } from "./actions";
+import { DateInput } from "@/components/date-input";
 
 export const expenseCategories = ["Diesel and fuel", "Electricity", "Machine repairs and parts", "Transport and haulage", "Rent", "Security", "Bags and supplies", "Food and welfare", "Levies and permits", "Phone and internet"];
 
@@ -41,7 +42,7 @@ export function ExpenseForm({ today, lots }: { today: string; lots: { id: string
             <MoneyInput name="amount" required className={inputClass} />
           </Field>
           <Field label="Date" required error={e.expense_date?.[0]}>
-            <input name="expense_date" type="date" required max={today} defaultValue={today} className={inputClass} />
+            <DateInput name="expense_date" required max={today} defaultValue={today} className={inputClass} />
           </Field>
           <Field label="Paid to" error={e.paid_to?.[0]}>
             <input name="paid_to" maxLength={160} placeholder="e.g. Total filling station" className={inputClass} />

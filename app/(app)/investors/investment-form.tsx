@@ -10,6 +10,7 @@ import { buildSchedule } from "@/lib/investments";
 import type { PayoutFrequency, RatePeriod } from "@/lib/types";
 import { cn, formatDate, formatMoney } from "@/lib/utils";
 import { saveInvestment } from "./actions";
+import { DateInput } from "@/components/date-input";
 
 type LotOption = { id: string; lot_no: string; label: string };
 
@@ -55,10 +56,10 @@ export function InvestmentForm({ contacts, lots, today }: { contacts: ContactOpt
               <MoneyInput name="amount" required value={amount} onValueChange={setAmount} className={cn(inputClass, "text-lg font-semibold")} />
             </Field>
             <Field label="Starts on" required error={e.start_date?.[0]}>
-              <input name="start_date" type="date" required value={start} onChange={(ev) => setStart(ev.target.value)} className={inputClass} />
+              <DateInput name="start_date" required value={start} onChange={(ev) => setStart(ev.target.value)} className={inputClass} />
             </Field>
             <Field label="Ends on" required={returnType === "fixed_rate"} error={e.end_date?.[0]} hint={returnType === "fixed_rate" ? "The day the money is due back." : "Leave empty if it is open-ended."}>
-              <input name="end_date" type="date" required={returnType === "fixed_rate"} min={start} value={end} onChange={(ev) => setEnd(ev.target.value)} className={inputClass} />
+              <DateInput name="end_date" required={returnType === "fixed_rate"} min={start} value={end} onChange={(ev) => setEnd(ev.target.value)} className={inputClass} />
             </Field>
             <Field label="What it is for" error={e.purpose?.[0]} wide>
               <input name="purpose" maxLength={300} placeholder="e.g. Buying tin ore from the Bukuru site" className={inputClass} />
