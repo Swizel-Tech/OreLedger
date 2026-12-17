@@ -155,7 +155,7 @@ export function ContactPicker({
           pattern={isNew ? patterns.name : undefined}
           title={isNew ? hints.name : undefined}
           value={text}
-          placeholder={adding ? `New ${roleName}'s name` : (placeholder ?? "Type a name…")}
+          placeholder={adding ? `New ${roleName}'s name` : (placeholder ?? `Type the ${roleName}'s name`)}
           onChange={(ev) => {
             setText(ev.target.value);
             setChosen(null);
@@ -163,7 +163,6 @@ export function ContactPicker({
             setOpen(true);
             setActive(0);
           }}
-          onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 120)}
           onKeyDown={onKey}
           className={cn(inputClass, "pl-10 pr-16", picked && "font-semibold", adding && !text && "ring-2 ring-brand/40")}

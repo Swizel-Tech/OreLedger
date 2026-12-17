@@ -17,7 +17,16 @@ export function AdjustForm({ minerals, today }: { minerals: { id: string; name: 
     setMineralId("");
     setDirection("add");
     setWeight("");
-  });
+  }, (fd) => ({
+    title: fd.get("direction") === "remove" ? "Take this out of stock?" : "Add this to stock?",
+    body: "Wendish stock changes straight away. Use this only after a recount or spillage.",
+    details: [
+      { label: "Mineral", value: minerals.find((m) => m.id === fd.get("mineral_id"))?.name ?? "" },
+      { label: "Weight", value: `${Number(String(fd.get("weight_kg") ?? "").replace(/,/g, "") || 0).toLocaleString("en-NG")} kg` },
+    ],
+    yes: "Yes, adjust stock",
+    tone: fd.get("direction") === "remove" ? "danger" : "brand",
+  }));
   const onHand = minerals.find((m) => m.id === mineralId)?.on_hand_kg ?? 0;
   const removing = direction === "remove";
   const tooMuch = removing && mineralId !== "" && Number(weight) > onHand + 0.0005;

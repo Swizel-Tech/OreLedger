@@ -7,7 +7,8 @@ import { z } from "zod";
 import { requireFeature } from "@/lib/access";
 import { resolveContact } from "@/lib/contacts";
 import { sendAlert } from "@/lib/email";
-import { buildSchedule } from "@/lib/investments";
+import { addMonthsISO, planReturn } from "@/lib/investments";
+import { loadPlanRates } from "@/lib/plan-rates";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/lib/types";
 import { formatMoney, todayISO } from "@/lib/utils";
@@ -25,58 +26,28 @@ function refresh(id?: string) {
   revalidatePath("/dashboard");
 }
 
-const investmentSchema = z
-  .object({
-    investor_id: z.string(),
-    investor_name: z.string().trim().max(160, "Too long"),
-    amount: z.coerce.number("Enter the amount invested").positive("Must be more than 0").max(1e11, "Too large"),
-    start_date: z.iso.date("Enter the start date"),
-    end_date: z
-      .string()
-      .trim()
-      .transform((v) => (v === "" ? null : v))
-      .refine((v) => v === null || z.iso.date().safeParse(v).success, "Enter a valid end date"),
-    purpose: optionalText(300),
-    return_type: z.enum(["fixed_rate", "profit_share", "flexible"], "Choose how the investor is paid"),
-    estimated_profit: z
-      .string()
-      .trim()
-      .transform((v) => (v === "" ? null : Number(v)))
-      .refine((v) => v === null || (Number.isFinite(v) && v >= 0 && v <= 1e11), "Enter a valid amount"),
-    rate_pct: z.coerce.number().min(0, "Cannot be negative").max(1000, "Too high"),
-    rate_period: z.enum(["per_week", "per_month", "per_annum", "whole_term"]),
-    profit_share_pct: z.coerce.number().min(0, "Cannot be negative").max(100, "Cannot be more than 100"),
-    payout_frequency: z.enum(["weekly", "monthly", "at_maturity"], "Choose how often they are paid"),
-    notes: optionalText(500),
-    lots: z.array(z.uuid()),
-  })
-  .superRefine((v, ctx) => {
-    if (v.end_date && v.end_date <= v.start_date) ctx.addIssue({ code: "custom", path: ["end_date"], message: "The end date must be after the start date" });
-    if (v.return_type === "fixed_rate") {
-      if (!(v.rate_pct > 0)) ctx.addIssue({ code: "custom", path: ["rate_pct"], message: "Enter the rate" });
-      if (!v.end_date) ctx.addIssue({ code: "custom", path: ["end_date"], message: "A fixed-rate investment needs an end date, so the payout dates can be worked out" });
-    } else if (v.return_type === "profit_share" && !(v.profit_share_pct > 0)) {
-      ctx.addIssue({ code: "custom", path: ["profit_share_pct"], message: "Enter the share of profit" });
-    }
-  });
+const investmentSchema = z.object({
+  plan: z.enum(["fixed", "profit_share", "flexible"], "Choose a plan"),
+  term_months: z.coerce.number("Choose how long").int().min(1, "Choose how long").max(12, "12 months at most"),
+  amount: z.coerce.number("Enter the amount invested").positive("Must be more than 0").max(1e11, "Too large"),
+  start_date: z.iso.date("Enter the start date"),
+  purpose: optionalText(300),
+  notes: optionalText(500),
+  lots: z.array(z.uuid()),
+  agree: z.literal("on", "Tick the box to confirm the terms"),
+});
 
 export async function saveInvestment(_prev: FormState, formData: FormData): Promise<FormState> {
   await requireFeature("investors");
   const parsed = investmentSchema.safeParse({
-    investor_id: text(formData, "investor_id"),
-    investor_name: text(formData, "investor_name"),
+    plan: text(formData, "plan"),
+    term_months: text(formData, "term_months"),
     amount: text(formData, "amount"),
     start_date: text(formData, "start_date"),
-    end_date: text(formData, "end_date"),
     purpose: text(formData, "purpose"),
-    return_type: text(formData, "return_type"),
-    estimated_profit: text(formData, "estimated_profit"),
-    rate_pct: text(formData, "rate_pct") || "0",
-    rate_period: text(formData, "rate_period") || "per_month",
-    profit_share_pct: text(formData, "profit_share_pct") || "0",
-    payout_frequency: text(formData, "payout_frequency"),
     notes: text(formData, "notes"),
     lots: formData.getAll("lots").map(String),
+    agree: text(formData, "agree"),
   });
   if (!parsed.success) return fail(parsed.error);
   const v = parsed.data;
@@ -85,32 +56,45 @@ export async function saveInvestment(_prev: FormState, formData: FormData): Prom
   // The investor: picked from contacts, or typed in and added to them now.
   const investor = await resolveContact(supabase, formData, "investor_id", "investor", { required: true, missing: "Pick the investor or type their name" });
   if ("error" in investor) return { error: "Check the highlighted fields.", fieldErrors: { [investor.field]: [investor.error] } };
-  const investorId = investor.id;
 
-  const fixed = v.return_type === "fixed_rate";
-  const schedule = fixed && v.end_date ? buildSchedule({ amount: v.amount, start: v.start_date, end: v.end_date, ratePct: v.rate_pct, ratePeriod: v.rate_period, frequency: v.payout_frequency }) : [];
+  // Rates always come from Settings, never from the form.
+  const rates = await loadPlanRates(supabase);
+  const end = addMonthsISO(v.start_date, v.term_months);
+  const months = `${v.term_months} ${v.term_months === 1 ? "month" : "months"}`;
+  const fixed = v.plan === "fixed";
+  const fixedReturn = planReturn({ amount: v.amount, ratePa: rates.fixed, months: v.term_months, whtPct: rates.wht });
+  const flexReturn = rates.flexible ? planReturn({ amount: v.amount, ratePa: rates.flexible, months: v.term_months, whtPct: rates.wht }) : null;
 
-  const flexible = v.return_type === "flexible";
+  const terms = fixed
+    ? `Fixed plan: ${rates.fixed}% a year for ${months} = ${Number(fixedReturn.termPct.toFixed(2))}%. Interest ${formatMoney(fixedReturn.interest)}${rates.wht > 0 ? `, less ${rates.wht}% withholding tax ${formatMoney(fixedReturn.wht)}` : ""}. Paid at maturity with the principal.`
+    : v.plan === "profit_share"
+      ? `Profit sharing plan for ${months}. The share is announced when profit is declared.`
+      : `Flexible plan for ${months}. Rate set by management and can change${rates.flexible ? ` (${rates.flexible}% a year on the day it started)` : ""}.`;
+
   const args = {
-    p_investor: investorId,
+    p_investor: investor.id,
     p_amount: v.amount,
     p_start: v.start_date,
-    p_end: v.end_date,
+    p_end: end,
     p_purpose: v.purpose,
-    // A flexible agreement is stored as a profit share with no percentage fixed.
+    // Profit sharing and flexible are both stored as a profit share with no percentage fixed.
     p_return_type: fixed ? "fixed_rate" : "profit_share",
-    p_rate_pct: fixed ? v.rate_pct : null,
-    p_rate_period: fixed ? v.rate_period : null,
-    p_profit_share_pct: fixed || flexible ? null : v.profit_share_pct,
-    p_payout_frequency: flexible ? "at_maturity" : v.payout_frequency,
-    p_notes: v.notes,
+    p_rate_pct: fixed ? rates.fixed : null,
+    p_rate_period: fixed ? "per_annum" : null,
+    p_profit_share_pct: null,
+    p_payout_frequency: "at_maturity",
+    p_notes: v.notes ? `${terms} ${v.notes}` : terms,
     p_lots: v.lots,
-    p_schedule: schedule,
+    // One payout at maturity: the interest after withholding tax.
+    p_schedule: fixed && fixedReturn.net > 0 ? [{ period_start: v.start_date, period_end: end, due_date: end, amount_due: fixedReturn.net }] : [],
   };
-  const { data, error } = await supabase.rpc("create_investment", flexible ? { ...args, p_estimated_profit: v.estimated_profit } : args);
+  const { data, error } = await supabase.rpc("create_investment", v.plan === "flexible" && flexReturn ? { ...args, p_estimated_profit: flexReturn.net } : args);
   if (error) {
-    return { error: flexible && /investments_share|create_investment|schema cache/.test(error.message) ? "The database update for flexible investments has not been run yet." : error.message };
+    return { error: /investments_share|create_investment|schema cache/.test(error.message) ? "A database update for investments has not been run yet." : error.message };
   }
+
+  // Which plan it was. Skipped quietly until the plans database update has been run.
+  await supabase.from("investments").update({ plan: v.plan, term_months: v.term_months, wht_pct: fixed ? rates.wht : null }).eq("id", data);
 
   after(() =>
     sendAlert(supabase, {

@@ -24,10 +24,22 @@ export function PaymentForm({
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [amount, setAmount] = useState("");
-  const { state, pending, onSubmit } = useFormAction(action, () => {
-    formRef.current?.reset();
-    setAmount("");
-  });
+  const { state, pending, onSubmit } = useFormAction(
+    action,
+    () => {
+      formRef.current?.reset();
+      setAmount("");
+    },
+    (fd) => ({
+      title: "Record this payment?",
+      body: "A receipt is created and the balance goes down.",
+      details: [
+        { label: "Amount", value: formatMoney(Number(fd.get("amount") || 0)) },
+        { label: "Paid by", value: ({ transfer: "Bank transfer", cash: "Cash", pos: "POS", cheque: "Cheque", other: "Other" } as Record<string, string>)[String(fd.get("method"))] ?? "" },
+      ],
+      yes: "Yes, record it",
+    }),
+  );
   const e = state.fieldErrors ?? {};
   // A problem with a field this form does not show must still be visible.
   const shown = ["amount", "payment_date", "method", "reference", "notes"];
@@ -86,7 +98,13 @@ export function PaymentForm({
 /** A "void this" button that asks for a reason before it acts. */
 export function VoidWithReason({ action, label, placeholder }: { action: Action; label: string; placeholder?: string }) {
   const [open, setOpen] = useState(false);
-  const { state, pending, onSubmit } = useFormAction(action, () => setOpen(false));
+  const { state, pending, onSubmit } = useFormAction(action, () => setOpen(false), {
+    title: `${label}?`,
+    body: "It is taken out of the totals and reports. This is hard to undo.",
+    yes: "Yes, void it",
+    no: "Keep it",
+    tone: "danger",
+  });
 
   if (!open) {
     return (

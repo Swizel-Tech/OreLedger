@@ -588,3 +588,19 @@ body:has(.login-stage) .install-card {
 .quiet-scroll::-webkit-scrollbar {
   display: none;
 }
+
+/* The "Are you sure?" pop-up eases in; no movement for people who ask for less motion. */
+@keyframes confirm-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+.confirm-pop {
+  animation: confirm-pop 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .confirm-pop {
+    animation: none;
+  }
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormAction } from "@/components/use-form-action";
-import { Building2, Landmark, SlidersHorizontal } from "lucide-react";
+import { Building2, Landmark, SlidersHorizontal, TrendingUp } from "lucide-react";
 import { MoneyInput } from "@/components/money-input";
 import { FormSection } from "@/components/ui";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,9 @@ export type SettingsValues = {
   weight_tolerance_pct: number;
   monthly_target_tonnes: number;
   invoice_footer: string | null;
+  invest_fixed_rate_pa: number;
+  invest_flexible_rate_pa: number | null;
+  invest_wht_pct: number;
 };
 
 type FieldProps = {
@@ -110,6 +113,26 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
           hint="The dashboard tracks each month's tonnage against this. Leave 0 for no target."
         />
         <Field {...f("invoice_footer")} label="Invoice footer note" wide multiline />
+        </div>
+      </FormSection>
+
+      <FormSection icon={TrendingUp} tone="plum" title="Investment plans" description="The rates used when a new investment is recorded. Changing them does not touch agreements already made.">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field
+            {...f("invest_fixed_rate_pa")}
+            label="Fixed plan rate (% a year)"
+            type="number"
+            step="0.001"
+            hint="Split by the months invested: 40% a year is 20% for 6 months."
+          />
+          <Field
+            {...f("invest_flexible_rate_pa")}
+            label="Flexible plan rate today (% a year)"
+            type="number"
+            step="0.001"
+            hint="Set by Mr Joshua and can change. Leave empty if no rate is named yet."
+          />
+          <Field {...f("invest_wht_pct")} label="Withholding tax on interest (%)" type="number" step="0.01" hint="Taken off the interest. Put 0 for none." />
         </div>
       </FormSection>
 

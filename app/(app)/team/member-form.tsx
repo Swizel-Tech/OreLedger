@@ -56,7 +56,13 @@ function Switch({ name, value, checked, onChange, disabled }: { name: string; va
 }
 
 export function MemberForm({ member, viewerIsOwner, isSelf }: { member?: Member; viewerIsOwner: boolean; isSelf?: boolean }) {
-  const { state, pending, onSubmit } = useFormAction(member ? updateMember.bind(null, member.user_id) : createMember);
+  const { state, pending, onSubmit } = useFormAction(
+    member ? updateMember.bind(null, member.user_id) : createMember,
+    undefined,
+    member
+      ? { title: "Change this person's access?", body: "What they can open in the app changes as soon as you save.", yes: "Yes, save changes" }
+      : { title: "Add this person to the team?", body: "They will be able to sign in with the email and password you entered.", yes: "Yes, add them" },
+  );
   const e = state.fieldErrors ?? {};
   const [role, setRole] = useState<"staff" | "admin">(member?.role === "admin" || member?.role === "owner" ? "admin" : "staff");
   const [on, setOn] = useState<string[]>(member?.permissions ?? ["lots", "stock"]);
@@ -157,7 +163,11 @@ export function MemberForm({ member, viewerIsOwner, isSelf }: { member?: Member;
 
 export function PasswordReset({ userId }: { userId: string }) {
   const [password, setPassword] = useState("");
-  const { state, pending, onSubmit } = useFormAction(setMemberPassword.bind(null, userId), () => undefined);
+  const { state, pending, onSubmit } = useFormAction(setMemberPassword.bind(null, userId), () => undefined, {
+    title: "Set a new password for them?",
+    body: "Their old password stops working straight away. Give them the new one yourself.",
+    yes: "Yes, change it",
+  });
   return (
     <form onSubmit={onSubmit} className="max-w-3xl">
       <FormSection icon={KeyRound} tone="copper" title="Set a new password" description="For when they forget it. Give them the new one yourself.">

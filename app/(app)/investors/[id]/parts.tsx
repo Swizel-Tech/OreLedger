@@ -10,7 +10,12 @@ import { DateInput } from "@/components/date-input";
 /** Enter a payout by hand: the profit share once it is known, or an extra payment. */
 export function PayoutForm({ investmentId, today }: { investmentId: string; today: string }) {
   const ref = useRef<HTMLFormElement>(null);
-  const { state, pending, onSubmit } = useFormAction(addPayout.bind(null, investmentId), () => ref.current?.reset());
+  const { state, pending, onSubmit } = useFormAction(addPayout.bind(null, investmentId), () => ref.current?.reset(), (fd) => ({
+    title: "Add this payout?",
+    body: "It is added to what the investor is owed.",
+    details: [{ label: "Amount", value: `₦${Number(fd.get("amount_due") || 0).toLocaleString("en-NG", { maximumFractionDigits: 2 })}` }],
+    yes: "Yes, add it",
+  }));
   const e = state.fieldErrors ?? {};
   return (
     <form ref={ref} onSubmit={onSubmit} className="grid gap-4 p-5 sm:grid-cols-2">

@@ -59,14 +59,14 @@ export default async function PayrollPage() {
       />
 
       <div className="mb-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={Wallet} tone="sky" label={`Salaries paid, ${monthName}`} value={formatMoney(salaryPaid)} hint={`Monthly salary bill is ${formatMoney(bill)}`} />
+        <StatCard icon={Wallet} tone="sky" label={`Salaries paid, ${monthName}`} value={formatMoney(salaryPaid)} hint={`Monthly salary bill is ${formatMoney(bill)}`} href="#staff" />
         <StatCard icon={HardHat} tone="copper" label={`Daily wages, ${monthName}`} value={formatMoney(labourMonth)} hint={`${labour.length} register ${labour.length === 1 ? "entry" : "entries"} this month`} href="/payroll/labour" />
         <StatCard icon={CalendarDays} tone="plum" label="Paid to labourers today" value={formatMoney(labourToday)} hint={`${new Set(todays.map((l) => l.worker_name.toLowerCase())).size} people on the register today`} href="/payroll/labour" />
-        <StatCard icon={Users} tone="ok" label="Permanent staff" value={String(active.length)} unit={active.length === 1 ? "person" : "people"} hint="On a monthly salary" />
+        <StatCard icon={Users} tone="ok" label="Permanent staff" value={String(active.length)} unit={active.length === 1 ? "person" : "people"} hint="On a monthly salary" href="#staff" />
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <Card title="Permanent staff" description={`Pay status for ${monthName}`}>
+        <Card id="staff" title="Permanent staff" description={`Pay status for ${monthName}`}>
           {staff.length === 0 ? (
             <EmptyState title="No permanent staff yet">
               Add each person on a monthly salary. Then record their pay here every month.

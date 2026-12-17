@@ -15,6 +15,26 @@ function addMonths(d: Date, n: number) {
   return out;
 }
 
+/** "2026-12-16" plus 6 months = "2027-06-16". */
+export function addMonthsISO(iso: string, months: number) {
+  return fmt(addMonths(parse(iso), months));
+}
+
+export function daysBetweenISO(a: string, b: string) {
+  return daysBetween(parse(a), parse(b));
+}
+
+/**
+ * A plan at a yearly rate for a number of months: the yearly rate is split by the months,
+ * so 40% a year for 6 months is 20%. Withholding tax comes off the interest.
+ */
+export function planReturn(input: { amount: number; ratePa: number; months: number; whtPct: number }) {
+  const termPct = (input.ratePa * input.months) / 12;
+  const interest = Math.round(((input.amount * termPct) / 100) * 100) / 100;
+  const wht = Math.round(((interest * input.whtPct) / 100) * 100) / 100;
+  return { termPct, monthlyPct: input.ratePa / 12, interest, wht, net: Math.round((interest - wht) * 100) / 100, total: Math.round((input.amount + interest - wht) * 100) / 100 };
+}
+
 /** Whole months between two dates, plus the leftover days as a share of 30. */
 function monthsBetween(a: Date, b: Date) {
   let months = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + (b.getUTCMonth() - a.getUTCMonth());

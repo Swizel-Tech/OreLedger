@@ -364,6 +364,10 @@ export type InvestmentSummary = {
   next_due: string | null;
   /** Flexible agreements only: a rough figure noted at the start. Set once the latest database update has been run. */
   estimated_profit?: number | null;
+  /** Which plan it was taken under. Empty on agreements made before plans were added. */
+  plan?: "fixed" | "profit_share" | "flexible" | null;
+  term_months?: number | null;
+  wht_pct?: number | null;
 };
 
 export type Dividend = {
@@ -380,10 +384,13 @@ export type Dividend = {
 export const ratePeriodLabels: Record<RatePeriod, string> = { per_week: "a week", per_month: "a month", per_annum: "a year", whole_term: "for the whole term" };
 export const frequencyLabels: Record<PayoutFrequency, string> = { weekly: "Weekly", monthly: "Monthly", at_maturity: "Once, at the end" };
 
-/** "5% a month, paid monthly" or "30% of the profit, paid once, at the end". */
-export function returnTerms(i: Pick<InvestmentSummary, "return_type" | "rate_pct" | "rate_period" | "profit_share_pct" | "payout_frequency">) {
+/** "40% a year for 6 months, paid once, at the end" or "Profit sharing: share announced when profit is declared". */
+export function returnTerms(i: Pick<InvestmentSummary, "return_type" | "rate_pct" | "rate_period" | "profit_share_pct" | "payout_frequency" | "plan" | "term_months">) {
   const when = `paid ${frequencyLabels[i.payout_frequency].toLowerCase()}`;
-  if (i.return_type === "fixed_rate") return `${Number(i.rate_pct)}% ${ratePeriodLabels[i.rate_period ?? "per_month"]}, ${when}`;
+  const term = i.term_months ? ` for ${i.term_months} ${i.term_months === 1 ? "month" : "months"}` : "";
+  if (i.plan === "flexible") return `Flexible${term}: rate set by management, high risk, high reward`;
+  if (i.plan === "profit_share" && i.profit_share_pct == null) return `Profit sharing${term}: share announced when profit is declared`;
+  if (i.return_type === "fixed_rate") return `${Number(i.rate_pct)}% ${ratePeriodLabels[i.rate_period ?? "per_month"]}${term}, ${when}`;
   // No share fixed: a flexible agreement, settled when the actual profit is known.
   if (i.profit_share_pct == null) return "Flexible: profit recorded when it is known";
   return `${Number(i.profit_share_pct)}% of the profit, ${when}`;

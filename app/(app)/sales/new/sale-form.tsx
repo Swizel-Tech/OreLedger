@@ -17,8 +17,22 @@ const blank = (key: number): Line => ({ key, mineral_id: "", weight_kg: "", pric
 const amount = (l: Line) => Math.round((Number(l.weight_kg) || 0) * (Number(l.price_per_kg) || 0) * 100) / 100;
 
 export function SaleForm({ contacts, stock, today }: { contacts: ContactOption[]; stock: Stock[]; today: string }) {
-  const { state, pending, onSubmit } = useFormAction(saveSale);
   const [lines, setLines] = useState<Line[]>([blank(1)]);
+  const { state, pending, onSubmit } = useFormAction(saveSale, undefined, (fd) => {
+    const kg = lines.reduce((sum, l) => sum + (Number(l.weight_kg) || 0), 0);
+    const value = lines.reduce((sum, l) => sum + amount(l), 0);
+    const buyerName = String(fd.get("buyer_id_new") || "") || contacts.find((c) => c.id === fd.get("buyer_id"))?.name || "";
+    return {
+      title: "Record this sale?",
+      body: "The minerals leave Wendish stock and an invoice is created for the buyer.",
+      details: [
+        { label: "Buyer", value: buyerName || "Not chosen" },
+        { label: "Weight", value: formatKg(kg) },
+        { label: "Total", value: formatMoney(value) },
+      ],
+      yes: "Yes, record the sale",
+    };
+  });
   const [nextKey, setNextKey] = useState(2);
   const e = state.fieldErrors ?? {};
 

@@ -1,193 +1,360 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { CalendarClock, HandCoins, Link2, UserRound } from "lucide-react";
+import { useRef, useState } from "react";
+import { ArrowLeft, ChevronDown, Flame, Lock, PieChart } from "lucide-react";
 import { ContactPicker, type ContactOption } from "@/components/contact-picker";
+import { DateInput } from "@/components/date-input";
 import { MoneyInput } from "@/components/money-input";
-import { Button, Field, FormSection, LinkButton, inputClass } from "@/components/ui";
+import { Button, Field, LinkButton, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
-import { buildSchedule } from "@/lib/investments";
-import type { PayoutFrequency, RatePeriod } from "@/lib/types";
+import { addMonthsISO, daysBetweenISO, planReturn } from "@/lib/investments";
 import { cn, formatDate, formatMoney } from "@/lib/utils";
 import { saveInvestment } from "./actions";
-import { DateInput } from "@/components/date-input";
 
 type LotOption = { id: string; lot_no: string; label: string };
+type Plan = "fixed" | "profit_share" | "flexible";
+type Rates = { fixed: number; flexible: number | null; wht: number };
 
-export function InvestmentForm({ contacts, lots, today }: { contacts: ContactOption[]; lots: LotOption[]; today: string }) {
+const pct = (n: number) => `${Number(n.toFixed(2)).toLocaleString("en-NG")}%`;
+const monthsText = (n: number) => `${n} ${n === 1 ? "month" : "months"}`;
+const steps = ["Plan", "How long", "Investor and amount", "Summary"];
+
+export function InvestmentForm({ contacts, lots, today, rates }: { contacts: ContactOption[]; lots: LotOption[]; today: string; rates: Rates }) {
   const { state, pending, onSubmit } = useFormAction(saveInvestment);
   const e = state.fieldErrors ?? {};
+  const form = useRef<HTMLFormElement>(null);
+  const [step, setStep] = useState(0);
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [months, setMonths] = useState<number | null>(null);
   const [amount, setAmount] = useState("");
   const [start, setStart] = useState(today);
-  const [end, setEnd] = useState("");
-  const [returnType, setReturnType] = useState<"fixed_rate" | "profit_share" | "flexible">("fixed_rate");
-  const [rate, setRate] = useState("");
-  const [ratePeriod, setRatePeriod] = useState<RatePeriod>("per_month");
-  const [frequency, setFrequency] = useState<PayoutFrequency>("monthly");
+  const [investor, setInvestor] = useState("");
+  const [agree, setAgree] = useState(false);
+  const [problem, setProblem] = useState("");
 
-  // The payout dates, worked out as the form is filled in.
-  const schedule = useMemo(
-    () =>
-      returnType === "fixed_rate" && Number(amount) > 0 && Number(rate) > 0 && end > start
-        ? buildSchedule({ amount: Number(amount), start, end, ratePct: Number(rate), ratePeriod, frequency })
-        : [],
-    [returnType, amount, rate, start, end, ratePeriod, frequency],
-  );
-  const totalReturn = schedule.reduce((sum, l) => sum + l.amount_due, 0);
+  const plans = [
+    {
+      key: "fixed" as const,
+      icon: Lock,
+      title: "Fixed rate",
+      rate: `${pct(rates.fixed)} a year`,
+      text: `A set return, split by the months invested. Locked until maturity.`,
+      tag: "Steady",
+      tone: "bg-brand/10 text-brand",
+    },
+    {
+      key: "profit_share" as const,
+      icon: PieChart,
+      title: "Profit sharing",
+      rate: "A share of the profit",
+      text: "The return depends on what Wendish makes. The share is announced when profit is declared.",
+      tag: "Depends on profit",
+      tone: "bg-leaf/15 text-ok",
+    },
+    {
+      key: "flexible" as const,
+      icon: Flame,
+      title: "Flexible",
+      rate: rates.flexible ? `${pct(rates.flexible)} a year today` : "Rate set by Mr Joshua",
+      text: "Mr Joshua sets the rate and it can change, up or down, during the term.",
+      tag: "High risk, high reward",
+      tone: "bg-warn/15 text-warn",
+    },
+  ];
+  const chosen = plans.find((p) => p.key === plan);
+
+  const value = Number(amount) || 0;
+  const end = months ? addMonthsISO(start, months) : "";
+  const days = end ? daysBetweenISO(start, end) : 0;
+  const fixed = months ? planReturn({ amount: value, ratePa: rates.fixed, months, whtPct: rates.wht }) : null;
+  const flex = months && rates.flexible ? planReturn({ amount: value, ratePa: rates.flexible, months, whtPct: rates.wht }) : null;
+
+  function next() {
+    setProblem("");
+    if (step === 0 && !plan) return setProblem("Choose a plan to continue.");
+    if (step === 1 && !months) return setProblem("Choose how many months.");
+    if (step === 2) {
+      const data = form.current ? new FormData(form.current) : null;
+      const picked = contacts.find((c) => c.id === data?.get("investor_id"))?.name ?? String(data?.get("investor_id_new") ?? "");
+      if (!picked.trim()) return setProblem("Type the investor's name, or pick them from your contacts.");
+      if (!(value > 0)) return setProblem("Enter the amount invested.");
+      if (!start) return setProblem("Enter the start date.");
+      setInvestor(picked.trim());
+    }
+    setStep((s) => Math.min(s + 1, steps.length - 1));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  const back = () => {
+    setProblem("");
+    setStep((s) => Math.max(s - 1, 0));
+  };
+
+  const serverError = state.error ? (Object.values(e).flat()[0] ?? state.error) : "";
 
   return (
-    <form onSubmit={onSubmit} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="flex flex-col gap-6">
-        <FormSection icon={UserRound} tone="plum" title="The investor">
-          <ContactPicker
-            name="investor_id"
-            label="Investor"
-            role="investor"
-            required
-            contacts={contacts}
-            error={e.investor_id?.[0]}
-            hint="Pick from your contacts, or type a new name and they are added when you save."
-          />
-        </FormSection>
+    <form ref={form} onSubmit={onSubmit} noValidate className="mx-auto max-w-2xl">
+      <input type="hidden" name="plan" value={plan ?? ""} />
+      <input type="hidden" name="term_months" value={months ?? ""} />
 
-        <FormSection icon={HandCoins} tone="brass" title="The money" description="An invoice for this amount is created for the investor straight away.">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Amount invested (₦)" required error={e.amount?.[0]} wide>
-              <MoneyInput name="amount" required value={amount} onValueChange={setAmount} className={cn(inputClass, "text-lg font-semibold")} />
-            </Field>
-            <Field label="Starts on" required error={e.start_date?.[0]}>
-              <DateInput name="start_date" required value={start} onChange={(ev) => setStart(ev.target.value)} className={inputClass} />
-            </Field>
-            <Field label="Ends on" required={returnType === "fixed_rate"} error={e.end_date?.[0]} hint={returnType === "fixed_rate" ? "The day the money is due back." : "Leave empty if it is open-ended."}>
-              <DateInput name="end_date" required={returnType === "fixed_rate"} min={start} value={end} onChange={(ev) => setEnd(ev.target.value)} className={inputClass} />
-            </Field>
-            <Field label="What it is for" error={e.purpose?.[0]} wide>
-              <input name="purpose" maxLength={300} placeholder="e.g. Buying tin ore from the Bukuru site" className={inputClass} />
-            </Field>
-          </div>
-        </FormSection>
-
-        <FormSection icon={CalendarClock} tone="ok" title="What the investor gets back">
-          <div className="grid gap-3 sm:grid-cols-3">
-            {(
-              [
-                ["fixed_rate", "A fixed rate", "A set percentage of the amount, whatever the goods make."],
-                ["profit_share", "A share of the profit", "A percentage of the profit. You enter each payout when the profit is known."],
-                ["flexible", "Flexible", "Nothing is fixed now. The profit is recorded at the end, when you know what was made."],
-              ] as const
-            ).map(([value, title, hint]) => (
-              <label key={value} className={cn("flex cursor-pointer gap-3 rounded-2xl border p-3.5 transition", returnType === value ? "border-brand bg-brand/8" : "border-line")}>
-                <input type="radio" name="return_type" value={value} checked={returnType === value} onChange={() => setReturnType(value)} className="mt-1 size-4 accent-[var(--brand)]" />
-                <span>
-                  <span className="block text-sm font-semibold">{title}</span>
-                  <span className="block text-xs text-muted">{hint}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-          <div className="mt-4 grid gap-4 sm:grid-cols-3">
-            {returnType === "fixed_rate" ? (
-              <>
-                <Field label="Rate (%)" required error={e.rate_pct?.[0]}>
-                  <input name="rate_pct" type="number" inputMode="decimal" min="0.001" max="1000" step="0.001" required value={rate} onChange={(ev) => setRate(ev.target.value)} className={inputClass} />
-                </Field>
-                <Field label="The rate is" required>
-                  <select name="rate_period" value={ratePeriod} onChange={(ev) => setRatePeriod(ev.target.value as RatePeriod)} className={inputClass}>
-                    <option value="per_week">Per week</option>
-                    <option value="per_month">Per month</option>
-                    <option value="per_annum">Per year</option>
-                    <option value="whole_term">For the whole term</option>
-                  </select>
-                </Field>
-              </>
-            ) : returnType === "profit_share" ? (
-              <Field label="Share of profit (%)" required error={e.profit_share_pct?.[0]}>
-                <input name="profit_share_pct" type="number" inputMode="decimal" min="0.01" max="100" step="0.01" required className={inputClass} />
-              </Field>
-            ) : (
-              <Field label="Estimated profit (₦)" error={e.estimated_profit?.[0]} hint="Optional. A rough figure for now; the real one is recorded at the end." wide>
-                <MoneyInput name="estimated_profit" className={inputClass} />
-              </Field>
-            )}
-            {returnType !== "flexible" && (
-              <Field label="Paid" required error={e.payout_frequency?.[0]}>
-                <select name="payout_frequency" value={frequency} onChange={(ev) => setFrequency(ev.target.value as PayoutFrequency)} className={inputClass}>
-                  <option value="weekly">Weekly</option>
-                  <option value="monthly">Monthly</option>
-                  <option value="at_maturity">Once, at the end</option>
-                </select>
-              </Field>
-            )}
-            {returnType === "flexible" && <input type="hidden" name="payout_frequency" value="at_maturity" />}
-          </div>
-        </FormSection>
-
-        <FormSection icon={Link2} tone="sky" title="Goods this money is for" description="Tick the deliveries this investment funded. You can leave it empty.">
-          {lots.length === 0 ? (
-            <p className="text-sm text-muted">No goods received yet. The investment can still be saved.</p>
-          ) : (
-            <ul className="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
-              {lots.map((l) => (
-                <li key={l.id}>
-                  <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-line p-3 text-sm transition has-checked:border-brand has-checked:bg-brand/8">
-                    <input type="checkbox" name="lots" value={l.id} className="size-4 accent-[var(--brand)]" />
-                    <span className="min-w-0">
-                      <span className="block font-semibold">{l.lot_no}</span>
-                      <span className="block truncate text-xs text-muted">{l.label}</span>
-                    </span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="mt-4">
-            <Field label="Notes" error={e.notes?.[0]}>
-              <input name="notes" maxLength={500} className={inputClass} />
-            </Field>
-          </div>
-        </FormSection>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={pending}>
-            {pending ? "Saving…" : "Save investment and create invoice"}
-          </Button>
-          <LinkButton href="/investors" variant="secondary">
-            Cancel
-          </LinkButton>
-          {state.error && !Object.keys(e).length && (
-            <p role="alert" className="text-sm text-danger">
-              {state.error}
-            </p>
-          )}
-        </div>
+      {/* Where you are in the four steps. */}
+      <div className="mb-5 flex items-center gap-3">
+        {step > 0 ? (
+          <button type="button" onClick={back} aria-label="Back" className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-surface text-ink transition hover:border-brand/50">
+            <ArrowLeft className="size-4" aria-hidden="true" />
+          </button>
+        ) : null}
+        <ol className="flex flex-1 gap-1.5" aria-label="Steps">
+          {steps.map((label, i) => (
+            <li key={label} className="flex-1" aria-current={i === step ? "step" : undefined}>
+              <span className={cn("block h-1.5 rounded-full transition-colors", i <= step ? "bg-brand" : "bg-line")} />
+              <span className={cn("mt-1.5 hidden text-xs sm:block", i === step ? "font-semibold text-ink" : "text-muted")}>{label}</span>
+            </li>
+          ))}
+        </ol>
       </div>
 
-      {/* What the agreement works out to, before it is saved. */}
-      <aside className="side-glass rounded-2xl border border-white/10 p-5 text-side-ink shadow-xl shadow-brand/20 lg:sticky lg:top-24">
-        <p className="text-xs text-side-muted">Payouts on this agreement</p>
-        {returnType === "flexible" ? (
-          <p className="mt-3 text-sm">Flexible: nothing is fixed now. When the goods are sold and you know the profit, record it on the investment page and pay it out.</p>
-        ) : returnType === "profit_share" ? (
-          <p className="mt-3 text-sm">A profit share has no fixed dates. Add each payout on the investment page when the profit is known.</p>
-        ) : schedule.length === 0 ? (
-          <p className="mt-3 text-sm">Enter the amount, the rate and both dates to see the payout dates.</p>
-        ) : (
+      {/* Step 1: the plan. */}
+      <section hidden={step !== 0}>
+        <h2 className="font-display text-2xl font-semibold">Which plan?</h2>
+        <div className="mt-4 grid gap-3">
+          {plans.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              onClick={() => {
+                setPlan(p.key);
+                setProblem("");
+              }}
+              aria-pressed={plan === p.key}
+              className={cn(
+                "flex items-start gap-4 rounded-2xl border-2 bg-surface p-4 text-left transition",
+                plan === p.key ? "border-brand shadow-lg shadow-brand/15" : "border-line hover:border-brand/40",
+              )}
+            >
+              <span className={cn("grid size-12 shrink-0 place-items-center rounded-2xl", p.tone)}>
+                <p.icon className="size-6" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <span className="font-display text-lg font-semibold">{p.title}</span>
+                  <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", p.tone)}>{p.tag}</span>
+                </span>
+                <span className="mt-0.5 block text-[15px] font-semibold text-brand">{p.rate}</span>
+                <span className="mt-1 block text-sm text-muted">{p.text}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Step 2: how long. */}
+      <section hidden={step !== 1}>
+        <h2 className="font-display text-2xl font-semibold">How long are they investing for?</h2>
+        <div className="mt-4 grid grid-cols-3 gap-2.5">
+          {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => {
+                setMonths(n);
+                setProblem("");
+              }}
+              aria-pressed={months === n}
+              className={cn(
+                "rounded-2xl border-2 bg-surface px-2 py-3.5 text-[15px] transition",
+                months === n ? "border-brand bg-brand/8 font-semibold text-brand" : "border-line text-muted hover:border-brand/40",
+              )}
+            >
+              <span className={cn("font-semibold", months !== n && "text-ink")}>{n}</span> {n === 1 ? "Month" : "Months"}
+            </button>
+          ))}
+        </div>
+        {plan === "fixed" && (
+          <p className="mt-4 rounded-2xl bg-brand/8 px-4 py-3 text-sm">
+            {months ? (
+              <>
+                <span className="font-semibold">{monthsText(months)}</span> at {pct(rates.fixed)} a year is <span className="font-semibold">{pct((rates.fixed * months) / 12)}</span> for the term (
+                {pct(rates.fixed / 12)} a month).
+              </>
+            ) : (
+              <>The yearly rate of {pct(rates.fixed)} is split by the months chosen: {pct(rates.fixed / 12)} for each month.</>
+            )}
+          </p>
+        )}
+      </section>
+
+      {/* Step 3: who and how much. */}
+      <section hidden={step !== 2}>
+        <h2 className="font-display text-2xl font-semibold">Who is investing, and how much?</h2>
+        <div className="mt-4 grid gap-4 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-2 sm:p-5">
+          <div className="sm:col-span-2">
+            <ContactPicker name="investor_id" label="Investor" role="investor" required contacts={contacts} error={e.investor_id?.[0]} hint="Type a new name and they are added to your contacts when you save." />
+          </div>
+          <Field label="Amount invested (₦)" required error={e.amount?.[0]}>
+            <MoneyInput name="amount" required value={amount} onValueChange={setAmount} className={cn(inputClass, "text-lg font-semibold")} />
+          </Field>
+          <Field label="Starts on" required error={e.start_date?.[0]}>
+            <DateInput name="start_date" required value={start} onChange={(ev) => setStart(ev.target.value)} className={inputClass} />
+          </Field>
+          <Field label="What it is for" error={e.purpose?.[0]} wide>
+            <input name="purpose" maxLength={300} placeholder="Optional, e.g. Buying tin ore from the Bukuru site" className={inputClass} />
+          </Field>
+          <details className="group sm:col-span-2">
+            <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-brand">
+              More: goods this money is for, and notes
+              <ChevronDown className="size-4 transition group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <div className="mt-3 grid gap-4">
+              {lots.length > 0 && (
+                <ul className="grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-2">
+                  {lots.map((l) => (
+                    <li key={l.id}>
+                      <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-line p-3 text-sm transition has-checked:border-brand has-checked:bg-brand/8">
+                        <input type="checkbox" name="lots" value={l.id} className="size-4 accent-[var(--brand)]" />
+                        <span className="min-w-0">
+                          <span className="block font-semibold">{l.lot_no}</span>
+                          <span className="block truncate text-xs text-muted">{l.label}</span>
+                        </span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Field label="Notes" error={e.notes?.[0]}>
+                <input name="notes" maxLength={400} className={inputClass} />
+              </Field>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      {/* Step 4: the summary, then agree. */}
+      <section hidden={step !== 3}>
+        <h2 className="font-display text-2xl font-semibold">Plan summary</h2>
+        {chosen && months && (
           <>
-            <p className="font-display tabular mt-1 text-3xl font-semibold text-white">{formatMoney(totalReturn)}</p>
-            <p className="text-xs text-side-muted">
-              in {schedule.length} {schedule.length === 1 ? "payout" : "payouts"}, on top of the {formatMoney(Number(amount))} handed back at the end
-            </p>
-            <ul className="mt-4 max-h-72 space-y-1.5 overflow-y-auto pr-1 text-sm">
-              {schedule.map((l) => (
-                <li key={l.due_date} className="side-tile flex items-center justify-between gap-3 rounded-xl px-3 py-2">
-                  <span>{formatDate(l.due_date)}</span>
-                  <span className="tabular font-semibold text-white">{formatMoney(l.amount_due)}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-surface">
+              <dl className="divide-y divide-line/60 px-5 text-[15px]">
+                <Line label="Plan" value={chosen.title} />
+                <Line label="Investor" value={investor} />
+                <Line label="Duration" value={`${monthsText(months)} (${days} days)`} />
+                <Line label="Starts" value={formatDate(start)} />
+                <Line label="Maturity date" value={formatDate(end)} />
+                <Line label="Total investment" value={formatMoney(value)} />
+                {plan === "fixed" && fixed && (
+                  <>
+                    <Line label="Interest" chip={`${pct(fixed.termPct)} · ${pct(rates.fixed)} a year`} value={formatMoney(fixed.interest)} />
+                    {rates.wht > 0 && <Line label="Withholding tax" chip={pct(rates.wht)} chipTone="warn" value={`− ${formatMoney(fixed.wht)}`} />}
+                  </>
+                )}
+                {plan === "flexible" && (
+                  <Line label="Rate" chip="Can change" chipTone="warn" value={rates.flexible ? `${pct(rates.flexible)} a year today` : "To be set by Mr Joshua"} />
+                )}
+                {plan === "profit_share" && <Line label="Return" value="A share of the profit" />}
+              </dl>
+              <div className="border-t border-line bg-surface-2 px-5 py-5 text-center">
+                {plan === "fixed" && fixed ? (
+                  <>
+                    <p className="text-sm text-muted">Total expected returns</p>
+                    <p className="font-display tabular mt-1 text-[2rem] font-semibold leading-none sm:text-4xl">{formatMoney(fixed.total)}</p>
+                    <p className="mt-2 text-xs text-muted">Paid on {formatDate(end)}: the investment plus interest{rates.wht > 0 ? " after tax" : ""}.</p>
+                  </>
+                ) : plan === "profit_share" ? (
+                  <>
+                    <p className="font-display text-lg font-semibold">Return announced when profit is declared</p>
+                    <p className="mx-auto mt-1.5 max-w-md text-sm text-muted">
+                      There is no figure yet. When Wendish names the profit, the investor&apos;s share is added to this investment and they are notified.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm text-muted">{flex ? "Estimate at today's rate" : "No rate named yet"}</p>
+                    <p className="font-display tabular mt-1 text-[2rem] font-semibold leading-none sm:text-4xl">{flex ? formatMoney(flex.total) : formatMoney(value)}</p>
+                    <p className="mx-auto mt-2 max-w-md text-xs text-warn">
+                      High risk, high reward. Mr Joshua sets the rate and it can go up or down, so the final return may be more or less than this.
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <details className="group mt-3 rounded-2xl border border-line bg-surface px-5 py-3.5">
+              <summary className="flex cursor-pointer list-none items-center justify-between text-[15px] font-semibold text-brand">
+                How is this calculated?
+                <ChevronDown className="size-4 transition group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="mt-2 space-y-1.5 text-sm text-muted">
+                {plan === "fixed" && fixed ? (
+                  <>
+                    <p>
+                      {pct(rates.fixed)} a year ÷ 12 = {pct(fixed.monthlyPct)} a month. For {monthsText(months)}: {pct(fixed.termPct)}.
+                    </p>
+                    <p>
+                      {formatMoney(value)} × {pct(fixed.termPct)} = {formatMoney(fixed.interest)} interest.
+                    </p>
+                    {rates.wht > 0 && (
+                      <p>
+                        Withholding tax: {pct(rates.wht)} of the interest = {formatMoney(fixed.wht)}.
+                      </p>
+                    )}
+                    <p>
+                      {formatMoney(value)} + {formatMoney(fixed.interest)}
+                      {rates.wht > 0 ? ` − ${formatMoney(fixed.wht)}` : ""} = {formatMoney(fixed.total)}.
+                    </p>
+                  </>
+                ) : plan === "profit_share" ? (
+                  <p>The share depends on the profit Wendish declares for the period. It is entered on the investment when it is known, and the investment is handed back at maturity.</p>
+                ) : flex ? (
+                  <p>
+                    At today&apos;s rate of {pct(rates.flexible ?? 0)} a year for {monthsText(months)}: {formatMoney(flex.interest)} interest
+                    {rates.wht > 0 ? `, less ${pct(rates.wht)} withholding tax (${formatMoney(flex.wht)})` : ""}. The rate can change, so this is only a guide.
+                  </p>
+                ) : (
+                  <p>Mr Joshua has not named a rate yet. Set it under Settings, Investment plans. The return is recorded on the investment when it is known.</p>
+                )}
+              </div>
+            </details>
+
+            <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-surface-2 px-5 py-4 text-[15px]">
+              <input type="checkbox" name="agree" checked={agree} onChange={(ev) => setAgree(ev.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[var(--brand)]" />
+              <span>The investor has read, understood and agreed to these terms{plan !== "profit_share" ? ", and that the money can't be withdrawn before maturity" : ""}.</span>
+            </label>
           </>
         )}
-      </aside>
+      </section>
+
+      {(problem || serverError) && (
+        <p role="alert" className="mt-4 text-sm font-medium text-danger">
+          {problem || serverError}
+        </p>
+      )}
+
+      <div className="mt-6 flex flex-col gap-2.5 sm:flex-row-reverse">
+        {step < steps.length - 1 ? (
+          <Button type="button" onClick={next} className="w-full justify-center py-3 text-base sm:w-auto sm:min-w-44">
+            Continue
+          </Button>
+        ) : (
+          <Button type="submit" disabled={pending || !agree} className="w-full justify-center py-3 text-base sm:w-auto sm:min-w-44">
+            {pending ? "Saving…" : "Create investment"}
+          </Button>
+        )}
+        <LinkButton href="/investors" variant="secondary" className="w-full justify-center sm:w-auto">
+          Cancel
+        </LinkButton>
+      </div>
     </form>
+  );
+}
+
+function Line({ label, value, chip, chipTone = "brand" }: { label: string; value: string; chip?: string; chipTone?: "brand" | "warn" }) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-3">
+      <dt className="flex flex-wrap items-center gap-2 text-muted">
+        {label}
+        {chip && <span className={cn("rounded-md px-1.5 py-0.5 text-xs font-semibold", chipTone === "warn" ? "bg-warn/15 text-warn" : "bg-brand/10 text-brand")}>{chip}</span>}
+      </dt>
+      <dd className="tabular min-w-0 break-words text-right font-semibold">{value}</dd>
+    </div>
   );
 }

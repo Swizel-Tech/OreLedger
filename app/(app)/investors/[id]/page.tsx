@@ -83,7 +83,7 @@ export default async function InvestmentPage({ params }: { params: Promise<{ id:
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex flex-col gap-6">
-          <Card title="Payouts" description={flexible ? `Flexible: record the actual profit here when it is known.${inv.estimated_profit != null ? ` Estimated at the start: ${formatMoney(Number(inv.estimated_profit))}.` : ""}` : inv.return_type === "profit_share" ? "Profit share: add each payout when the profit is known." : "Worked out from the rate and the dates."}>
+          <Card title="Payouts" description={inv.plan === "profit_share" ? "Profit sharing: add the investor's share here when profit is declared, then let them know." : flexible ? `Flexible: record the actual profit here when it is known.${inv.estimated_profit != null ? ` Estimated at the start: ${formatMoney(Number(inv.estimated_profit))}.` : ""}` : inv.return_type === "profit_share" ? "Profit share: add each payout when the profit is known." : "Worked out from the rate and the dates."}>
             {dividends.length === 0 ? (
               <EmptyState title="No payouts listed yet">Add the first one with the form under this list.</EmptyState>
             ) : (

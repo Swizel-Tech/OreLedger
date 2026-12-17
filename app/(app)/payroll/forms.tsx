@@ -77,7 +77,12 @@ export function SalaryForm({ staffId, today, salary, owedThisMonth }: { staffId:
   const { state, pending, onSubmit } = useFormAction(paySalary.bind(null, staffId), () => {
     ref.current?.reset();
     setAmount("");
-  });
+  }, (fd) => ({
+    title: "Record this salary payment?",
+    body: "It is counted as money out for the month chosen.",
+    details: [{ label: "Amount", value: formatMoney(Number(String(fd.get("amount") ?? "").replace(/,/g, "") || 0)) }],
+    yes: "Yes, record it",
+  }));
   const e = state.fieldErrors ?? {};
   return (
     <form ref={ref} onSubmit={onSubmit} className="grid gap-4 p-5">

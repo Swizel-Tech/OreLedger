@@ -65,7 +65,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
       <div className="mb-6 grid gap-5 sm:grid-cols-3">
         <StatCard icon={ArrowDownLeft} tone="ok" label="Owed to Wendish" value={formatMoney(toCollect)} hint="Unpaid invoices to customers and buyers" href="/invoices?show=in" />
         <StatCard icon={ArrowUpRight} tone="copper" label="Wendish owes" value={formatMoney(toPay)} hint="Unpaid buy-outs and raw ore purchases" href="/invoices?show=out" />
-        <StatCard icon={FileText} tone="slate" label="Outstanding documents" value={String(unpaid.length)} hint="Invoices and statements not fully paid" />
+        <StatCard icon={FileText} tone="slate" label="Outstanding documents" value={String(unpaid.length)} hint="Invoices and statements not fully paid" href="/invoices?show=open#list" />
       </div>
 
       <div className="mb-4 flex flex-wrap gap-2">
@@ -88,7 +88,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
       {error ? (
         <LoadProblem error={error} what="invoices" />
       ) : (
-        <Card>
+        <Card id="list">
           {shown.length === 0 ? (
             <EmptyState title={active === "open" ? "Nothing outstanding" : "No invoices here"}>
               Invoices are created from a delivery, from a sale, or with “New invoice”.

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Check, Hourglass } from "lucide-react";
+import { Check, Hourglass, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const inputClass =
@@ -81,15 +81,18 @@ export function Card({
   actions,
   children,
   className,
+  id,
 }: {
   title?: string;
   description?: string;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** So a card elsewhere can link straight to this one. */
+  id?: string;
 }) {
   return (
-    <section className={cn("glass glass-lit overflow-hidden rounded-2xl", className)}>
+    <section id={id} className={cn("glass glass-lit scroll-mt-24 overflow-hidden rounded-2xl", className)}>
       {title && (
         <div className="flex items-center justify-between gap-3 border-b border-line/70 bg-white/30 px-5 py-3.5 dark:bg-white/[0.03]">
           <div>
@@ -184,14 +187,19 @@ export function StatCard({
         </span>
         {unit && <span className="text-sm font-medium text-muted">{unit}</span>}
       </p>
-      {hint && <p className="mt-2 text-xs text-muted">{hint}</p>}
+      {hint && <p className={cn("mt-2 text-xs text-muted", href && "pr-6")}>{hint}</p>}
+      {href && (
+        <span aria-hidden="true" className="absolute bottom-4 right-4 text-muted/70 transition group-hover:translate-x-0.5 group-hover:text-brand">
+          <ChevronRight className="size-4" />
+        </span>
+      )}
       <span aria-hidden="true" className={cn("pointer-events-none absolute -right-10 -top-12 -z-10 size-36 rounded-full blur-2xl", tones[tone].glow)} />
       <span aria-hidden="true" className={cn("absolute inset-x-5 bottom-0 h-1 rounded-t-full opacity-80", tones[tone].bar)} />
     </>
   );
   const cls = "relative overflow-hidden rounded-2xl border border-line bg-surface p-5 pb-6 shadow-card";
   return href ? (
-    <Link href={href} className={cn(cls, "transition duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-brand/20")}>
+    <Link href={href} className={cn(cls, "group block transition duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-brand/20")}>
       {body}
     </Link>
   ) : (

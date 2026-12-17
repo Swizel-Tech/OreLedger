@@ -42,15 +42,15 @@ export default async function InvestorsPage() {
       ) : (
         <>
           <div className="mb-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard icon={HandCoins} tone="plum" label="Investor money held" value={formatMoney(held)} hint="Paid in and not yet handed back" />
-            <StatCard icon={CalendarClock} tone={dueNow > 0 ? "danger" : "ok"} label="Payouts due now" value={formatMoney(dueNow)} hint={dueNow > 0 ? "Their date has passed" : "Nothing overdue"} />
-            <StatCard icon={TrendingUp} tone="brass" label="Paid to investors" value={formatMoney(paidOut)} hint="All payouts so far" />
-            <StatCard icon={Users} tone="sky" label="Active investors" value={String(people)} unit={people === 1 ? "person" : "people"} hint={`${live.length} ${live.length === 1 ? "agreement" : "agreements"} in all`} />
+            <StatCard icon={HandCoins} tone="plum" label="Investor money held" value={formatMoney(held)} hint="Paid in and not yet handed back" href="#list" />
+            <StatCard icon={CalendarClock} tone={dueNow > 0 ? "danger" : "ok"} label="Payouts due now" value={formatMoney(dueNow)} hint={dueNow > 0 ? "Their date has passed" : "Nothing overdue"} href="#list" />
+            <StatCard icon={TrendingUp} tone="brass" label="Paid to investors" value={formatMoney(paidOut)} hint="All payouts so far" href="/payments?show=out#list" />
+            <StatCard icon={Users} tone="sky" label="Active investors" value={String(people)} unit={people === 1 ? "person" : "people"} href="/parties" hint={`${live.length} ${live.length === 1 ? "agreement" : "agreements"} in all`} />
           </div>
 
           <ListSearch placeholder="Search by number, investor, purpose or status" />
 
-          <Card>
+          <Card id="list">
             {all.length === 0 ? (
               <EmptyState title="No investments yet">
                 <span className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-plum/12 text-plum">

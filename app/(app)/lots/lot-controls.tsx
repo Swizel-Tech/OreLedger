@@ -7,6 +7,7 @@ import { Button, Field, inputClass } from "@/components/ui";
 import type { FormState, LotSettlement, LotStatus, OutputDestination } from "@/lib/types";
 import { hints, patterns } from "@/lib/validation";
 import { addLotCosts, addOutput, setCollected, setLotStatus, setSettlement, voidLot } from "./actions";
+import { useConfirmSubmit } from "@/components/confirm";
 
 type Step = { to: LotStatus; label: string; variant: "primary" | "ok" | "secondary" };
 
@@ -40,8 +41,15 @@ function StepButton({ lotId, step, input }: { lotId: string; step: Step; input?:
   );
   const [kg, setKg] = useState(input ? String(input.suggestedKg) : "");
   const left = input ? input.netKg - (Number(kg) || 0) : 0;
+  const stepText: Partial<Record<LotStatus, { title: string; body: string }>> = {
+    processing: { title: "Start separation?", body: "The goods move into separation. Check the weight going in is right." },
+    separated: { title: "Mark as separated?", body: "Do this once every mineral and the waste have been weighed and entered." },
+    settled: { title: "Mark as settled?", body: "This closes the money side of the delivery and raises what is due." },
+    closed: { title: "Close this delivery?", body: "Nothing more can be added to it after closing." },
+  };
+  const confirmStep = useConfirmSubmit({ title: stepText[step.to]?.title ?? `${step.label}?`, body: stepText[step.to]?.body, yes: `Yes, ${step.label.toLowerCase()}` });
   return (
-    <form action={action} className="flex flex-col items-end gap-1">
+    <form action={action} onSubmit={confirmStep} className="flex flex-col items-end gap-1">
       {input && step.to === "processing" && (
         <label className="flex flex-col items-end gap-1 text-right text-xs font-medium text-muted">
           Going into separation (kg)
@@ -77,7 +85,13 @@ export function StatusActions({ lotId, status, settlement, input }: { lotId: str
 
 export function VoidLot({ lotId, what = "delivery" }: { lotId: string; what?: string }) {
   const [open, setOpen] = useState(false);
-  const { state, pending, onSubmit } = useFormAction(voidLot.bind(null, lotId));
+  const { state, pending, onSubmit } = useFormAction(voidLot.bind(null, lotId), undefined, {
+    title: `Void this ${what}?`,
+    body: "It is taken out of stock, reports and totals. This is hard to undo.",
+    yes: "Yes, void it",
+    no: "Keep it",
+    tone: "danger",
+  });
 
   if (!open) {
     return (
@@ -203,7 +217,11 @@ export function OutputForm({
 /** For a delivery recorded as "decide later": choose how it settles, right on its page. */
 export function SettlementChooser({ lotId }: { lotId: string }) {
   const [choice, setChoice] = useState("");
-  const { state, pending, onSubmit } = useFormAction(setSettlement.bind(null, lotId));
+  const { state, pending, onSubmit } = useFormAction(setSettlement.bind(null, lotId), undefined, (fd) => ({
+    title: fd.get("settlement") === "company_buyout" ? "Wendish buys the minerals?" : "Customer pays the separation fee?",
+    body: "This decides how the delivery is settled and what is invoiced. It can't be switched once money is recorded.",
+    yes: "Yes, save this choice",
+  }));
   const options = [
     ["separation_fee", "Customer pays the separation fee", "They collect everything that was separated."],
     ["company_buyout", "Wendish buys some or all of the minerals", "You pick which ones. The fee is taken off what Wendish pays."],
@@ -293,8 +311,13 @@ export function CostsForm({ lotId }: { lotId: string }) {
 /** For a customer's goods: record that they took them away, or undo it. */
 export function CollectedControl({ lotId, collected }: { lotId: string; collected: boolean }) {
   const [state, action, pending] = useActionState<FormState, FormData>(setCollected.bind(null, lotId, !collected), {});
+  const confirmCollected = useConfirmSubmit(
+    collected
+      ? { title: "Put the goods back in the shed?", body: "They will show as still held for the customer.", yes: "Yes, they are still here" }
+      : { title: "Mark the goods as collected?", body: "They leave customer stock. Do this only when the goods have actually left the shed.", yes: "Yes, collected" },
+  );
   return (
-    <form action={action} className="flex flex-wrap items-end gap-3">
+    <form action={action} onSubmit={confirmCollected} className="flex flex-wrap items-end gap-3">
       {!collected && (
         <label className="min-w-0 flex-1 text-sm font-medium">
           Collected by

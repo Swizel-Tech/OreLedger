@@ -26,7 +26,7 @@ export default async function SettingsPage() {
           Settings can&apos;t be loaded yet. Finish the setup checklist on the dashboard first.
         </p>
       ) : (
-        <SettingsForm initial={data as SettingsValues} />
+        <SettingsForm initial={{ invest_fixed_rate_pa: 40, invest_flexible_rate_pa: null, invest_wht_pct: 10, ...(data as Partial<SettingsValues>) } as SettingsValues} />
       )}
 
       {access?.isManager && (

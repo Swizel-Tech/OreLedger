@@ -32,8 +32,9 @@ const filters = [
   { key: "out", label: "Money out" },
 ];
 
-export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
-  const { show } = await searchParams;
+export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ show?: string; when?: string }> }) {
+  const { show, when } = await searchParams;
+  const thisMonth = when === "month";
   const active = filters.find((f) => f.key === show)?.key ?? "all";
 
   const supabase = await createClient();
@@ -50,23 +51,24 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
   const month = all.filter((p) => p.payment_date >= monthStart);
   const moneyIn = month.filter((p) => p.direction === "in").reduce((s, p) => s + Number(p.amount), 0);
   const moneyOut = month.filter((p) => p.direction === "out").reduce((s, p) => s + Number(p.amount), 0);
-  const shown = active === "all" ? all : all.filter((p) => p.direction === active);
+  const pool = thisMonth ? month : all;
+  const shown = active === "all" ? pool : pool.filter((p) => p.direction === active);
 
   return (
     <>
       <PageHeader title="Payments" description="Every naira in and out, each tied to the invoice or purchase it paid for." />
 
       <div className="mb-6 grid gap-5 sm:grid-cols-3">
-        <StatCard icon={ArrowDownLeft} tone="ok" label="In this month" value={formatMoney(moneyIn)} hint="Separation fees and sales received" />
-        <StatCard icon={ArrowUpRight} tone="copper" label="Out this month" value={formatMoney(moneyOut)} hint="Minerals, raw ore and ore purchases paid for" />
-        <StatCard icon={Scale} tone={moneyIn - moneyOut < 0 ? "danger" : "sky"} label="Net this month" value={formatMoney(moneyIn - moneyOut)} hint="Money in minus money out" />
+        <StatCard icon={ArrowDownLeft} tone="ok" label="In this month" value={formatMoney(moneyIn)} hint="Separation fees and sales received" href="/payments?show=in&when=month#list" />
+        <StatCard icon={ArrowUpRight} tone="copper" label="Out this month" value={formatMoney(moneyOut)} hint="Minerals, raw ore and ore purchases paid for" href="/payments?show=out&when=month#list" />
+        <StatCard icon={Scale} tone={moneyIn - moneyOut < 0 ? "danger" : "sky"} label="Net this month" value={formatMoney(moneyIn - moneyOut)} hint="Money in minus money out" href="/payments?when=month#list" />
       </div>
 
       <div className="mb-4 flex flex-wrap gap-2">
         {filters.map((f) => (
           <Link
             key={f.key}
-            href={f.key === "all" ? "/payments" : `/payments?show=${f.key}`}
+            href={`/payments?${f.key === "all" ? "" : `show=${f.key}&`}${thisMonth ? "when=month" : ""}`.replace(/[?&]$/, "")}
             className={cn(
               "rounded-full border px-3 py-1 text-xs font-medium",
               active === f.key ? "border-brand bg-brand text-brand-ink" : "border-line bg-surface text-muted hover:text-ink",
@@ -75,6 +77,15 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
             {f.label}
           </Link>
         ))}
+        <Link
+          href={thisMonth ? `/payments${active === "all" ? "" : `?show=${active}`}` : `/payments?${active === "all" ? "" : `show=${active}&`}when=month`}
+          className={cn(
+            "rounded-full border px-3 py-1 text-xs font-medium",
+            thisMonth ? "border-brand bg-brand text-brand-ink" : "border-line bg-surface text-muted hover:text-ink",
+          )}
+        >
+          This month only
+        </Link>
       </div>
 
       <ListSearch placeholder="Search by receipt number, name, invoice, date or amount" />
@@ -82,7 +93,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
       {error ? (
         <LoadProblem error={error} what="payments" />
       ) : (
-        <Card>
+        <Card id="list">
           {shown.length === 0 ? (
             <EmptyState title="No payments yet">Record a payment from an invoice or an ore purchase and it shows here.</EmptyState>
           ) : (

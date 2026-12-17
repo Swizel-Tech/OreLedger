@@ -46,9 +46,9 @@ export default async function ExpensesPage() {
       {header}
 
       <div className="mb-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={Wallet} tone="danger" label="All expenses recorded" value={formatMoney(sum(all))} hint={`${all.length} ${all.length === 1 ? "expense" : "expenses"}`} />
-        <StatCard icon={CalendarDays} tone="copper" label="Spent this month" value={formatMoney(sum(month))} hint={month.length ? `${month.length} ${month.length === 1 ? "expense" : "expenses"}` : "Nothing dated this month"} />
-        <StatCard icon={Tags} tone="brass" label="Biggest kind of cost" value={top ? formatMoney(top[1]) : formatMoney(0)} hint={top ? top[0] : "Nothing recorded yet"} />
+        <StatCard icon={Wallet} tone="danger" label="All expenses recorded" value={formatMoney(sum(all))} hint={`${all.length} ${all.length === 1 ? "expense" : "expenses"}`} href="#list" />
+        <StatCard icon={CalendarDays} tone="copper" label="Spent this month" value={formatMoney(sum(month))} hint={month.length ? `${month.length} ${month.length === 1 ? "expense" : "expenses"}` : "Nothing dated this month"} href="#list" />
+        <StatCard icon={Tags} tone="brass" label="Biggest kind of cost" value={top ? formatMoney(top[1]) : formatMoney(0)} hint={top ? top[0] : "Nothing recorded yet"} href="#list" />
         <StatCard icon={Receipt} tone="slate" label="Costs on goods bought" value={formatMoney(sum(onGoods))} hint="Transport, levies and loading on purchases" href="/purchases" />
       </div>
 
@@ -57,7 +57,7 @@ export default async function ExpensesPage() {
 
         <div>
           <ListSearch placeholder="Search by kind, who was paid, details, date or amount" />
-          <Card title="Expenses recorded">
+          <Card id="list" title="Expenses recorded">
             {all.length === 0 ? (
               <EmptyState title="No expenses yet">
                 <span className="mx-auto mb-3 grid size-12 place-items-center rounded-2xl bg-danger/10 text-danger">

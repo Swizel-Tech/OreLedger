@@ -100,10 +100,10 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       ) : (
         <>
           <div className="mb-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard icon={ArrowDownLeft} tone="ok" label="Money in" value={formatMoney(r.income)} hint="Fees, sales and other receipts" />
-            <StatCard icon={ArrowUpRight} tone="copper" label="Money out" value={formatMoney(r.costs)} hint="Ore, salaries, labour and expenses" />
-            <StatCard icon={Scale} tone={r.operating < 0 ? "danger" : "sky"} label={r.operating < 0 ? "Shortfall" : "Left over"} value={formatMoney(Math.abs(r.operating))} hint={showInvestors ? `${formatMoney(r.afterInvestors)} after investor payouts` : "Money in minus money out"} />
-            <StatCard icon={Truck} tone="slate" label="Goods received" value={formatTonnes(r.lots.tonnes * 1000)} hint={`${r.lots.count} ${r.lots.count === 1 ? "delivery" : "deliveries"}: ${r.lots.customer} from customers, ${r.lots.own} bought by Wendish`} />
+            <StatCard icon={ArrowDownLeft} tone="ok" label="Money in" value={formatMoney(r.income)} hint="Fees, sales and other receipts" href="/payments?show=in#list" />
+            <StatCard icon={ArrowUpRight} tone="copper" label="Money out" value={formatMoney(r.costs)} hint="Ore, salaries, labour and expenses" href="/payback" />
+            <StatCard icon={Scale} tone={r.operating < 0 ? "danger" : "sky"} label={r.operating < 0 ? "Shortfall" : "Left over"} value={formatMoney(Math.abs(r.operating))} href="/payback" hint={showInvestors ? `${formatMoney(r.afterInvestors)} after investor payouts` : "Money in minus money out"} />
+            <StatCard icon={Truck} tone="slate" label="Goods received" value={formatTonnes(r.lots.tonnes * 1000)} href="/lots?show=all" hint={`${r.lots.count} ${r.lots.count === 1 ? "delivery" : "deliveries"}: ${r.lots.customer} from customers, ${r.lots.own} bought by Wendish`} />
           </div>
 
           <div className="grid items-start gap-6 lg:grid-cols-2">

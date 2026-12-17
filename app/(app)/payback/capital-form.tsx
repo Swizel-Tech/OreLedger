@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { Building2, Trash2 } from "lucide-react";
+import { ConfirmRemove } from "@/components/confirm-remove";
 import { MoneyInput } from "@/components/money-input";
 import { Button, Field, FormSection, inputClass } from "@/components/ui";
 import { useFormAction } from "@/components/use-form-action";
@@ -90,29 +91,16 @@ export function CountingFromForm({ value, today }: { value: string | null; today
 
 /** Removing capital changes the whole payback picture, so it asks first. */
 export function RemoveCapital({ id, label }: { id: string; label: string }) {
-  const [asking, setAsking] = useState(false);
-  const [pending, start] = useTransition();
-  if (!asking) {
-    return (
-      <button
-        type="button"
-        onClick={() => setAsking(true)}
-        title="Remove (entered in error)"
-        className="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-danger/10 hover:text-danger"
-      >
-        <Trash2 className="size-4" aria-hidden="true" />
-        <span className="sr-only">Remove {label}</span>
-      </button>
-    );
-  }
   return (
-    <span className="flex items-center gap-2">
-      <Button type="button" variant="danger" small disabled={pending} onClick={() => start(() => voidCapital(id))}>
-        {pending ? "Removing…" : "Remove"}
-      </Button>
-      <Button type="button" variant="secondary" small disabled={pending} onClick={() => setAsking(false)}>
-        Keep
-      </Button>
-    </span>
+    <ConfirmRemove
+      action={() => voidCapital(id)}
+      question={`Remove "${label}" from capital?`}
+      body="Payback is worked out again without it."
+      title="Remove (entered in error)"
+      className="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-danger/10 hover:text-danger disabled:opacity-50"
+    >
+      <Trash2 className="size-4" aria-hidden="true" />
+      <span className="sr-only">Remove {label}</span>
+    </ConfirmRemove>
   );
 }

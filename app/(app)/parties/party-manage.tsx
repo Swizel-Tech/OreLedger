@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { EyeOff, RotateCcw, Trash2 } from "lucide-react";
+import { askConfirm } from "@/components/confirm";
 import { Button } from "@/components/ui";
 import { deleteParty, setPartyActive } from "./actions";
 
@@ -20,7 +21,6 @@ export function PartyManage({
 }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState(false);
 
   function run(fn: () => Promise<{ error?: string } | undefined>) {
     setError(null);
@@ -52,7 +52,16 @@ export function PartyManage({
             small
             className="mt-3"
             disabled={pending}
-            onClick={() => run(() => setPartyActive(id, !active))}
+            onClick={async () => {
+              if (
+                await askConfirm(
+                  active
+                    ? { title: `Deactivate ${name}?`, body: "They stop showing in the pick-lists on forms. Their records are kept, and you can reactivate them any time.", yes: "Yes, deactivate" }
+                    : { title: `Reactivate ${name}?`, body: "They show in the pick-lists on forms again.", yes: "Yes, reactivate" },
+                )
+              )
+                run(() => setPartyActive(id, !active));
+            }}
           >
             {active ? <EyeOff className="size-4" aria-hidden="true" /> : <RotateCcw className="size-4" aria-hidden="true" />}
             {active ? "Deactivate" : "Reactivate"}
@@ -67,22 +76,19 @@ export function PartyManage({
             </p>
           ) : !canDelete ? (
             <p className="mt-1 text-sm text-muted">Only Mr Joshua or an admin can delete contacts. You can deactivate them.</p>
-          ) : confirming ? (
-            <>
-              <p className="mt-1 text-sm text-danger">Delete {name} for good? This can&apos;t be undone.</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button type="button" variant="danger" small disabled={pending} onClick={() => run(() => deleteParty(id))}>
-                  <Trash2 className="size-4" aria-hidden="true" /> {pending ? "Deleting…" : "Yes, delete"}
-                </Button>
-                <Button type="button" variant="secondary" small disabled={pending} onClick={() => setConfirming(false)}>
-                  Keep
-                </Button>
-              </div>
-            </>
           ) : (
             <>
               <p className="mt-1 text-sm text-muted">Nothing is recorded against them, so they can be removed completely. Useful for a mistake or a duplicate.</p>
-              <Button type="button" variant="danger" small className="mt-3" onClick={() => setConfirming(true)}>
+              <Button
+                type="button"
+                variant="danger"
+                small
+                className="mt-3"
+                disabled={pending}
+                onClick={async () => {
+                  if (await askConfirm({ title: `Delete ${name} for good?`, body: "This can't be undone. To only hide them from forms, deactivate instead.", yes: "Yes, delete", no: "Keep", tone: "danger" })) run(() => deleteParty(id));
+                }}
+              >
                 <Trash2 className="size-4" aria-hidden="true" /> Delete contact
               </Button>
             </>

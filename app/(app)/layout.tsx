@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { LockKeyhole } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { BrandMark } from "@/components/brand-mark";
+import { ConfirmHost } from "@/components/confirm";
 import { appConfig } from "@/config/app";
 import { canUse, getAccess } from "@/lib/access";
 import { loadNotifications, type Notifications } from "@/lib/notifications";
@@ -84,6 +85,7 @@ export default async function SignedInLayout({ children }: LayoutProps<"/">) {
       notifications={notifications}
     >
       {children}
+      <ConfirmHost />
     </AppShell>
   );
 }
