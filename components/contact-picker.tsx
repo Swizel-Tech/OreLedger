@@ -277,11 +277,29 @@ export function ContactPicker({
             <UserPlus className="size-4 shrink-0" aria-hidden="true" />
             New {roleName}. They are added to Customers &amp; contacts when you save.
           </p>
-          <label className="mt-2.5 block text-xs font-medium text-muted">
-            Phone (optional)
-            <input name={`${name}_phone`} type="tel" inputMode="tel" maxLength={20} pattern={patterns.phone} title={hints.phone} placeholder="e.g. 0803 123 4567" className={inputClass} />
-          </label>
+          <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+            <label className="block text-xs font-medium text-muted">
+              Phone
+              <input name={`${name}_phone`} type="tel" inputMode="tel" maxLength={20} pattern={patterns.phone} title={hints.phone} placeholder="e.g. 0803 123 4567" className={inputClass} />
+            </label>
+            <label className="block text-xs font-medium text-muted">
+              Other phone
+              <input name={`${name}_phone2`} type="tel" inputMode="tel" maxLength={20} pattern={patterns.phone} title={hints.phone} placeholder="Second line or WhatsApp" className={inputClass} />
+            </label>
+            <label className="block text-xs font-medium text-muted sm:col-span-2">
+              Address or company
+              <input name={`${name}_address`} maxLength={300} placeholder="e.g. Kano Metals, Sabon Gari" className={inputClass} />
+            </label>
+          </div>
+          <p className="mt-2 text-xs text-muted">All optional. Saved with the {roleName} for next time; more can be added later under Customers &amp; contacts.</p>
         </div>
+      ) : picked && !(tagExisting && !picked.roles.includes(role)) ? (
+        <span className="mt-1.5 block text-xs font-normal text-muted">
+          {picked.phone ? `Saved phone: ${picked.phone}. ` : "No phone saved yet. "}
+          <a href={`/parties/${picked.id}`} target="_blank" rel="noreferrer" className="font-medium text-brand hover:underline">
+            {picked.phone ? "See or change their details" : "Add their details"}
+          </a>
+        </span>
       ) : tagExisting && picked && !picked.roles.includes(role) ? (
         <span className="mt-1.5 block text-xs font-normal text-muted">
           {picked.name} will also be marked as a {roleName} in your contacts.
