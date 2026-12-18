@@ -11,23 +11,26 @@ import { saveSale } from "../actions";
 import { DateInput } from "@/components/date-input";
 
 type Stock = { mineral_id: string; name: string; on_hand_kg: number };
-type Line = { key: number; mineral_id: string; weight_kg: string; price_per_kg: string };
+/** `mineral_id` is a stock mineral, or "other" for a material typed by name that is not in Wendish stock. */
+type Line = { key: number; mineral_id: string; other: string; weight_kg: string; price_per_kg: string };
 
-const blank = (key: number): Line => ({ key, mineral_id: "", weight_kg: "", price_per_kg: "" });
+const blank = (key: number, mineral_id = ""): Line => ({ key, mineral_id, other: "", weight_kg: "", price_per_kg: "" });
 const amount = (l: Line) => Math.round((Number(l.weight_kg) || 0) * (Number(l.price_per_kg) || 0) * 100) / 100;
 
 export function SaleForm({ contacts, stock, today }: { contacts: ContactOption[]; stock: Stock[]; today: string }) {
-  const [lines, setLines] = useState<Line[]>([blank(1)]);
+  const [lines, setLines] = useState<Line[]>([blank(1, stock.length === 0 ? "other" : "")]);
   const { state, pending, onSubmit } = useFormAction(saveSale, undefined, (fd) => {
-    const kg = lines.reduce((sum, l) => sum + (Number(l.weight_kg) || 0), 0);
+    const kg = lines.filter((l) => l.mineral_id !== "other").reduce((sum, l) => sum + (Number(l.weight_kg) || 0), 0);
+    const otherKg = lines.filter((l) => l.mineral_id === "other").reduce((sum, l) => sum + (Number(l.weight_kg) || 0), 0);
     const value = lines.reduce((sum, l) => sum + amount(l), 0);
     const buyerName = String(fd.get("buyer_id_new") || "") || contacts.find((c) => c.id === fd.get("buyer_id"))?.name || "";
     return {
       title: "Record this sale?",
-      body: "The minerals leave Wendish stock and an invoice is created for the buyer.",
+      body: kg > 0 ? "The minerals leave Wendish stock and an invoice is created for the buyer." : "An invoice is created for the buyer. Nothing leaves Wendish stock.",
       details: [
         { label: "Buyer", value: buyerName || "Not chosen" },
-        { label: "Weight", value: formatKg(kg) },
+        ...(kg > 0 ? [{ label: "From Wendish stock", value: formatKg(kg) }] : []),
+        ...(otherKg > 0 ? [{ label: "Other materials", value: formatKg(otherKg) }] : []),
         { label: "Total", value: formatMoney(value) },
       ],
       yes: "Yes, record the sale",
@@ -43,23 +46,15 @@ export function SaleForm({ contacts, stock, today }: { contacts: ContactOption[]
     return s ? wanted(l.mineral_id) > s.on_hand_kg + 0.0005 : false;
   };
   const total = lines.reduce((sum, l) => sum + amount(l), 0);
-  const totalKg = lines.reduce((sum, l) => sum + (Number(l.weight_kg) || 0), 0);
+  const totalKg = lines.filter((l) => l.mineral_id !== "other").reduce((sum, l) => sum + (Number(l.weight_kg) || 0), 0);
+  const otherKg = lines.filter((l) => l.mineral_id === "other").reduce((sum, l) => sum + (Number(l.weight_kg) || 0), 0);
+  const missingName = lines.some((l) => l.mineral_id === "other" && l.other.trim().length < 2);
   const anyOver = lines.some(over);
-  const payload = JSON.stringify(lines.map(({ mineral_id, weight_kg, price_per_kg }) => ({ mineral_id, weight_kg, price_per_kg })));
-
-  if (stock.length === 0) {
-    return (
-      <div className="rounded-2xl border border-dashed border-line bg-surface p-10 text-center">
-        <p className="font-display text-xl font-semibold">Nothing in stock to sell</p>
-        <p className="mx-auto mt-1 max-w-sm text-sm text-muted">
-          Wendish stock shows here once its goods are weighed in, or when it buys minerals from a customer.
-        </p>
-        <LinkButton href="/stock" variant="secondary" className="mt-5">
-          Open stock
-        </LinkButton>
-      </div>
-    );
-  }
+  const payload = JSON.stringify(
+    lines.map(({ mineral_id, other, weight_kg, price_per_kg }) =>
+      mineral_id === "other" ? { mineral_id: "", description: other.trim(), weight_kg, price_per_kg } : { mineral_id, description: "", weight_kg, price_per_kg },
+    ),
+  );
 
   return (
     <form onSubmit={onSubmit} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -83,21 +78,39 @@ export function SaleForm({ contacts, stock, today }: { contacts: ContactOption[]
           </div>
         </FormSection>
 
-        <FormSection icon={Boxes} tone="brass" title="What is being sold" description="Only minerals with stock on hand are listed.">
+        <FormSection icon={Boxes} tone="brass" title="What is being sold" description="Pick a mineral from Wendish stock, or choose Other material and type what it is.">
           <div className="flex flex-col gap-3">
             {lines.map((l, i) => {
               const s = stock.find((x) => x.mineral_id === l.mineral_id);
               return (
                 <div key={l.key} className="grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-[minmax(0,1fr)_8rem_9rem_auto] sm:items-start sm:border-0 sm:p-0">
-                  <Field label="Mineral" hint={s ? `${formatKg(s.on_hand_kg)} on hand` : undefined}>
+                  <Field label="Material" hint={s ? `${formatKg(s.on_hand_kg)} on hand` : l.mineral_id === "other" ? "Not taken from Wendish stock." : undefined}>
                     <select required value={l.mineral_id} onChange={(ev) => set(l.key, { mineral_id: ev.target.value })} className={inputClass}>
                       <option value="">Choose…</option>
-                      {stock.map((x) => (
-                        <option key={x.mineral_id} value={x.mineral_id}>
-                          {x.name}
-                        </option>
-                      ))}
+                      {stock.length > 0 && (
+                        <optgroup label="From Wendish stock">
+                          {stock.map((x) => (
+                            <option key={x.mineral_id} value={x.mineral_id}>
+                              {x.name} ({formatKg(x.on_hand_kg)} in stock)
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      <option value="other">Other material (type the name)</option>
                     </select>
+                    {l.mineral_id === "other" && (
+                      <input
+                        value={l.other}
+                        onChange={(ev) => set(l.key, { other: ev.target.value })}
+                        required
+                        minLength={2}
+                        maxLength={120}
+                        autoFocus
+                        placeholder="Type the material, e.g. Tin concentrate"
+                        aria-label="Name of the other material"
+                        className={inputClass}
+                      />
+                    )}
                   </Field>
                   <Field label="Weight (kg)" error={over(l) ? "More than is in stock" : undefined}>
                     <MoneyInput decimals={3} required value={l.weight_kg} onValueChange={(v) => set(l.key, { weight_kg: v })} className={inputClass} />
@@ -131,7 +144,7 @@ export function SaleForm({ contacts, stock, today }: { contacts: ContactOption[]
                 setNextKey((k) => k + 1);
               }}
             >
-              <Plus className="size-4" aria-hidden="true" /> Add another mineral
+              <Plus className="size-4" aria-hidden="true" /> Add another item
             </Button>
           </div>
         </FormSection>
@@ -154,10 +167,16 @@ export function SaleForm({ contacts, stock, today }: { contacts: ContactOption[]
               <dt className="text-side-muted">Leaving stock</dt>
               <dd className="tabular font-medium text-highlight">{tonnesNumber(totalKg)} tonnes</dd>
             </div>
+            {otherKg > 0 && (
+              <div className="flex justify-between gap-3 border-t border-white/10 px-5 py-3">
+                <dt className="text-side-muted">Other materials</dt>
+                <dd className="tabular font-medium text-white">{tonnesNumber(otherKg)} tonnes</dd>
+              </div>
+            )}
           </dl>
         </div>
         <div className="mt-4 flex flex-col gap-2">
-          <Button type="submit" disabled={pending || anyOver || total <= 0} className="w-full py-3 text-[15px]">
+          <Button type="submit" disabled={pending || anyOver || missingName || total <= 0} className="w-full py-3 text-[15px]">
             {pending ? "Saving…" : "Record sale and create invoice"}
           </Button>
           <LinkButton href="/sales" variant="secondary" className="w-full">

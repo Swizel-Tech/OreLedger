@@ -604,3 +604,11 @@ body:has(.login-stage) .install-card {
     animation: none;
   }
 }
+
+/* iPhone date boxes are wider than their card unless told otherwise. */
+input[type="date"] {
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}

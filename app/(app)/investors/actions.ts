@@ -69,7 +69,7 @@ export async function saveInvestment(_prev: FormState, formData: FormData): Prom
     ? `Fixed plan: ${rates.fixed}% a year for ${months} = ${Number(fixedReturn.termPct.toFixed(2))}%. Interest ${formatMoney(fixedReturn.interest)}${rates.wht > 0 ? `, less ${rates.wht}% withholding tax ${formatMoney(fixedReturn.wht)}` : ""}. Paid at maturity with the principal.`
     : v.plan === "profit_share"
       ? `Profit sharing plan for ${months}. The share is announced when profit is declared.`
-      : `Flexible plan for ${months}. Rate set by management and can change${rates.flexible ? ` (${rates.flexible}% a year on the day it started)` : ""}.`;
+      : `Flexible plan for ${months}. Rate set by market forces and can change${rates.flexible ? ` (${rates.flexible}% a year on the day it started)` : ""}.`;
 
   const args = {
     p_investor: investor.id,

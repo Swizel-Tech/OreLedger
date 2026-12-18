@@ -388,7 +388,7 @@ export const frequencyLabels: Record<PayoutFrequency, string> = { weekly: "Weekl
 export function returnTerms(i: Pick<InvestmentSummary, "return_type" | "rate_pct" | "rate_period" | "profit_share_pct" | "payout_frequency" | "plan" | "term_months">) {
   const when = `paid ${frequencyLabels[i.payout_frequency].toLowerCase()}`;
   const term = i.term_months ? ` for ${i.term_months} ${i.term_months === 1 ? "month" : "months"}` : "";
-  if (i.plan === "flexible") return `Flexible${term}: rate set by management, high risk, high reward`;
+  if (i.plan === "flexible") return `Flexible${term}: rate set by market forces, high risk, high reward`;
   if (i.plan === "profit_share" && i.profit_share_pct == null) return `Profit sharing${term}: share announced when profit is declared`;
   if (i.return_type === "fixed_rate") return `${Number(i.rate_pct)}% ${ratePeriodLabels[i.rate_period ?? "per_month"]}${term}, ${when}`;
   // No share fixed: a flexible agreement, settled when the actual profit is known.

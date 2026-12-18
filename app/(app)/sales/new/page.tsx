@@ -18,7 +18,7 @@ export default async function NewSalePage() {
       <PageHeader
         back={{ href: "/sales", label: "Sales" }}
         title="New sale"
-        description="Sell minerals from Wendish stock. The invoice is created for you."
+        description="Sell minerals from Wendish stock, or any other material. The invoice is created for you."
       />
       <SaleForm
         contacts={contacts}

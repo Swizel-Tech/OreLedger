@@ -130,7 +130,7 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
             label="Flexible plan rate today (% a year)"
             type="number"
             step="0.001"
-            hint="Set by Mr Joshua and can change. Leave empty if no rate is named yet."
+            hint="Set by market forces, so update it as it changes. Leave empty if there is no rate today."
           />
           <Field {...f("invest_wht_pct")} label="Withholding tax on interest (%)" type="number" step="0.01" hint="Taken off the interest. Put 0 for none." />
         </div>

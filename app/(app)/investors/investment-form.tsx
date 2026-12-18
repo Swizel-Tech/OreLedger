@@ -55,8 +55,8 @@ export function InvestmentForm({ contacts, lots, today, rates }: { contacts: Con
       key: "flexible" as const,
       icon: Flame,
       title: "Flexible",
-      rate: rates.flexible ? `${pct(rates.flexible)} a year today` : "Rate set by Mr Joshua",
-      text: "Mr Joshua sets the rate and it can change, up or down, during the term.",
+      rate: rates.flexible ? `${pct(rates.flexible)} a year today` : "Rate set by market forces",
+      text: "The rate is set by market forces and can change, up or down, during the term.",
       tag: "High risk, high reward",
       tone: "bg-warn/15 text-warn",
     },
@@ -248,7 +248,7 @@ export function InvestmentForm({ contacts, lots, today, rates }: { contacts: Con
                   </>
                 )}
                 {plan === "flexible" && (
-                  <Line label="Rate" chip="Can change" chipTone="warn" value={rates.flexible ? `${pct(rates.flexible)} a year today` : "To be set by Mr Joshua"} />
+                  <Line label="Rate" chip="Can change" chipTone="warn" value={rates.flexible ? `${pct(rates.flexible)} a year today` : "Set by market forces"} />
                 )}
                 {plan === "profit_share" && <Line label="Return" value="A share of the profit" />}
               </dl>
@@ -271,7 +271,7 @@ export function InvestmentForm({ contacts, lots, today, rates }: { contacts: Con
                     <p className="text-sm text-muted">{flex ? "Estimate at today's rate" : "No rate named yet"}</p>
                     <p className="font-display tabular mt-1 text-[2rem] font-semibold leading-none sm:text-4xl">{flex ? formatMoney(flex.total) : formatMoney(value)}</p>
                     <p className="mx-auto mt-2 max-w-md text-xs text-warn">
-                      High risk, high reward. Mr Joshua sets the rate and it can go up or down, so the final return may be more or less than this.
+                      High risk, high reward. The rate is set by market forces and can go up or down, so the final return may be more or less than this.
                     </p>
                   </>
                 )}
@@ -310,7 +310,7 @@ export function InvestmentForm({ contacts, lots, today, rates }: { contacts: Con
                     {rates.wht > 0 ? `, less ${pct(rates.wht)} withholding tax (${formatMoney(flex.wht)})` : ""}. The rate can change, so this is only a guide.
                   </p>
                 ) : (
-                  <p>Mr Joshua has not named a rate yet. Set it under Settings, Investment plans. The return is recorded on the investment when it is known.</p>
+                  <p>The rate is set by market forces and no rate is entered for today. The return is recorded on the investment when it is known.</p>
                 )}
               </div>
             </details>

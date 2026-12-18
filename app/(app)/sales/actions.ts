@@ -16,13 +16,17 @@ const schema = z.object({
   notes: optionalText(500),
   items: z
     .array(
-      z.object({
-        mineral_id: z.uuid("Choose a mineral on every line"),
-        weight_kg: z.coerce.number().positive("Weight must be more than 0"),
-        price_per_kg: z.coerce.number().positive("Enter a price on every line"),
-      }),
+      z
+        .object({
+          // A mineral from Wendish stock, or another material typed by name (not taken from stock).
+          mineral_id: z.union([z.uuid(), z.literal("")]).transform((v) => v || null),
+          description: z.string().trim().max(120, "The material name is too long").default(""),
+          weight_kg: z.coerce.number().positive("Weight must be more than 0"),
+          price_per_kg: z.coerce.number().positive("Enter a price on every line"),
+        })
+        .refine((v) => v.mineral_id || v.description.length >= 2, "Choose a material on every line, or type its name"),
     )
-    .min(1, "Add at least one mineral"),
+    .min(1, "Add at least one item"),
 });
 
 export async function saveSale(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -51,9 +55,12 @@ export async function saveSale(_prev: FormState, formData: FormData): Promise<Fo
     p_buyer: buyer.id,
     p_date: v.sale_date,
     p_notes: v.notes,
-    p_items: v.items,
+    p_items: v.items.map((i) => (i.mineral_id ? { mineral_id: i.mineral_id, weight_kg: i.weight_kg, price_per_kg: i.price_per_kg } : { description: i.description, weight_kg: i.weight_kg, price_per_kg: i.price_per_kg })),
   });
-  if (error) return { error: error.message };
+  if (error) {
+    const other = v.items.some((i) => !i.mineral_id);
+    return { error: other && /mineral_id|null value/.test(error.message) ? "Selling other materials needs the latest database update (20261217000000_sale_other_materials.sql). Run it, then try again." : error.message };
+  }
 
   const total = v.items.reduce((sum, i) => sum + Math.round(i.weight_kg * i.price_per_kg * 100) / 100, 0);
   const kg = v.items.reduce((sum, i) => sum + i.weight_kg, 0);
