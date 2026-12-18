@@ -21,6 +21,7 @@ export type SettingsValues = {
   weight_tolerance_pct: number;
   monthly_target_tonnes: number;
   invoice_footer: string | null;
+  invest_fixed_rate_min: number;
   invest_fixed_rate_pa: number;
   invest_flexible_rate_pa: number | null;
   invest_wht_pct: number;
@@ -117,13 +118,14 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
       </FormSection>
 
       <FormSection icon={TrendingUp} tone="plum" title="Investment plans" description="The rates used when a new investment is recorded. Changing them does not touch agreements already made.">
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field {...f("invest_fixed_rate_min")} label="Fixed plan: lowest rate (% a year)" type="number" step="0.001" hint="The fixed plan is a range. This is the least that can be agreed." />
           <Field
             {...f("invest_fixed_rate_pa")}
-            label="Fixed plan rate (% a year)"
+            label="Fixed plan: highest rate (% a year)"
             type="number"
             step="0.001"
-            hint="Split by the months invested: 40% a year is 20% for 6 months."
+            hint="The rate is agreed per investor inside the range, then split by the months invested."
           />
           <Field
             {...f("invest_flexible_rate_pa")}

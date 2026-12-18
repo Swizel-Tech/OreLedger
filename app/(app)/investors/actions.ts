@@ -34,6 +34,7 @@ const investmentSchema = z.object({
   purpose: optionalText(300),
   notes: optionalText(500),
   lots: z.array(z.uuid()),
+  rate_pa: z.coerce.number().min(0).max(1000).optional(),
   agree: z.literal("on", "Tick the box to confirm the terms"),
 });
 
@@ -47,6 +48,7 @@ export async function saveInvestment(_prev: FormState, formData: FormData): Prom
     purpose: text(formData, "purpose"),
     notes: text(formData, "notes"),
     lots: formData.getAll("lots").map(String),
+    rate_pa: text(formData, "rate_pa") || undefined,
     agree: text(formData, "agree"),
   });
   if (!parsed.success) return fail(parsed.error);
@@ -62,11 +64,16 @@ export async function saveInvestment(_prev: FormState, formData: FormData): Prom
   const end = addMonthsISO(v.start_date, v.term_months);
   const months = `${v.term_months} ${v.term_months === 1 ? "month" : "months"}`;
   const fixed = v.plan === "fixed";
-  const fixedReturn = planReturn({ amount: v.amount, ratePa: rates.fixed, months: v.term_months, whtPct: rates.wht });
+  // The fixed plan's rate is agreed per investor, inside the range set in Settings.
+  const fixedRate = Math.round((v.rate_pa ?? rates.fixed) * 1000) / 1000;
+  if (fixed && (fixedRate < rates.fixedMin - 1e-9 || fixedRate > rates.fixed + 1e-9)) {
+    return { error: `The fixed plan rate must be between ${rates.fixedMin}% and ${rates.fixed}% a year.` };
+  }
+  const fixedReturn = planReturn({ amount: v.amount, ratePa: fixedRate, months: v.term_months, whtPct: rates.wht });
   const flexReturn = rates.flexible ? planReturn({ amount: v.amount, ratePa: rates.flexible, months: v.term_months, whtPct: rates.wht }) : null;
 
   const terms = fixed
-    ? `Fixed plan: ${rates.fixed}% a year for ${months} = ${Number(fixedReturn.termPct.toFixed(2))}%. Interest ${formatMoney(fixedReturn.interest)}${rates.wht > 0 ? `, less ${rates.wht}% withholding tax ${formatMoney(fixedReturn.wht)}` : ""}. Paid at maturity with the principal.`
+    ? `Fixed plan: ${fixedRate}% a year for ${months} = ${Number(fixedReturn.termPct.toFixed(2))}%. Interest ${formatMoney(fixedReturn.interest)}${rates.wht > 0 ? `, less ${rates.wht}% withholding tax ${formatMoney(fixedReturn.wht)}` : ""}. Paid at maturity with the principal.`
     : v.plan === "profit_share"
       ? `Profit sharing plan for ${months}. The share is announced when profit is declared.`
       : `Flexible plan for ${months}. Rate set by market forces and can change${rates.flexible ? ` (${rates.flexible}% a year on the day it started)` : ""}.`;
@@ -79,7 +86,7 @@ export async function saveInvestment(_prev: FormState, formData: FormData): Prom
     p_purpose: v.purpose,
     // Profit sharing and flexible are both stored as a profit share with no percentage fixed.
     p_return_type: fixed ? "fixed_rate" : "profit_share",
-    p_rate_pct: fixed ? rates.fixed : null,
+    p_rate_pct: fixed ? fixedRate : null,
     p_rate_period: fixed ? "per_annum" : null,
     p_profit_share_pct: null,
     p_payout_frequency: "at_maturity",

@@ -13,7 +13,7 @@ import { saveInvestment } from "./actions";
 
 type LotOption = { id: string; lot_no: string; label: string };
 type Plan = "fixed" | "profit_share" | "flexible";
-type Rates = { fixed: number; flexible: number | null; wht: number };
+type Rates = { fixed: number; fixedMin: number; flexible: number | null; wht: number };
 
 const pct = (n: number) => `${Number(n.toFixed(2)).toLocaleString("en-NG")}%`;
 const monthsText = (n: number) => `${n} ${n === 1 ? "month" : "months"}`;
@@ -31,14 +31,17 @@ export function InvestmentForm({ contacts, lots, today, rates }: { contacts: Con
   const [investor, setInvestor] = useState("");
   const [agree, setAgree] = useState(false);
   const [problem, setProblem] = useState("");
+  // The fixed plan is a range: the rate agreed with this investor, starting at the top of it.
+  const range = rates.fixedMin < rates.fixed;
+  const [rate, setRate] = useState(rates.fixed);
 
   const plans = [
     {
       key: "fixed" as const,
       icon: Lock,
       title: "Fixed rate",
-      rate: `${pct(rates.fixed)} a year`,
-      text: `A set return, split by the months invested. Locked until maturity.`,
+      rate: range ? `${pct(rates.fixedMin)} to ${pct(rates.fixed)} a year` : `${pct(rates.fixed)} a year`,
+      text: range ? "The rate is agreed with each investor inside this range, then split by the months invested. Locked until maturity." : "A set return, split by the months invested. Locked until maturity.",
       tag: "Steady",
       tone: "bg-brand/10 text-brand",
     },
@@ -66,13 +69,14 @@ export function InvestmentForm({ contacts, lots, today, rates }: { contacts: Con
   const value = Number(amount) || 0;
   const end = months ? addMonthsISO(start, months) : "";
   const days = end ? daysBetweenISO(start, end) : 0;
-  const fixed = months ? planReturn({ amount: value, ratePa: rates.fixed, months, whtPct: rates.wht }) : null;
+  const fixed = months ? planReturn({ amount: value, ratePa: rate, months, whtPct: rates.wht }) : null;
   const flex = months && rates.flexible ? planReturn({ amount: value, ratePa: rates.flexible, months, whtPct: rates.wht }) : null;
 
   function next() {
     setProblem("");
     if (step === 0 && !plan) return setProblem("Choose a plan to continue.");
     if (step === 1 && !months) return setProblem("Choose how many months.");
+    if (step === 1 && plan === "fixed" && !(rate >= rates.fixedMin && rate <= rates.fixed)) return setProblem(`The rate must be between ${pct(rates.fixedMin)} and ${pct(rates.fixed)} a year.`);
     if (step === 2) {
       const data = form.current ? new FormData(form.current) : null;
       const picked = contacts.find((c) => c.id === data?.get("investor_id"))?.name ?? String(data?.get("investor_id_new") ?? "");
@@ -95,6 +99,7 @@ export function InvestmentForm({ contacts, lots, today, rates }: { contacts: Con
     <form ref={form} onSubmit={onSubmit} noValidate className="mx-auto max-w-2xl">
       <input type="hidden" name="plan" value={plan ?? ""} />
       <input type="hidden" name="term_months" value={months ?? ""} />
+      <input type="hidden" name="rate_pa" value={rate} />
 
       {/* Where you are in the four steps. */}
       <div className="mb-5 flex items-center gap-3">
@@ -170,16 +175,57 @@ export function InvestmentForm({ contacts, lots, today, rates }: { contacts: Con
           ))}
         </div>
         {plan === "fixed" && (
-          <p className="mt-4 rounded-2xl bg-brand/8 px-4 py-3 text-sm">
-            {months ? (
+          <div className="mt-4 rounded-2xl border border-line bg-surface p-4">
+            {range && (
               <>
-                <span className="font-semibold">{monthsText(months)}</span> at {pct(rates.fixed)} a year is <span className="font-semibold">{pct((rates.fixed * months) / 12)}</span> for the term (
-                {pct(rates.fixed / 12)} a month).
+                <div className="flex items-center justify-between gap-3">
+                  <label htmlFor="rate-range" className="text-sm font-semibold">
+                    Rate agreed with this investor
+                  </label>
+                  <span className="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      aria-label="Rate, percent a year"
+                      min={rates.fixedMin}
+                      max={rates.fixed}
+                      step="0.5"
+                      value={rate}
+                      onChange={(ev) => setRate(Number(ev.target.value))}
+                      onBlur={() => setRate((r) => Math.min(rates.fixed, Math.max(rates.fixedMin, Number.isFinite(r) ? r : rates.fixed)))}
+                      className={cn(inputClass, "mt-0 w-20 px-2.5 py-1.5 text-right font-semibold")}
+                    />
+                    <span className="whitespace-nowrap text-sm text-muted">% a year</span>
+                  </span>
+                </div>
+                <input
+                  id="rate-range"
+                  type="range"
+                  min={rates.fixedMin}
+                  max={rates.fixed}
+                  step="0.5"
+                  value={Math.min(rates.fixed, Math.max(rates.fixedMin, rate))}
+                  onChange={(ev) => setRate(Number(ev.target.value))}
+                  className="mt-3 w-full accent-[var(--brand)]"
+                />
+                <p className="flex justify-between text-xs text-muted">
+                  <span>{pct(rates.fixedMin)}</span>
+                  <span>{pct(rates.fixed)}</span>
+                </p>
               </>
-            ) : (
-              <>The yearly rate of {pct(rates.fixed)} is split by the months chosen: {pct(rates.fixed / 12)} for each month.</>
             )}
-          </p>
+            <p className={cn("rounded-xl bg-brand/8 px-3 py-2.5 text-sm", range && "mt-3")}>
+              {months ? (
+                <>
+                  <span className="font-semibold">{monthsText(months)}</span> at {pct(rate)} a year is <span className="font-semibold">{pct((rate * months) / 12)}</span> for the term ({pct(rate / 12)} a month).
+                </>
+              ) : (
+                <>
+                  The yearly rate of {pct(rate)} is split by the months chosen: {pct(rate / 12)} for each month.
+                </>
+              )}
+            </p>
+          </div>
         )}
       </section>
 
@@ -243,7 +289,7 @@ export function InvestmentForm({ contacts, lots, today, rates }: { contacts: Con
                 <Line label="Total investment" value={formatMoney(value)} />
                 {plan === "fixed" && fixed && (
                   <>
-                    <Line label="Interest" chip={`${pct(fixed.termPct)} · ${pct(rates.fixed)} a year`} value={formatMoney(fixed.interest)} />
+                    <Line label="Interest" chip={`${pct(fixed.termPct)} · ${pct(rate)} a year`} value={formatMoney(fixed.interest)} />
                     {rates.wht > 0 && <Line label="Withholding tax" chip={pct(rates.wht)} chipTone="warn" value={`− ${formatMoney(fixed.wht)}`} />}
                   </>
                 )}
@@ -287,7 +333,7 @@ export function InvestmentForm({ contacts, lots, today, rates }: { contacts: Con
                 {plan === "fixed" && fixed ? (
                   <>
                     <p>
-                      {pct(rates.fixed)} a year ÷ 12 = {pct(fixed.monthlyPct)} a month. For {monthsText(months)}: {pct(fixed.termPct)}.
+                      {pct(rate)} a year ÷ 12 = {pct(fixed.monthlyPct)} a month. For {monthsText(months)}: {pct(fixed.termPct)}.
                     </p>
                     <p>
                       {formatMoney(value)} × {pct(fixed.termPct)} = {formatMoney(fixed.interest)} interest.
