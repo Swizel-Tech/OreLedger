@@ -9,6 +9,8 @@ export type Party = {
   name: string;
   roles: PartyRole[];
   phone: string | null;
+  other_phones?: string[] | null;
+  bank_accounts?: { bank: string; account_number: string; account_name: string }[] | null;
   email: string | null;
   address: string | null;
   notes: string | null;
@@ -280,6 +282,8 @@ export type Staff = {
   full_name: string;
   job_title: string | null;
   phone: string | null;
+  other_phones?: string[] | null;
+  bank_accounts?: { bank: string; account_number: string; account_name: string }[] | null;
   monthly_salary: number;
   start_date: string | null;
   active: boolean;

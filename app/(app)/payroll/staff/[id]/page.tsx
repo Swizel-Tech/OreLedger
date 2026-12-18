@@ -8,6 +8,8 @@ import { formatDate, formatMoney, todayISO } from "@/lib/utils";
 import { voidSalaryPayment } from "../../actions";
 import { SalaryForm, StaffForm } from "../../forms";
 import { ConfirmRemove } from "@/components/confirm-remove";
+import { Pencil } from "lucide-react";
+import { ReachList } from "@/components/reach-list";
 
 export const metadata: Metadata = { title: "Staff pay" };
 
@@ -35,8 +37,8 @@ export default async function StaffPage({ params }: { params: Promise<{ id: stri
     <>
       <PageHeader back={{ href: "/payroll", label: "Salaries & wages" }} title={staff.full_name} description={`${staff.job_title ?? "Staff"}, ${formatMoney(salary)} a month`} />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex min-w-0 flex-col gap-6">
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="glass rounded-2xl p-4">
               <p className="text-xs text-muted">Paid for {monthLabel(thisMonth)}</p>
@@ -76,8 +78,14 @@ export default async function StaffPage({ params }: { params: Promise<{ id: stri
             )}
           </Card>
 
-          <details className="group">
-            <summary className="cursor-pointer text-sm font-medium text-brand">Edit details</summary>
+          <Card title="Phone numbers and bank accounts" description="Add or change them under Edit details, just below.">
+            <ReachList phone={staff.phone} otherPhones={staff.other_phones} accounts={staff.bank_accounts} />
+          </Card>
+
+          <details className="group" open={!staff.phone && !(staff.bank_accounts ?? []).length}>
+            <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-semibold text-brand transition hover:border-brand/50">
+              <Pencil className="size-4" aria-hidden="true" /> Edit details, phone numbers and bank accounts
+            </summary>
             <div className="mt-4">
               <StaffForm staff={staff} />
             </div>

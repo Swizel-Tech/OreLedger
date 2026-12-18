@@ -7,6 +7,7 @@ import { hints, patterns } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 import { roleLabels, type Party, type PartyRole } from "@/lib/types";
 import { saveParty } from "./actions";
+import { ReachFields } from "@/components/reach-fields";
 
 const roles = Object.keys(roleLabels) as PartyRole[];
 
@@ -50,12 +51,13 @@ export function PartyForm({ party, defaultRole }: { party?: Party; defaultRole?:
           )}
         </fieldset>
 
-        <Field label="Phone" error={e.phone?.[0]}>
+        <Field label="Main phone" error={e.phone?.[0]}>
           <input name="phone" type="tel" inputMode="tel" pattern={patterns.phone} title={hints.phone} placeholder="0803 123 4567" defaultValue={party?.phone ?? ""} className={inputClass} />
         </Field>
         <Field label="Email" error={e.email?.[0]}>
           <input name="email" type="email" maxLength={200} placeholder="name@example.com" defaultValue={party?.email ?? ""} className={inputClass} />
         </Field>
+        <ReachFields phones={party?.other_phones} accounts={party?.bank_accounts} error={e.other_phones?.[0] ?? e.bank_accounts?.[0]} />
         <Field label="Address" error={e.address?.[0]} wide>
           <textarea name="address" rows={2} defaultValue={party?.address ?? ""} className={inputClass} />
         </Field>

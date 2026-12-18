@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/lib/types";
 import { todayISO } from "@/lib/utils";
 import { nameRule, optionalPhone, optionalText } from "@/lib/validation";
+import { parseReach } from "@/lib/reach";
 
 const method = z.enum(["transfer", "cash", "pos", "cheque", "other"], "Choose how it was paid");
 const pastDate = (message: string) => z.iso.date(message).refine((d) => d <= todayISO(), "The date cannot be in the future");
@@ -52,9 +53,18 @@ export async function saveStaff(id: string | null, _prev: FormState, formData: F
   });
   if (!parsed.success) return fail(parsed.error);
 
+  const reach = parseReach(formData);
+  if ("error" in reach) return { error: reach.error, fieldErrors: { [reach.field]: [reach.error] } };
+
   const supabase = await createClient();
-  const query = id ? supabase.from("staff").update(parsed.data).eq("id", id).select("id") : supabase.from("staff").insert(parsed.data).select("id");
-  const { data, error } = await query;
+  const save = (row: Record<string, unknown>) => (id ? supabase.from("staff").update(row).eq("id", id).select("id") : supabase.from("staff").insert(row).select("id"));
+  let { data, error } = await save({ ...parsed.data, ...reach });
+  if (error && /other_phones|bank_accounts/.test(error.message)) {
+    if (reach.other_phones.length || reach.bank_accounts.length) {
+      return { error: "Extra phone numbers and bank accounts need the latest database update (20261219000000_more_phones_and_accounts.sql). Run it, then save again." };
+    }
+    ({ data, error } = await save(parsed.data));
+  }
   if (error) return { error: error.message };
   if (!data?.length) return { error: "Not saved. This account may not have access." };
 

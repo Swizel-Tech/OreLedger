@@ -10,6 +10,7 @@ import { formatMoney } from "@/lib/utils";
 import { hints, patterns } from "@/lib/validation";
 import { addLabourEntry, paySalary, saveStaff } from "./actions";
 import { DateInput } from "@/components/date-input";
+import { ReachFields } from "@/components/reach-fields";
 
 const methods = (
   <>
@@ -37,7 +38,7 @@ export function StaffForm({ staff }: { staff?: Staff }) {
           <Field label="Monthly salary (₦)" required error={e.monthly_salary?.[0]}>
             <MoneyInput name="monthly_salary" required defaultValue={staff?.monthly_salary ?? ""} className={inputClass} />
           </Field>
-          <Field label="Phone" error={e.phone?.[0]}>
+          <Field label="Main phone" error={e.phone?.[0]}>
             <input name="phone" type="tel" inputMode="tel" pattern={patterns.phone} title={hints.phone} defaultValue={staff?.phone ?? ""} placeholder="0803 123 4567" className={inputClass} />
           </Field>
           <Field label="Started on" error={e.start_date?.[0]}>
@@ -46,6 +47,7 @@ export function StaffForm({ staff }: { staff?: Staff }) {
           <Field label="Notes" error={e.notes?.[0]}>
             <input name="notes" maxLength={500} defaultValue={staff?.notes ?? ""} className={inputClass} />
           </Field>
+          <ReachFields phones={staff?.other_phones} accounts={staff?.bank_accounts} error={e.other_phones?.[0] ?? e.bank_accounts?.[0]} />
           {staff && (
             <label className="flex items-center gap-2 text-sm sm:col-span-2">
               <input type="checkbox" name="active" defaultChecked={staff.active} className="size-4 accent-[var(--brand)]" />

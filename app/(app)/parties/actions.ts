@@ -9,6 +9,7 @@ import { adminConfigured, createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/lib/types";
 import { nameRule, optionalEmail, optionalPhone, optionalText } from "@/lib/validation";
+import { parseReach } from "@/lib/reach";
 
 const schema = z.object({
   name: nameRule("Name"),
@@ -33,11 +34,19 @@ export async function saveParty(id: string | null, _prev: FormState, formData: F
     return { error: "Check the highlighted fields.", fieldErrors: z.flattenError(parsed.error).fieldErrors };
   }
 
+
+  const reach = parseReach(formData);
+  if ("error" in reach) return { error: reach.error, fieldErrors: { [reach.field]: [reach.error] } };
+
   const supabase = await createClient();
-  const query = id
-    ? supabase.from("parties").update(parsed.data).eq("id", id).select("id")
-    : supabase.from("parties").insert(parsed.data).select("id");
-  const { data, error } = await query;
+  const save = (row: Record<string, unknown>) => (id ? supabase.from("parties").update(row).eq("id", id).select("id") : supabase.from("parties").insert(row).select("id"));
+  let { data, error } = await save({ ...parsed.data, ...reach });
+  if (error && /other_phones|bank_accounts/.test(error.message)) {
+    if (reach.other_phones.length || reach.bank_accounts.length) {
+      return { error: "Extra phone numbers and bank accounts need the latest database update (20261219000000_more_phones_and_accounts.sql). Run it, then save again." };
+    }
+    ({ data, error } = await save(parsed.data));
+  }
 
   if (error) return { error: error.message };
   if (!data?.length) return { error: "Not saved. This account may not have access." };
