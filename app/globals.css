@@ -437,6 +437,29 @@ button:focus-visible {
   }
 }
 
+/* The side menu on larger screens: full width, or folded down to its icons (html.side-rail, set from the top bar). */
+:root {
+  --side-w: 17rem;
+}
+@media (min-width: 1024px) {
+  html.side-rail {
+    --side-w: 4.75rem;
+  }
+  html.side-rail .side-desktop .side-label {
+    display: none;
+  }
+  html.side-rail .side-desktop .side-row {
+    justify-content: center;
+    gap: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  /* With the menu folded, pages may use the extra width. */
+  html.side-rail main.above-tabs {
+    max-width: 92rem;
+  }
+}
+
 /* The moving strip of mineral prices: on top of the tab bar on phones, along the bottom edge on larger screens. */
 .price-strip {
   background: var(--glass-strong);

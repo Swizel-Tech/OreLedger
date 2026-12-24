@@ -1,44 +1,33 @@
 "use client";
 
 import Link from "next/link";
-import { use, useEffect, useState } from "react";
+import { use, useSyncExternalStore } from "react";
 import { TrendingDown, TrendingUp, X } from "lucide-react";
 import { formatChange, type TickerItem } from "@/lib/market-catalogue";
 import { cn } from "@/lib/utils";
 
-const KEY = "price-strip-hidden";
-const EVENT = "price-strip-change";
+// Hiding the strip is for the moment only: it is kept in memory, not saved, so
+// the strip is back the next time the page is loaded. The strip is drawn in more
+// than one place (phone and larger screens), and all of them share this one switch.
+let stripHidden = false;
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
 
-function readHidden() {
-  try {
-    return window.localStorage.getItem(KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-/** Whether this device has the strip switched off. Remembered per device, so one person's choice does not affect anyone else. */
+/** Whether the strip has been closed since this page was loaded. */
 export function usePriceStripHidden() {
-  const [hidden, setHidden] = useState(false);
-  useEffect(() => {
-    const sync = () => setHidden(readHidden());
-    sync();
-    window.addEventListener(EVENT, sync);
-    window.addEventListener("storage", sync);
-    return () => {
-      window.removeEventListener(EVENT, sync);
-      window.removeEventListener("storage", sync);
-    };
-  }, []);
+  const hidden = useSyncExternalStore(
+    subscribe,
+    () => stripHidden,
+    () => false,
+  );
   const set = (value: boolean) => {
-    try {
-      if (value) window.localStorage.setItem(KEY, "1");
-      else window.localStorage.removeItem(KEY);
-    } catch {
-      // Private browsing can refuse storage: the choice then lasts until the page is reloaded.
-    }
-    setHidden(value);
-    window.dispatchEvent(new Event(EVENT));
+    stripHidden = value;
+    listeners.forEach((listener) => listener());
   };
   return [hidden, set] as const;
 }
@@ -90,8 +79,8 @@ export function PriceTicker({ promise, className }: { promise: Promise<TickerIte
       <button
         type="button"
         onClick={() => setHidden(true)}
-        aria-label="Hide the price strip on this device"
-        title="Hide (switch it back on from the Prices page)"
+        aria-label="Hide the price strip for now"
+        title="Hide for now. It comes back when the page is reloaded."
         className="grid w-8 shrink-0 place-items-center border-l border-line text-muted transition hover:bg-surface-2 hover:text-ink"
       >
         <X className="size-3.5" aria-hidden="true" />
@@ -106,7 +95,7 @@ export function ShowStripButton() {
   if (!hidden) return null;
   return (
     <button type="button" onClick={() => setHidden(false)} className="text-sm font-medium text-brand underline-offset-2 hover:underline">
-      Show the price strip at the bottom of the app again
+      Show the price strip again
     </button>
   );
 }

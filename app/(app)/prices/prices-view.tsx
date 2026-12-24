@@ -37,7 +37,75 @@ function Change({ pct, since, className }: { pct: number | null; since?: string;
 }
 
 function when(q: Quote) {
-  return q.source === "imf" ? `${periodLabel(q.period, "imf")} average` : `${periodLabel(q.period, "daily")}, indicative`;
+  return q.source === "imf" ? `IMF · ${periodLabel(q.period, "imf")} average` : `MetalCharts · ${periodLabel(q.period, "daily")}, indicative`;
+}
+
+/** Lowest and highest monthly average in the history we hold. */
+function range(history: HistoryPoint[]) {
+  if (history.length < 2) return null;
+  const prices = history.map((p) => p.price);
+  return { low: Math.min(...prices), high: Math.max(...prices) };
+}
+
+/** Every mineral's change on the month before as a bar from a centre line: right and green for up, left and red for down. */
+function Movers({ quotes }: { quotes: Quote[] }) {
+  const rows = quotes.filter((q) => q.changePct != null).sort((a, b) => b.changePct! - a.changePct!);
+  if (rows.length === 0) return <p className="px-5 py-8 text-center text-sm text-muted">Shows once two months of prices are in.</p>;
+  const most = Math.max(...rows.map((q) => Math.abs(q.changePct!)), 1);
+  return (
+    <ul className="space-y-1.5 p-5">
+      {rows.map((q) => {
+        const pct = q.changePct!;
+        const width = `${(Math.abs(pct) / most) * 50}%`;
+        const flat = Math.abs(pct) < 0.05;
+        return (
+          <li key={q.key} className="grid grid-cols-[6.5rem_1fr_3.75rem] items-center gap-2 text-sm">
+            <span className="truncate">{q.name}</span>
+            <span className="relative h-4" aria-hidden="true">
+              <span className="absolute inset-y-0 left-1/2 w-px bg-line" />
+              {!flat && (
+                <span
+                  className={cn("absolute inset-y-0.5 rounded-sm", pct > 0 ? "left-1/2 bg-ok" : "right-1/2 bg-danger")}
+                  style={{ width, minWidth: 2 }}
+                />
+              )}
+            </span>
+            <span className={cn("tabular text-right text-xs font-semibold", flat ? "text-muted" : pct > 0 ? "text-ok" : "text-danger")}>{formatChange(pct)}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Where each price sits between its lowest and highest month of the last three years. */
+function Ranges({ quotes, history }: { quotes: Quote[]; history: Record<string, HistoryPoint[]> }) {
+  const rows = quotes
+    .map((q) => ({ q, r: range(history[q.key] ?? []) }))
+    .filter((x): x is { q: Quote; r: { low: number; high: number } } => x.r != null && x.r.high > x.r.low)
+    .map(({ q, r }) => ({ q, r, at: Math.min(1, Math.max(0, (q.price - r.low) / (r.high - r.low))) }))
+    .sort((a, b) => b.at - a.at);
+  if (rows.length === 0) return <p className="px-5 py-8 text-center text-sm text-muted">Shows once a few months of prices are in.</p>;
+  return (
+    <div className="p-5">
+      <ul className="space-y-1.5">
+        {rows.map(({ q, r, at }) => (
+          <li key={q.key} className="grid grid-cols-[6.5rem_1fr_3rem] items-center gap-2 text-sm" title={`${q.name}: low ${formatUsd(r.low)}, now ${formatUsd(q.price)}, high ${formatUsd(r.high)}`}>
+            <span className="truncate">{q.name}</span>
+            <span className="relative h-4" aria-hidden="true">
+              <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-gradient-to-r from-danger/25 via-muted/20 to-ok/30" />
+              <span className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-brand shadow" style={{ left: `${at * 100}%` }} />
+            </span>
+            <span className="tabular text-right text-xs font-semibold text-muted">{Math.round(at * 100)}%</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 flex justify-between text-xs text-muted">
+        <span>0% = its lowest month</span>
+        <span>100% = its highest month</span>
+      </p>
+    </div>
+  );
 }
 function since(q: Quote) {
   return q.source === "imf" ? "on the month before" : "in 24 hours";
@@ -46,10 +114,11 @@ function since(q: Quote) {
 function QuoteCard({ q, monthly, history, usdRate, big }: { q: Quote; monthly?: Quote; history: HistoryPoint[]; usdRate: number | null; big?: boolean }) {
   const item = commodityByKey.get(q.key)!;
   const up = q.changePct == null || Math.abs(q.changePct) < 0.05 ? null : q.changePct > 0;
+  const low = range(history);
   return (
     <article className={cn("glass glass-lit flex min-w-0 flex-col rounded-2xl p-4", big && "sm:p-5")}>
-      {/* Two cards share a phone's width, so there the date tag sits above the name, not beside it. */}
-      <div className={cn("flex gap-x-2 gap-y-1.5", big ? "items-start justify-between" : "flex-col-reverse items-start sm:flex-row sm:justify-between")}>
+      {/* The small cards are narrow, so their source tag sits above the name, not beside it. */}
+      <div className={cn("flex gap-x-2 gap-y-1.5", big ? "items-start justify-between" : "flex-col-reverse items-start")}>
         <div className="min-w-0 max-w-full">
           <h3 className={cn("font-display truncate font-semibold", big ? "text-xl" : "text-base")}>{q.name}</h3>
           <p className="truncate text-xs text-muted">{item.basis}</p>
@@ -62,7 +131,17 @@ function QuoteCard({ q, monthly, history, usdRate, big }: { q: Quote; monthly?: 
         {usdRate ? <span className="tabular"> · about {formatNairaWhole(q.price * usdRate)}</span> : null}
       </p>
       <Change pct={q.changePct} since={since(q)} className="mt-2" />
-      <Sparkline points={history.slice(-24)} up={up} className="mt-3" />
+      <Sparkline points={big ? history : history.slice(-24)} up={up} className={cn("mt-3", big && "h-28")} />
+      {big && low != null && (
+        <p className="mt-2 flex flex-wrap justify-between gap-x-4 text-xs text-muted">
+          <span>
+            3-year low <span className="tabular font-medium text-ink">{formatUsd(low.low)}</span>
+          </span>
+          <span>
+            3-year high <span className="tabular font-medium text-ink">{formatUsd(low.high)}</span>
+          </span>
+        </p>
+      )}
       {q.source === "daily" && monthly && (
         <p className="mt-2 text-xs text-muted">
           IMF average for {periodLabel(monthly.period, "imf")}: <span className="tabular font-medium text-ink">{formatUsd(monthly.price)}</span>
@@ -91,6 +170,8 @@ export function PricesView({
   today: string;
 }) {
   const hasDaily = board.quotes.some((q) => q.source === "daily");
+  const anyMonthly = Object.values(board.monthly)[0];
+  const monthlyLabel = anyMonthly ? periodLabel(anyMonthly.period, "imf") : "";
   const minerals = board.local.map((l) => ({ id: l.mineralId, name: l.name }));
 
   return (
@@ -121,7 +202,18 @@ export function PricesView({
                 <h2 id={`group-${group}`} className="font-display mb-3 text-lg font-semibold">
                   {group}
                 </h2>
-                <div className={cn("grid gap-4", big ? "sm:grid-cols-2" : "grid-cols-2 lg:grid-cols-4")}>
+                {/* Columns are chosen so a group fills its rows: no card left on a line by itself. */}
+                <div
+                  className={cn(
+                    "grid gap-4",
+                    big
+                      ? "sm:grid-cols-2"
+                      : cn(
+                          "grid-cols-2 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1",
+                          quotes.length % 5 === 0 ? "lg:grid-cols-5" : quotes.length % 4 === 0 ? "lg:grid-cols-4" : quotes.length % 3 === 0 ? "lg:grid-cols-3" : "lg:grid-cols-4",
+                        ),
+                  )}
+                >
                   {quotes.map((q) => (
                     <QuoteCard key={q.key} q={q} monthly={board.monthly[q.key]} history={history[q.key] ?? []} usdRate={board.usdRate} big={big} />
                   ))}
@@ -129,6 +221,15 @@ export function PricesView({
               </section>
             );
           })}
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card title="What moved" description={`Change on the month before, ${monthlyLabel}`}>
+              <Movers quotes={Object.values(board.monthly)} />
+            </Card>
+            <Card title="High or low?" description="Where each price sits in its own three-year range">
+              <Ranges quotes={Object.values(board.monthly)} history={history} />
+            </Card>
+          </div>
 
           <Card title="Trend" description="Monthly average, last three years">
             <PriceTrend history={history} usdRate={board.usdRate} initial="tin" />
@@ -139,10 +240,9 @@ export function PricesView({
       <div className="mt-8 space-y-6">
         <Card title="Local prices" description="What the shed pays and charges, per tonne">
           {board.local.every((l) => l.buy == null && l.sell == null) ? (
-            <EmptyState title="No local prices set">
-              World prices are for refined metal on international markets. Set what you actually pay and charge here{isManager ? ", using the form below" : ""}, and it
-              shows on this page and in the moving strip.
-            </EmptyState>
+            <p className="px-5 py-6 text-sm text-muted">
+              None set yet. Set what you actually pay and charge{isManager ? ", using the form below" : ""}, and it shows here and in the moving strip.
+            </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[36rem]">
@@ -187,30 +287,76 @@ export function PricesView({
 
         {isManager && minerals.length > 0 && <LocalPriceForm minerals={minerals} today={today} />}
 
-        <Card title="About these prices">
-          <div className="space-y-4 p-5 text-sm">
+        <Card title="Where these prices come from" description={board.lastFetched ? `Last checked ${formatDateTime(board.lastFetched)}` : undefined}>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[40rem] text-sm">
+              <thead>
+                <tr className="border-b border-line/70">
+                  <th scope="col" className={th}>Source</th>
+                  <th scope="col" className={th}>What it gives</th>
+                  <th scope="col" className={th}>How often</th>
+                  <th scope="col" className={th}>How far to trust it</th>
+                </tr>
+              </thead>
+              <tbody className="align-top">
+                <tr className="border-b border-line/50">
+                  <th scope="row" className={cn(td, "text-left font-medium")}>
+                    <a href={sourceLinks.imf} target="_blank" rel="noreferrer" className="text-brand underline-offset-2 hover:underline">
+                      IMF Primary Commodity Prices
+                    </a>
+                    <span className="mt-0.5 block text-xs font-normal text-muted">International Monetary Fund</span>
+                  </th>
+                  <td className={td}>The world price of every mineral on this page, as an average for each month.</td>
+                  <td className={td}>Monthly, in the first days of the month, for the month before.</td>
+                  <td className={td}>
+                    <span className="font-semibold text-ok">High.</span> Official figures the IMF publishes for governments and banks. They are averages, so they run a few weeks behind the market.
+                  </td>
+                </tr>
+                {hasDaily || dailyOn ? (
+                  <tr className="border-b border-line/50">
+                    <th scope="row" className={cn(td, "text-left font-medium")}>
+                      <a href={sourceLinks.daily} target="_blank" rel="noreferrer" className="text-brand underline-offset-2 hover:underline">
+                        Metal prices by MetalCharts
+                      </a>
+                      <span className="mt-0.5 block text-xs font-normal text-muted">A commercial price service</span>
+                    </th>
+                    <td className={td}>Today&apos;s price for some metals. Cards that use it say &quot;indicative&quot;.</td>
+                    <td className={td}>A few times a day.</td>
+                    <td className={td}>
+                      <span className="font-semibold text-warn">Medium.</span> Good for seeing which way a price is moving today. Not an official exchange quote, so check before trading on it.
+                    </td>
+                  </tr>
+                ) : null}
+                <tr className="border-b border-line/50">
+                  <th scope="row" className={cn(td, "text-left font-medium")}>
+                    Local prices
+                    <span className="mt-0.5 block text-xs font-normal text-muted">Entered by your own team</span>
+                  </th>
+                  <td className={td}>What the shed pays and charges per tonne.</td>
+                  <td className={td}>Whenever someone changes them. Each one shows its date.</td>
+                  <td className={td}>
+                    <span className="font-semibold">Yours.</span> Nobody publishes shed prices for Nigerian ore, so these are as good as the last time they were updated.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row" className={cn(td, "text-left font-medium")}>
+                    Naira figures
+                    <span className="mt-0.5 block text-xs font-normal text-muted">World price × your rate</span>
+                  </th>
+                  <td className={td}>Dollar prices shown in naira.</td>
+                  <td className={td}>When you change the rate below.</td>
+                  <td className={td}>
+                    <span className="font-semibold">Approximate.</span> Not a live exchange rate.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div className="space-y-3 border-t border-line/70 p-5 text-sm">
             <RateForm value={board.usdRate} canEdit={canEditRate} />
-            <ul className="list-disc space-y-1.5 pl-5 text-muted">
-              <li>
-                Monthly averages are from the{" "}
-                <a href={sourceLinks.imf} target="_blank" rel="noreferrer" className="font-medium text-brand underline-offset-2 hover:underline">
-                  IMF Primary Commodity Prices
-                </a>
-                , published in the first days of each month for the month before.
-              </li>
-              {hasDaily || dailyOn ? (
-                <li>
-                  Daily figures are indicative.{" "}
-                  <a href={sourceLinks.daily} target="_blank" rel="noreferrer" className="font-medium text-brand underline-offset-2 hover:underline">
-                    Metal prices by MetalCharts
-                  </a>
-                  .
-                </li>
-              ) : null}
-              <li>World prices are for refined metal or standard grades on international markets. Ore and concentrate at a shed sell for less, so use them as a guide to direction, not as your price.</li>
-              <li>The naira figures use the rate above, not a live exchange rate.</li>
-              {board.lastFetched && <li>Last checked {formatDateTime(board.lastFetched)}.</li>}
-            </ul>
+            <p className="text-muted">
+              World prices are for refined metal or standard grades on international markets. Ore and concentrate at a shed sell for less, so read them as a guide to direction, not as your price.
+            </p>
             <ShowStripButton />
           </div>
         </Card>

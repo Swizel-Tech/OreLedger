@@ -16,6 +16,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  PanelLeft,
   Plus,
   Receipt,
   Settings,
@@ -116,7 +117,7 @@ function Nav({ can, onNavigate }: { can: Can; onNavigate?: () => void }) {
         if (items.length === 0) return null;
         return (
         <div key={group}>
-          <p className="px-3 pb-1 text-xs font-medium text-side-muted">{group}</p>
+          <p className="side-label px-3 pb-1 text-xs font-medium text-side-muted">{group}</p>
           <ul className="flex flex-col gap-0.5">
             {items.map((item) => {
                 const Icon = icons[item.href] ?? LayoutDashboard;
@@ -128,8 +129,9 @@ function Nav({ can, onNavigate }: { can: Can; onNavigate?: () => void }) {
                       href={item.href}
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
+                      title={item.label}
                       className={cn(
-                        "group relative flex items-center gap-3 rounded-xl border border-transparent px-3 py-1.5 text-sm transition-colors",
+                        "side-row group relative flex items-center gap-3 rounded-xl border border-transparent px-3 py-1.5 text-sm transition-colors",
                         active ? "side-active font-medium text-white" : "text-side-ink/85 hover:bg-white/8 hover:text-white",
                       )}
                     >
@@ -141,8 +143,8 @@ function Nav({ can, onNavigate }: { can: Can; onNavigate?: () => void }) {
                       >
                         <Icon className="size-4" aria-hidden="true" />
                       </span>
-                      <span className="flex-1 truncate">{item.label}</span>
-                      {soon && <span className="rounded-full bg-white/8 px-1.5 py-0.5 text-[10px] font-medium text-side-muted">Soon</span>}
+                      <span className="side-label flex-1 truncate">{item.label}</span>
+                      {soon && <span className="side-label rounded-full bg-white/8 px-1.5 py-0.5 text-[10px] font-medium text-side-muted">Soon</span>}
                     </Link>
                   </li>
                 );
@@ -168,15 +170,15 @@ function Avatar({ name, className }: { name: string; className?: string }) {
 
 function PersonCard({ person }: { person: Person }) {
   return (
-    <div className="side-tile flex items-center gap-2 rounded-2xl p-2">
-      <Link href="/account" title="My account and password" className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-0.5 transition hover:bg-white/8">
+    <div className="side-tile side-row flex items-center gap-2 rounded-2xl p-2">
+      <Link href="/account" title="My account and password" className="side-row flex min-w-0 flex-1 items-center gap-3 rounded-xl p-0.5 transition hover:bg-white/8">
         <Avatar name={person.name} />
-        <span className="min-w-0 flex-1 leading-tight">
+        <span className="side-label min-w-0 flex-1 leading-tight">
           <span className="block truncate text-sm font-semibold text-white">{person.name}</span>
           <span className="block text-xs text-side-muted">{person.role}</span>
         </span>
       </Link>
-      <form action="/auth/signout" method="post">
+      <form action="/auth/signout" method="post" className="side-label">
         <button
           type="submit"
           aria-label="Sign out"
@@ -193,7 +195,7 @@ function PersonCard({ person }: { person: Person }) {
 function Sidebar({ person, company, can, onNavigate, onClose }: { person: Person; company: string | null; can: Can; onNavigate?: () => void; onClose?: () => void }) {
   return (
     <>
-      <div className="flex items-center justify-between gap-2 px-2">
+      <div className="side-row flex items-center justify-between gap-2 px-2">
         <Link href="/dashboard" onClick={onNavigate} className="min-w-0 rounded-xl">
           <BrandName company={company} />
         </Link>
@@ -243,6 +245,17 @@ export function AppShell({
   const can: Can = { allowed, isManager };
   const titles: Record<string, string> = { "/account": "My account" };
   const router = useRouter();
+  // The choice is kept on this device and applied before the page paints (see the script in app/layout.tsx),
+  // so the menu does not jump on every load. It is a class on <html>, which the styles in globals.css follow.
+  const toggleMenu = () => {
+    const narrow = document.documentElement.classList.toggle("side-rail");
+    try {
+      if (narrow) window.localStorage.setItem("side-menu", "narrow");
+      else window.localStorage.removeItem("side-menu");
+    } catch {
+      // Storage refused (private browsing): the choice lasts until the page is reloaded.
+    }
+  };
   // Inner pages (/lots/123, /invoices/new) are one or more levels below a section.
   const nested = pathname.split("/").filter(Boolean).length > 1;
   const goBack = () => {
@@ -253,12 +266,12 @@ export function AppShell({
   const tabs = tabChoices.filter((t) => !t.feature || allowed.includes(t.feature)).slice(0, 4);
 
   return (
-    <div className="min-h-dvh lg:pl-[17rem]">
+    <div className="min-h-dvh transition-[padding] duration-200 lg:pl-[var(--side-w)]">
       <Suspense>
         <NavProgress />
       </Suspense>
       <RefreshOnReturn />
-      <aside className="side-glass fixed inset-y-0 left-0 hidden w-[17rem] flex-col gap-4 px-3 py-4 text-side-ink lg:flex">
+      <aside className="side-desktop side-glass fixed inset-y-0 left-0 hidden w-[var(--side-w)] flex-col gap-4 overflow-hidden px-3 py-4 text-side-ink transition-[width] duration-200 lg:flex">
         <Sidebar person={person} company={company} can={can} />
       </aside>
 
@@ -273,6 +286,16 @@ export function AppShell({
 
       <header className="glass-bar safe-x sticky top-0 z-30 flex h-16 items-center justify-between gap-3 lg:px-8">
         <div className="flex min-w-0 items-center gap-2">
+          {/* Larger screens: fold the menu down to its icons, so the page gets the width. */}
+          <button
+            type="button"
+            onClick={toggleMenu}
+            aria-label="Make the menu narrow or wide"
+            title="Narrow or widen the menu"
+            className="-ml-2 hidden size-9 place-items-center rounded-xl text-muted transition hover:bg-brand/10 hover:text-brand lg:grid"
+          >
+            <PanelLeft className="size-5" aria-hidden="true" />
+          </button>
           {/* An installed phone app has no browser back button, so inner pages get their own. */}
           {nested ? (
             <button type="button" onClick={goBack} aria-label="Back" className="-ml-1.5 grid size-10 place-items-center rounded-full text-brand active:bg-brand/10 lg:hidden">
@@ -318,7 +341,7 @@ export function AppShell({
       <main className="above-tabs safe-x mx-auto w-full max-w-6xl pt-6 lg:px-8 lg:pt-8">{children}</main>
 
       {/* Larger screens: prices move along the bottom edge. On phones the strip rides on top of the tab bar below. */}
-      <div className="fixed bottom-0 left-[17rem] right-0 z-20 hidden lg:block">
+      <div className="fixed bottom-0 left-[var(--side-w)] right-0 z-20 hidden transition-[left] duration-200 lg:block">
         <Suspense>
           <PriceTicker promise={ticker} />
         </Suspense>

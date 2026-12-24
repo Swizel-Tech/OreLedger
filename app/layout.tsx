@@ -46,8 +46,8 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-// Applies the saved light/dark choice before first paint, so the page never flashes.
-const themeScript = `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;
+// Applies the saved light/dark choice and the narrow-menu choice before first paint, so the page never flashes or jumps.
+const themeScript = `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark");if(localStorage.getItem("side-menu")==="narrow")document.documentElement.classList.add("side-rail")}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

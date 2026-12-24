@@ -49,7 +49,7 @@ export function BrandName({ company, className }: { company?: string | null; cla
   return (
     <span className={cn("flex items-center gap-3", className)}>
       <BrandMark />
-      <span className="min-w-0 border-l border-white/15 pl-3 leading-none">
+      <span className="side-label min-w-0 border-l border-white/15 pl-3 leading-none">
         <BrandWordmark className="h-[15px] text-white" />
         <span className="mt-2 block truncate text-[11px] font-medium text-leaf-soft">{company || appConfig.tagline}</span>
       </span>
