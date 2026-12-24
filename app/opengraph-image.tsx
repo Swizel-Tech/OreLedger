@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 // The picture shown when the link is shared (WhatsApp, iMessage, Slack, email).
-export const alt = "Wendish Global Limited: tin shed ERP";
+export const alt = "Mineralserv: mineral shed ERP";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -29,23 +29,27 @@ export default async function OpengraphImage() {
         <div style={{ position: "absolute", right: -160, top: -160, width: 640, height: 640, borderRadius: 640, border: "2px solid rgba(92,200,255,0.25)", display: "flex" }} />
         <div style={{ position: "absolute", right: -60, top: -60, width: 440, height: 440, borderRadius: 440, border: "2px solid rgba(92,200,255,0.35)", display: "flex" }} />
         <div style={{ position: "absolute", right: 40, top: 40, width: 240, height: 240, borderRadius: 240, background: "rgba(92,200,255,0.12)", border: "2px solid rgba(92,200,255,0.5)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          {/* The Mineralserv mark on its white tile (same drawing as components/brand-mark.tsx). */}
           <svg width="150" height="150" viewBox="0 0 48 48">
             <rect width="48" height="48" rx="12" fill="#ffffff" />
-            <rect x="9.8" y="8.4" width="14.3" height="14.4" fill="#01be64" />
-            <rect x="25" y="8.4" width="14.9" height="14.4" fill="#01be64" />
-            <rect x="24.8" y="24.2" width="15.1" height="15" fill="#01be64" />
-            <circle cx="16" cy="31.4" r="7.9" fill="#031047" />
+            <g transform="translate(11.35 9.45) scale(0.2)">
+              <path d="M63 0 116.5 31h-107z" fill="#10302b" />
+              <rect y="43" width="79" height="24.5" fill="#10302b" />
+              <rect x="90" y="43" width="36.5" height="24.5" fill="#ebb721" />
+              <rect y="79" width="79" height="24.5" fill="#10302b" />
+              <rect x="90" y="79" width="36.5" height="24.5" fill="#10302b" />
+              <path d="M9.5 114.5h107L63 145.5z" fill="#10302b" />
+            </g>
           </svg>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "72px 80px", width: "100%" }}>
-          <div style={{ display: "flex", fontSize: 30, color: "#5cc8ff", letterSpacing: 1 }}>Tin shed ERP</div>
+          <div style={{ display: "flex", fontSize: 30, color: "#5cc8ff", letterSpacing: 1 }}>Mineral shed ERP</div>
 
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", fontSize: 92, lineHeight: 1.02, letterSpacing: -2 }}>Wendish Global</div>
-            <div style={{ display: "flex", fontSize: 92, lineHeight: 1.02, letterSpacing: -2 }}>Limited</div>
+            <div style={{ display: "flex", fontSize: 108, lineHeight: 1.02, letterSpacing: -3 }}>Mineralserv</div>
             <div style={{ display: "flex", marginTop: 26, fontSize: 34, color: "#d9e6f5" }}>
-              Every truckload, from the scale to settlement.
+              Every mineral, every kilo, every naira accounted for.
             </div>
           </div>
 

@@ -429,11 +429,43 @@ button:focus-visible {
 }
 /* Page content stops above the bottom tab bar on phones. */
 .above-tabs {
-  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
 }
 @media (min-width: 1024px) {
   .above-tabs {
-    padding-bottom: 2rem;
+    padding-bottom: 4.5rem;
+  }
+}
+
+/* The moving strip of mineral prices: on top of the tab bar on phones, along the bottom edge on larger screens. */
+.price-strip {
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.price-strip-run {
+  animation: price-strip 60s linear infinite;
+  will-change: transform;
+}
+.price-strip-track:hover .price-strip-run,
+.price-strip-track:focus-visible .price-strip-run {
+  animation-play-state: paused;
+}
+@keyframes price-strip {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .price-strip-run {
+    animation: none;
+  }
+  .price-strip-track {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .price-strip-copy {
+    display: none;
   }
 }
 .install-card {

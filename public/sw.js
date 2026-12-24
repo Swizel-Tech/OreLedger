@@ -1,5 +1,5 @@
 /*
- * Wendish service worker.
+ * Mineralserv service worker.
  * It does three small things:
  *   1. makes the app installable and quick to open,
  *   2. shows a friendly page when the phone has no network (records are never cached:
@@ -38,7 +38,7 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Wendish Global", {
+    self.registration.showNotification(data.title || "Mineralserv", {
       body: data.body || "",
       icon: "/icons/icon-192.png",
       badge: "/icons/badge-96.png",

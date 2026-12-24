@@ -5,7 +5,8 @@ import { getSupabaseEnv } from "@/lib/supabase/env";
 
 // The share-preview picture must be reachable without signing in, or link previews stay blank.
 // The installable-app files must load before sign-in too, or the phone cannot install the app.
-const PUBLIC_PATHS = ["/login", "/auth", "/opengraph-image", "/twitter-image", "/manifest.webmanifest", "/sw.js", "/offline.html", "/icons", "/apple-icon"];
+// The daily price refresh is called by Vercel's scheduler, which has no sign-in; the route checks CRON_SECRET itself.
+const PUBLIC_PATHS = ["/login", "/auth", "/opengraph-image", "/twitter-image", "/manifest.webmanifest", "/sw.js", "/offline.html", "/icons", "/apple-icon", "/api/cron"];
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));

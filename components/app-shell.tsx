@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   BarChart3,
   Boxes,
+  CandlestickChart,
   FileText,
   Handshake,
   LayoutDashboard,
@@ -28,12 +29,14 @@ import {
   type LucideIcon,
   TrendingUp,
 } from "lucide-react";
-import { navItems, type NavItem } from "@/config/app";
+import { appConfig, navItems, type NavItem } from "@/config/app";
 import { NavProgress, RefreshOnReturn } from "@/components/app-feel";
 import { BrandMark, BrandName } from "@/components/brand-mark";
 import { InstallButton } from "@/components/pwa";
 import { NotificationBell } from "@/components/notification-bell";
+import { PriceTicker } from "@/components/price-ticker";
 import { ThemeToggle } from "@/components/theme-toggle";
+import type { TickerItem } from "@/lib/market-catalogue";
 import type { Notifications } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +45,7 @@ const icons: Record<string, LucideIcon> = {
   "/lots": Truck,
   "/purchases": ShoppingCart,
   "/stock": Boxes,
+  "/prices": CandlestickChart,
   "/sales": Handshake,
   "/invoices": FileText,
   "/payments": ArrowLeftRight,
@@ -61,6 +65,7 @@ const iconTint: Record<string, string> = {
   "/lots": "text-cyan-300",
   "/purchases": "text-orange-300",
   "/stock": "text-teal-300",
+  "/prices": "text-green-300",
   "/sales": "text-emerald-300",
   "/invoices": "text-blue-300",
   "/payments": "text-indigo-300",
@@ -185,12 +190,12 @@ function PersonCard({ person }: { person: Person }) {
   );
 }
 
-function Sidebar({ person, can, onNavigate, onClose }: { person: Person; can: Can; onNavigate?: () => void; onClose?: () => void }) {
+function Sidebar({ person, company, can, onNavigate, onClose }: { person: Person; company: string | null; can: Can; onNavigate?: () => void; onClose?: () => void }) {
   return (
     <>
       <div className="flex items-center justify-between gap-2 px-2">
         <Link href="/dashboard" onClick={onNavigate} className="min-w-0 rounded-xl">
-          <BrandName />
+          <BrandName company={company} />
         </Link>
         {onClose && (
           <button type="button" onClick={onClose} aria-label="Close menu" className="grid size-9 place-items-center rounded-xl text-white hover:bg-white/10">
@@ -211,26 +216,32 @@ function Sidebar({ person, can, onNavigate, onClose }: { person: Person; can: Ca
 
 export function AppShell({
   person,
+  company,
   allowed,
   isManager,
   today,
   notifications,
+  ticker,
   children,
 }: {
   person: Person;
+  /** The business whose records these are, shown under the logo. */
+  company: string | null;
   /** Feature keys this person may open; the menu shows only these. */
   allowed: string[];
   isManager: boolean;
   today: string;
   /** Still loading when the page first shows. */
   notifications: Promise<Notifications>;
+  /** Mineral prices for the moving strip at the bottom. Still loading when the page first shows. */
+  ticker: Promise<TickerItem[]>;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const section = navItems.find((item) => isActive(pathname, item.href));
   const can: Can = { allowed, isManager };
-  const titles: Record<string, string> = { "/account": "My account", "/no-access": "Wendish" };
+  const titles: Record<string, string> = { "/account": "My account" };
   const router = useRouter();
   // Inner pages (/lots/123, /invoices/new) are one or more levels below a section.
   const nested = pathname.split("/").filter(Boolean).length > 1;
@@ -248,14 +259,14 @@ export function AppShell({
       </Suspense>
       <RefreshOnReturn />
       <aside className="side-glass fixed inset-y-0 left-0 hidden w-[17rem] flex-col gap-4 px-3 py-4 text-side-ink lg:flex">
-        <Sidebar person={person} can={can} />
+        <Sidebar person={person} company={company} can={can} />
       </aside>
 
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button type="button" aria-label="Close menu" className="absolute inset-0 bg-[#061224]/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
           <aside className="side-glass safe-bottom relative flex h-full w-[18rem] flex-col gap-4 quiet-scroll overflow-y-auto px-3 py-5 text-side-ink">
-            <Sidebar person={person} can={can} onNavigate={() => setOpen(false)} onClose={() => setOpen(false)} />
+            <Sidebar person={person} company={company} can={can} onNavigate={() => setOpen(false)} onClose={() => setOpen(false)} />
           </aside>
         </div>
       )}
@@ -273,7 +284,7 @@ export function AppShell({
             </span>
           )}
           <div className="min-w-0 leading-tight">
-            <p className="font-display truncate text-lg font-semibold">{section?.label.replace(/ \(.*\)$/, "") ?? titles[pathname] ?? "Wendish"}</p>
+            <p className="font-display truncate text-lg font-semibold">{section?.label.replace(/ \(.*\)$/, "") ?? titles[pathname] ?? appConfig.name}</p>
             <p className="hidden text-xs text-muted sm:block">{today}</p>
           </div>
         </div>
@@ -306,8 +317,18 @@ export function AppShell({
 
       <main className="above-tabs safe-x mx-auto w-full max-w-6xl pt-6 lg:px-8 lg:pt-8">{children}</main>
 
+      {/* Larger screens: prices move along the bottom edge. On phones the strip rides on top of the tab bar below. */}
+      <div className="fixed bottom-0 left-[17rem] right-0 z-20 hidden lg:block">
+        <Suspense>
+          <PriceTicker promise={ticker} />
+        </Suspense>
+      </div>
+
       {/* Phone: the main sections sit under the thumb, as in any phone app. */}
       <nav aria-label="Quick menu" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 shadow-[0_-8px_24px_-12px_rgb(11_37_69/0.25)] backdrop-blur-xl lg:hidden">
+        <Suspense>
+          <PriceTicker promise={ticker} className="border-b border-t-0" />
+        </Suspense>
         <ul className="mx-auto flex max-w-md items-stretch justify-around px-2">
           {tabs.map((tab) => {
             const Icon = icons[tab.href] ?? LayoutDashboard;

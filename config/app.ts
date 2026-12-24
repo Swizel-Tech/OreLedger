@@ -1,15 +1,19 @@
 /**
  * App identity — the one place to change the name, owner label and branding.
  *
- * The ED's company is Wendish Global Limited. The codebase / repo is still
- * called OreLedger. Changing `name` here renames the app everywhere
- * (browser tab, sidebar, login page).
- * Invoice headers (business name, RC number, bank details) are NOT set here:
- * they live in the database `settings` table and are edited on the Settings page.
+ * The product is Mineralserv, made by Wendish Global Limited. The codebase /
+ * repo is still called OreLedger. Changing `name` here renames the app
+ * everywhere (browser tab, sidebar, login page); the logo is in components/brand-mark.tsx.
+ * A business's own name (on invoices, and under the logo in the menu) is NOT set here:
+ * it lives in the database `settings` table and is edited on the Settings page.
  */
 export const appConfig = {
-  name: "Wendish Global Ltd",
-  tagline: "Tin Shed ERP",
+  name: "Mineralserv",
+  tagline: "Mineral shed ERP",
+  /** The line on the sign-in page and in link previews. */
+  promise: "Every mineral, every kilo, every naira accounted for.",
+  /** Shown as "Powered by" on the sign-in page. */
+  maker: "Wendish Global Limited",
   ownerLabel: "ED",
   currency: "NGN",
   locale: "en-NG",
@@ -52,6 +56,7 @@ export const navItems: NavItem[] = [
   { href: "/lots", label: "Goods in (customers)", phase: 1, group: "Operations", feature: "lots" },
   { href: "/purchases", label: "Purchases (Wendish)", phase: 2, group: "Operations", feature: "purchases" },
   { href: "/stock", label: "Stock", phase: 1, group: "Operations", feature: "stock" },
+  { href: "/prices", label: "Mineral prices", phase: 4, group: "Operations" },
   { href: "/sales", label: "Sales", phase: 2, group: "Money", feature: "sales" },
   { href: "/invoices", label: "Invoices", phase: 2, group: "Money", feature: "invoices" },
   { href: "/payments", label: "Payments", phase: 2, group: "Money", feature: "invoices" },

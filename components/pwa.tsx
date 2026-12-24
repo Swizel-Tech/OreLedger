@@ -101,7 +101,7 @@ export function InstallPrompt() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/icons/icon-192.png" alt="" width={44} height={44} className="size-11 shrink-0 rounded-xl" />
       <div className="min-w-0 flex-1 text-sm leading-snug">
-        <p className="font-semibold">Put Wendish on your phone</p>
+        <p className="font-semibold">Put Mineralserv on your phone</p>
         {mode === "android" ? (
           <p className="text-xs text-muted">Opens full screen from your home screen, like any app.</p>
         ) : mode === "ios" ? (

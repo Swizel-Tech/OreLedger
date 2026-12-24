@@ -12,8 +12,8 @@ const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ??
   (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
 
-const shareTitle = "Wendish Global Limited | Tin Shed ERP";
-const shareDescription = "Every truckload, from the scale to settlement: goods in, separation, stock, invoices and investors in one private system.";
+const shareTitle = `${appConfig.name} | ${appConfig.tagline}`;
+const shareDescription = `${appConfig.promise} Goods in, separation, stock, invoices and investors in one private system.`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -23,15 +23,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   openGraph: {
     type: "website",
-    siteName: "Wendish Global Limited",
+    siteName: appConfig.name,
     title: shareTitle,
     description: shareDescription,
     locale: "en_NG",
     url: "/",
   },
   twitter: { card: "summary_large_image", title: shareTitle, description: shareDescription },
-  // iPhone: open full screen from the home screen, under the name "Wendish".
-  appleWebApp: { capable: true, title: "Wendish", statusBarStyle: "default" },
+  // iPhone: open full screen from the home screen, under the product's name.
+  appleWebApp: { capable: true, title: appConfig.name, statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 

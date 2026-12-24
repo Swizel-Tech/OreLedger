@@ -1,12 +1,13 @@
 import type { MetadataRoute } from "next";
+import { appConfig } from "@/config/app";
 
 /** Lets phones install the app to the home screen, where it opens full screen like any other app. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Wendish Global Limited",
-    short_name: "Wendish",
-    description: "Tin shed records: goods in, stock, invoices, receipts, salaries and investors.",
+    name: appConfig.name,
+    short_name: appConfig.name,
+    description: "Mineral shed records: goods in, stock, invoices, receipts, salaries and investors.",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",

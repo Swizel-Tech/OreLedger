@@ -9,7 +9,7 @@ import { appConfig } from "@/config/app";
  * Sent through Resend (https://resend.com). Needs two things to be switched on:
  *   1. RESEND_API_KEY in the environment (Vercel → Settings → Environment Variables).
  *   2. An alert email address saved on the Settings page.
- * ALERT_FROM_EMAIL sets the sender, e.g. "Wendish ERP <alerts@yourdomain.com>".
+ * ALERT_FROM_EMAIL sets the sender, e.g. "Mineralserv <alerts@yourdomain.com>".
  * Until a domain is verified in Resend, its test sender only delivers to the
  * address the Resend account was opened with.
  *
@@ -82,7 +82,7 @@ export function sendAlert(supabase: SupabaseClient, alert: Alert) {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          from: process.env.ALERT_FROM_EMAIL ?? "Wendish ERP <onboarding@resend.dev>",
+          from: process.env.ALERT_FROM_EMAIL ?? "Mineralserv <onboarding@resend.dev>",
           to,
           subject: alert.subject,
           html: html(alert),

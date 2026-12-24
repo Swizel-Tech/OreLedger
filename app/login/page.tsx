@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { Smartphone } from "lucide-react";
 import { InstallButton } from "@/components/pwa";
-import { BrandMark } from "@/components/brand-mark";
+import { BrandMark, BrandWordmark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { appConfig } from "@/config/app";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: { absolute: "Wendish Global Limited | Tin Shed ERP" } };
+export const metadata: Metadata = { title: { absolute: `${appConfig.name} | ${appConfig.tagline}` } };
 
 function safeNext(value: string | string[] | undefined) {
   const v = Array.isArray(value) ? value[0] : value;
@@ -118,19 +118,17 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <div className="flex items-center gap-4">
             <BrandMark className="size-14" />
             <div className="border-l border-white/20 pl-4 leading-none">
-              <p className="font-display text-2xl font-semibold tracking-tight text-white">{appConfig.name}</p>
-              <p className="mt-2 text-sm font-medium text-leaf-soft">{appConfig.tagline}</p>
+              <BrandWordmark className="h-6 text-white" />
+              <p className="mt-2.5 text-sm font-medium text-leaf-soft">{appConfig.tagline}</p>
             </div>
           </div>
-          <p className="font-display mt-8 text-[2.6rem] font-semibold leading-[1.05] text-white">
-            Weighed. Separated. Settled.
-          </p>
+          <p className="font-display mt-8 text-balance text-[2.35rem] font-semibold leading-[1.08] text-white">{appConfig.promise}</p>
           <ul className="mt-6 flex flex-wrap gap-2 text-sm font-medium text-white">
             <li className="rounded-full border border-white/20 bg-sky-400/25 px-3.5 py-1.5">Trucks on the scale</li>
             <li className="rounded-full border border-white/20 bg-leaf/30 px-3.5 py-1.5">Minerals in stock</li>
             <li className="rounded-full border border-white/20 bg-teal-300/25 px-3.5 py-1.5">Money in and out</li>
           </ul>
-          <p className="mt-6 text-xs text-side-ink/70">Private system. Authorised users only.</p>
+          <p className="mt-6 text-xs text-side-ink/70">Only your own team can see your records. Powered by {appConfig.maker}.</p>
         </div>
       </section>
 
@@ -142,12 +140,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <div className="mb-8 flex items-center gap-3 lg:hidden">
             <BrandMark className="size-11" />
             <span className="leading-none">
-              <span className="font-display block text-xl font-semibold">{appConfig.name}</span>
-              <span className="mt-1.5 block text-xs font-medium text-brand">{appConfig.tagline}</span>
+              <BrandWordmark className="h-[18px] text-ink" />
+              <span className="mt-2 block text-xs font-medium text-brand">{appConfig.tagline}</span>
             </span>
           </div>
-          <h1 className="font-display text-4xl font-semibold">Welcome back</h1>
-          <p className="mt-1.5 text-[15px] text-muted">Sign in with the email and password set up for you.</p>
+          <h1 className="font-display text-4xl font-semibold">Sign in to your shed</h1>
+          <p className="mt-1.5 text-[15px] text-muted">Use the email and password your manager set up for you.</p>
 
           {configured ? (
             <>
@@ -167,6 +165,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             </div>
           )}
         </div>
+        {/* The big panel says this on larger screens; phones only have this column. */}
+        <p className="mt-6 text-center text-xs text-muted lg:hidden">
+          Only your own team can see your records.
+          <br />
+          Powered by {appConfig.maker}
+        </p>
       </section>
     </div>
   );

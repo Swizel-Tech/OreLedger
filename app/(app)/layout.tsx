@@ -5,6 +5,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { ConfirmHost } from "@/components/confirm";
 import { appConfig } from "@/config/app";
 import { canUse, getAccess } from "@/lib/access";
+import { loadTicker } from "@/lib/market-prices";
 import { loadNotifications, type Notifications } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
 
@@ -57,6 +58,8 @@ export default async function SignedInLayout({ children }: LayoutProps<"/">) {
   if (!access.role) return <NoAccount email={access.email} />;
 
   const supabase = await createClient();
+  // The business these records belong to, for the line under the logo. A miss only leaves that line as the tagline.
+  const business = await supabase.from("settings").select("business_name").eq("id", true).maybeSingle();
   // Not awaited: the page shows at once and the bell fills in when its figures arrive.
   const notifications = loadNotifications(supabase).then((all) => visibleNotices(all, (href) => {
     if (href.startsWith("/invoices") || href.startsWith("/payments")) return canUse(access, "invoices");
@@ -79,10 +82,13 @@ export default async function SignedInLayout({ children }: LayoutProps<"/">) {
   return (
     <AppShell
       person={{ name: firstName(access.fullName, access.email), role: roleNames[access.role] }}
+      company={(business.data?.business_name as string | undefined) ?? null}
       allowed={access.allowed}
       isManager={access.isManager}
       today={today}
       notifications={notifications}
+      // Not awaited either: the price strip slides in once its figures arrive.
+      ticker={loadTicker(supabase)}
     >
       {children}
       <ConfirmHost />
