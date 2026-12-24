@@ -108,6 +108,17 @@ export function formatNairaWhole(value: number) {
   return `₦${Math.round(value).toLocaleString("en-NG")}`;
 }
 
+/** ₦68.43m, ₦1.2bn, ₦144.8k: naira short enough to sit beside the dollar price on a small card. */
+export function formatNairaShort(value: number) {
+  const a = Math.abs(value);
+  const trim = (v: number, d: number) => v.toLocaleString("en-NG", { minimumFractionDigits: 0, maximumFractionDigits: d });
+  if (a >= 1e9) return `₦${trim(value / 1e9, 2)}bn`;
+  if (a >= 1e6) return `₦${trim(value / 1e6, 2)}m`;
+  if (a >= 1e5) return `₦${trim(value / 1e3, 0)}k`;
+  if (a >= 1e3) return `₦${trim(value / 1e3, 1)}k`;
+  return `₦${trim(value, 0)}`;
+}
+
 /** "+2.4%" / "−14.6%" / "0.0%" */
 export function formatChange(pct: number) {
   const rounded = Math.round(pct * 10) / 10;

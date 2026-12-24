@@ -6,6 +6,7 @@ import { Card, EmptyState, td, th } from "@/components/ui";
 import {
   commodityByKey,
   formatChange,
+  formatNairaShort,
   formatNairaWhole,
   formatUsd,
   groupOrder,
@@ -125,11 +126,20 @@ function QuoteCard({ q, monthly, history, usdRate, big }: { q: Quote; monthly?: 
         </div>
         <span className="shrink-0 rounded-full bg-muted/10 px-2 py-0.5 text-[11px] font-medium text-muted">{when(q)}</span>
       </div>
-      <p className={cn("font-display tabular mt-3 font-semibold leading-none", big ? "text-4xl" : "text-2xl")}>{formatUsd(q.price)}</p>
-      <p className="mt-1 text-xs text-muted">
-        {unitLabel(q.unit)}
-        {usdRate ? <span className="tabular"> · about {formatNairaWhole(q.price * usdRate)}</span> : null}
-      </p>
+      {/* The dollar price with the same price in naira: beside it on the two large cards, under it on the small ones, so every card in a row reads the same way. */}
+      <div className={cn("mt-3 flex", big ? "flex-wrap items-end gap-x-3 gap-y-1.5" : "flex-col gap-1.5")}>
+        <p className={cn("font-display tabular font-semibold leading-none", big ? "text-4xl" : "text-2xl")}>{formatUsd(q.price)}</p>
+        {usdRate ? (
+          <p
+            className={cn("font-display tabular flex items-end gap-3 font-semibold leading-none text-brand", big ? "text-[1.7rem]" : "text-[1.05rem]")}
+            title={`${formatNairaWhole(q.price * usdRate)} at ₦${usdRate.toLocaleString("en-NG")} to the dollar`}
+          >
+            {big && <span aria-hidden="true" className="my-0.5 w-px self-stretch bg-line" />}
+            <span>{big ? formatNairaWhole(q.price * usdRate) : formatNairaShort(q.price * usdRate)}</span>
+          </p>
+        ) : null}
+      </div>
+      <p className="mt-1.5 text-xs text-muted">{unitLabel(q.unit)}</p>
       <Change pct={q.changePct} since={since(q)} className="mt-2" />
       <Sparkline points={big ? history : history.slice(-24)} up={up} className={cn("mt-3", big && "h-28")} />
       {big && low != null && (
@@ -177,6 +187,22 @@ export function PricesView({
   return (
     <>
       <PageHeader title="Mineral prices" description={pricesDescription} actions={isManager && board.quotes.length > 0 ? <RefreshButton /> : undefined} />
+      {board.quotes.length > 0 && (
+        <p className="-mt-3 mb-6 text-sm text-muted">
+          {board.usdRate ? (
+            <>
+              Naira prices use <span className="tabular font-semibold text-ink">₦{board.usdRate.toLocaleString("en-NG")}</span> to the dollar.{" "}
+            </>
+          ) : (
+            <>Prices are in US dollars. Set a dollar rate to see each one in naira too. </>
+          )}
+          {canEditRate && (
+            <a href="#rate" className="font-medium text-brand underline-offset-2 hover:underline">
+              {board.usdRate ? "Change the rate" : "Set the rate"}
+            </a>
+          )}
+        </p>
+      )}
 
       {board.quotes.length === 0 ? (
         <Card>
@@ -352,7 +378,7 @@ export function PricesView({
               </tbody>
             </table>
           </div>
-          <div className="space-y-3 border-t border-line/70 p-5 text-sm">
+          <div id="rate" className="scroll-mt-24 space-y-3 border-t border-line/70 p-5 text-sm">
             <RateForm value={board.usdRate} canEdit={canEditRate} />
             <p className="text-muted">
               World prices are for refined metal or standard grades on international markets. Ore and concentrate at a shed sell for less, so read them as a guide to direction, not as your price.

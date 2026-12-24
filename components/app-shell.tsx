@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeftRight,
   BanknoteArrowDown,
   Bell,
+  ChevronDown,
   ChevronLeft,
+  ChevronUp,
   BarChart3,
   Boxes,
   CandlestickChart,
@@ -115,7 +117,7 @@ function isActive(pathname: string, href: string) {
 function Nav({ can, onNavigate }: { can: Can; onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="flex flex-col gap-3.5">
+    <nav aria-label="Main" className="flex flex-col gap-2.5 pb-1">
       {groups.map((group) => {
         const items = navItems.filter((item) => item.group === group && visible(item, can));
         if (items.length === 0) return null;
@@ -158,6 +160,52 @@ function Nav({ can, onNavigate }: { can: Can; onNavigate?: () => void }) {
         );
       })}
     </nav>
+  );
+}
+
+/**
+ * The menu's scrolling part. On a short screen some sections sit below the fold,
+ * so when there is more to see an arrow says so, and pressing it goes there.
+ */
+function NavScroller({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState({ up: false, down: false });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => setMore({ up: el.scrollTop > 8, down: el.scrollTop + el.clientHeight < el.scrollHeight - 8 });
+    check();
+    el.addEventListener("scroll", check, { passive: true });
+    const watch = new ResizeObserver(check);
+    watch.observe(el);
+    if (el.firstElementChild) watch.observe(el.firstElementChild);
+    return () => {
+      el.removeEventListener("scroll", check);
+      watch.disconnect();
+    };
+  }, []);
+  const go = (direction: 1 | -1) => ref.current?.scrollBy({ top: direction * ref.current.clientHeight * 0.75, behavior: "smooth" });
+  const arrow = "pointer-events-auto grid h-6 w-11 place-items-center rounded-full border border-white/20 bg-white/15 text-white shadow-lg backdrop-blur transition hover:bg-white/25";
+  return (
+    <div className="relative -mx-1 min-h-0 flex-1">
+      <div ref={ref} className="h-full quiet-scroll overflow-y-auto px-1">
+        {children}
+      </div>
+      {more.up && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex h-12 items-start justify-center bg-gradient-to-b from-[var(--side)] to-transparent">
+          <button type="button" onClick={() => go(-1)} aria-label="Show the sections above" title="More above" className={arrow}>
+            <ChevronUp className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      {more.down && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-14 items-end justify-center bg-gradient-to-t from-[var(--side)] to-transparent">
+          <button type="button" onClick={() => go(1)} aria-label="Show the sections below" title="More below" className={arrow}>
+            <ChevronDown className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -209,9 +257,9 @@ function Sidebar({ person, company, logo, can, onNavigate, onClose }: { person: 
           </button>
         )}
       </div>
-      <div className="-mx-1 flex-1 quiet-scroll overflow-y-auto px-1">
+      <NavScroller>
         <Nav can={can} onNavigate={onNavigate} />
-      </div>
+      </NavScroller>
       <InstallButton after={onNavigate} className="side-tile flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm font-medium text-white lg:hidden">
         <Smartphone className="size-5 text-leaf-soft" aria-hidden="true" /> Install app on this phone
       </InstallButton>
