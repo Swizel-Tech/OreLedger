@@ -71,6 +71,8 @@ export async function createMember(_prev: FormState, formData: FormData): Promis
     role: v.role,
     permissions: v.role === "admin" ? [] : v.permissions,
     active: true,
+    // The new person joins the company of whoever created them.
+    ...(me.companyId ? { company_id: me.companyId } : {}),
   });
   if (error) {
     await admin.auth.admin.deleteUser(userId); // do not leave a sign-in with no access record

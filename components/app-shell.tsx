@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   BarChart3,
   Boxes,
+  Building2,
   CandlestickChart,
   FileText,
   Handshake,
@@ -58,6 +59,7 @@ const icons: Record<string, LucideIcon> = {
   "/payback": TrendingUp,
   "/team": ShieldCheck,
   "/settings": Settings,
+  "/platform": Building2,
 };
 
 // Each section keeps its own colour in the menu, so it can be found at a glance.
@@ -78,6 +80,7 @@ const iconTint: Record<string, string> = {
   "/payback": "text-emerald-300",
   "/team": "text-yellow-300",
   "/settings": "text-slate-300",
+  "/platform": "text-amber-300",
 };
 
 /** Build phases already live. Pages from later phases are marked "Soon" in the menu. */
@@ -97,10 +100,11 @@ const tabChoices: { href: string; short: string; feature?: string }[] = [
   { href: "/purchases", short: "Buying", feature: "purchases" },
   { href: "/parties", short: "Contacts", feature: "contacts" },
 ];
-type Can = { allowed: string[]; isManager: boolean };
+type Can = { allowed: string[]; isManager: boolean; isPlatformAdmin: boolean };
 
 function visible(item: NavItem, can: Can) {
   if (!item.feature) return true;
+  if (item.feature === "platform") return can.isPlatformAdmin;
   return item.feature === "manager" ? can.isManager : can.allowed.includes(item.feature);
 }
 
@@ -221,6 +225,7 @@ export function AppShell({
   company,
   allowed,
   isManager,
+  isPlatformAdmin = false,
   today,
   notifications,
   ticker,
@@ -232,6 +237,8 @@ export function AppShell({
   /** Feature keys this person may open; the menu shows only these. */
   allowed: string[];
   isManager: boolean;
+  /** Shows the Companies page, for the people who run the platform. */
+  isPlatformAdmin?: boolean;
   today: string;
   /** Still loading when the page first shows. */
   notifications: Promise<Notifications>;
@@ -242,7 +249,7 @@ export function AppShell({
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const section = navItems.find((item) => isActive(pathname, item.href));
-  const can: Can = { allowed, isManager };
+  const can: Can = { allowed, isManager, isPlatformAdmin };
   const titles: Record<string, string> = { "/account": "My account" };
   const router = useRouter();
   // The choice is kept on this device and applied before the page paints (see the script in app/layout.tsx),

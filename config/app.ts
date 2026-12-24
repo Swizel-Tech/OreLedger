@@ -46,8 +46,8 @@ export type NavItem = {
   label: string;
   phase: number;
   group: "Operations" | "Money" | "Investors" | "Admin";
-  /** Feature needed to see the page. "manager" = owner and admins only. None = everyone. */
-  feature?: FeatureKey | "manager";
+  /** Feature needed to see the page. "manager" = owner and admins only. "platform" = people who run Mineralserv itself. None = everyone. */
+  feature?: FeatureKey | "manager" | "platform";
 };
 
 /** Sidebar menu. `phase` is the build phase in docs/PLAN.md that delivers the page. */
@@ -68,4 +68,5 @@ export const navItems: NavItem[] = [
   { href: "/reports", label: "Reports", phase: 4, group: "Admin", feature: "reports" },
   { href: "/team", label: "Team & access", phase: 2, group: "Admin", feature: "manager" },
   { href: "/settings", label: "Settings", phase: 0, group: "Admin", feature: "settings" },
+  { href: "/platform", label: "Companies", phase: 4, group: "Admin", feature: "platform" },
 ];

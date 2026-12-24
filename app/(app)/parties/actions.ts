@@ -67,11 +67,14 @@ export async function setPartyActive(id: string, active: boolean): Promise<FormS
 }
 
 export async function deleteParty(id: string): Promise<FormState> {
-  await requireFeature("manager");
+  const me = await requireFeature("manager");
   const uses = await contactUses(id);
   if (uses.length) return { error: `This contact has ${uses.join(", ")} on record, so it can't be deleted. Deactivate it instead.` };
   if (!adminConfigured()) return { error: "Deleting needs the secret key set in Vercel. Deactivate the contact instead." };
-  const { error } = await createAdminClient().from("parties").delete().eq("id", id);
+  // The secret key is not held back by the company rules, so the company is checked here.
+  let removal = createAdminClient().from("parties").delete().eq("id", id);
+  if (me.companyId) removal = removal.eq("company_id", me.companyId);
+  const { error } = await removal;
   if (error) {
     return { error: error.code === "23503" ? "This contact is used on other records, so it can't be deleted. Deactivate it instead." : error.message };
   }

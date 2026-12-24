@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { LockKeyhole } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { BrandMark } from "@/components/brand-mark";
+import { CompanyOnHold } from "@/components/company-on-hold";
 import { ConfirmHost } from "@/components/confirm";
 import { appConfig } from "@/config/app";
 import { canUse, getAccess } from "@/lib/access";
@@ -55,6 +56,7 @@ export default async function SignedInLayout({ children }: LayoutProps<"/">) {
   // The proxy already redirects signed-out visitors; this is a second check on the server.
   const access = await getAccess();
   if (!access) redirect("/login");
+  if (access.company && access.company.status !== "active") return <CompanyOnHold company={access.company} />;
   if (!access.role) return <NoAccount email={access.email} />;
 
   const supabase = await createClient();
@@ -85,6 +87,7 @@ export default async function SignedInLayout({ children }: LayoutProps<"/">) {
       company={(business.data?.business_name as string | undefined) ?? null}
       allowed={access.allowed}
       isManager={access.isManager}
+      isPlatformAdmin={access.isPlatformAdmin}
       today={today}
       notifications={notifications}
       // Not awaited either: the price strip slides in once its figures arrive.

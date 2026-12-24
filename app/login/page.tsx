@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Smartphone } from "lucide-react";
 import { InstallButton } from "@/components/pwa";
 import { BrandMark, BrandWordmark } from "@/components/brand-mark";
@@ -150,6 +151,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           {configured ? (
             <>
               <LoginForm next={safeNext(params.next)} />
+              <p className="mt-6 text-center text-sm text-muted">
+                New to {appConfig.name}?{" "}
+                <Link href="/register" className="font-semibold text-brand underline-offset-2 hover:underline">
+                  Register your business
+                </Link>
+              </p>
               <InstallButton className="mx-auto mt-6 flex items-center gap-2 text-sm font-medium text-brand lg:hidden">
                 <Smartphone className="size-4" aria-hidden="true" /> Install the app on this phone
               </InstallButton>
