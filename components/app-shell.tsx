@@ -32,6 +32,7 @@ import {
   X,
   type LucideIcon,
   TrendingUp,
+  UserRound,
 } from "lucide-react";
 import { appConfig, navItems, type NavItem } from "@/config/app";
 import { NavProgress, RefreshOnReturn } from "@/components/app-feel";
@@ -87,7 +88,9 @@ const iconTint: Record<string, string> = {
 
 /** Build phases already live. Pages from later phases are marked "Soon" in the menu. */
 const LIVE_PHASE = 4;
-const groups: NavItem["group"][] = ["Operations", "Money", "Investors", "Admin"];
+// The Admin sections (contacts, reports, team, settings, help) are not in this list: they open
+// from the "Settings & admin" button at the top of the menu, where nobody has to scroll to find them.
+const groups: NavItem["group"][] = ["Operations", "Money", "Investors"];
 
 type Person = { name: string; role: string };
 
@@ -160,6 +163,63 @@ function Nav({ can, onNavigate }: { can: Can; onNavigate?: () => void }) {
         );
       })}
     </nav>
+  );
+}
+
+/**
+ * "Settings & admin", right under the logo. Pressing it opens the sections that
+ * used to sit at the very bottom of the menu, below the fold on smaller screens.
+ * It opens by itself while one of those sections is on screen.
+ */
+function SettingsMenu({ can, onNavigate }: { can: Can; onNavigate?: () => void }) {
+  const pathname = usePathname();
+  const items = [...navItems.filter((item) => item.group === "Admin" && visible(item, can)), { href: "/account", label: "My account and password" }];
+  const inside = items.some((item) => isActive(pathname, item.href));
+  const [opened, setOpened] = useState(false);
+  const open = opened || inside;
+  return (
+    <div className="side-tile rounded-2xl">
+      <button
+        type="button"
+        onClick={() => setOpened(!open)}
+        aria-expanded={open}
+        title="Settings & admin"
+        className="side-row flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm font-semibold text-white transition hover:bg-white/8"
+      >
+        <span className="gloss grid size-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-highlight via-brand to-leaf text-white shadow-md">
+          <Settings className="relative z-10 size-4" aria-hidden="true" />
+        </span>
+        <span className="side-label flex-1 truncate">Settings & admin</span>
+        <ChevronDown className={cn("side-label size-4 shrink-0 text-side-muted transition-transform", open && "rotate-180")} aria-hidden="true" />
+      </button>
+      {open && (
+        <ul className="flex flex-col gap-0.5 px-1.5 pb-1.5">
+          {items.map((item) => {
+            const Icon = icons[item.href] ?? UserRound;
+            const active = isActive(pathname, item.href);
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  title={item.label}
+                  className={cn(
+                    "side-row flex items-center gap-3 rounded-xl border border-transparent px-2 py-1.5 text-sm transition-colors",
+                    active ? "side-active font-medium text-white" : "text-side-ink/85 hover:bg-white/8 hover:text-white",
+                  )}
+                >
+                  <span className={cn("grid size-7 shrink-0 place-items-center rounded-lg bg-white/8", iconTint[item.href] ?? "text-side-ink")}>
+                    <Icon className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="side-label flex-1 truncate">{item.label}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -257,6 +317,7 @@ function Sidebar({ person, company, logo, can, onNavigate, onClose }: { person: 
           </button>
         )}
       </div>
+      <SettingsMenu can={can} onNavigate={onNavigate} />
       <NavScroller>
         <Nav can={can} onNavigate={onNavigate} />
       </NavScroller>

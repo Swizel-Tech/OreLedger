@@ -13,6 +13,7 @@ import {
   type Quote,
   type TickerItem,
 } from "@/lib/market-catalogue";
+import { referencePrices, USGS } from "@/lib/reference-prices";
 import { todayISO } from "@/lib/utils";
 
 type Row = { commodity: string; source: PriceSource; period: string; price: number; currency: string; unit: string | null; change_pct: number | null };
@@ -321,7 +322,14 @@ export async function loadTicker(db: SupabaseClient): Promise<TickerItem[]> {
         changePct: l.buy != null ? l.buyChangePct : l.sellChangePct,
         note: l.buy != null ? "we buy" : "we sell",
       }));
-    return [...world, ...local];
+    const year = USGS.years[USGS.years.length - 1];
+    const reference: TickerItem[] = referencePrices
+      .filter((r) => r.world)
+      .map((r) => {
+        const v = r.world!.values;
+        return { id: `ref-${r.key}`, label: r.name, price: `${formatUsd(v[v.length - 1])}${r.world!.unitShort}`, changePct: pctChange(v[v.length - 1], v[v.length - 2]), note: `${year} avg` };
+      });
+    return [...world, ...reference, ...local];
   } catch {
     return [];
   }

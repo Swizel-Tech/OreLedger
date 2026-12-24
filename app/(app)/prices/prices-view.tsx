@@ -10,14 +10,71 @@ import {
   formatNairaWhole,
   formatUsd,
   groupOrder,
+  pctChange,
   periodLabel,
   sourceLinks,
   unitLabel,
   type Quote,
 } from "@/lib/market-catalogue";
 import type { HistoryPoint, PriceBoard } from "@/lib/market-prices";
+import { NIGERIA, referencePrices, USGS, type ReferencePrice } from "@/lib/reference-prices";
 import { cn, formatDate, formatDateTime, formatMoney } from "@/lib/utils";
 import { LocalPriceForm, RateForm, RefreshButton } from "./price-forms";
+
+/**
+ * One of the minerals no exchange quotes: the yearly world average from the USGS,
+ * with Nigeria's official value under it. Laid out like the other price cards.
+ */
+function ReferenceCard({ r, usdRate }: { r: ReferencePrice; usdRate: number | null }) {
+  const values = r.world?.values ?? [];
+  const now = values[values.length - 1];
+  const before = values[values.length - 2];
+  const pct = r.world ? pctChange(now, before) : null;
+  const up = pct == null || Math.abs(pct) < 0.05 ? null : pct > 0;
+  const year = USGS.years[USGS.years.length - 1];
+  return (
+    <article className="glass glass-lit flex min-w-0 flex-col rounded-2xl p-4">
+      <div className="flex flex-col-reverse items-start gap-1.5">
+        <div className="min-w-0 max-w-full">
+          <h3 className="font-display truncate text-base font-semibold">{r.name}</h3>
+          <p className="truncate text-xs text-muted">{r.also}</p>
+        </div>
+        <span className="shrink-0 rounded-full bg-muted/10 px-2 py-0.5 text-[11px] font-medium text-muted">{r.world ? `USGS · ${year} average` : "No world price published"}</span>
+      </div>
+      {r.world ? (
+        <>
+          <div className="mt-3 flex flex-col gap-1.5">
+            <p className="font-display tabular text-2xl font-semibold leading-none">{formatUsd(now)}</p>
+            {usdRate ? (
+              <p className="font-display tabular text-[1.05rem] font-semibold leading-none text-brand" title={`${formatNairaWhole(now * usdRate)} at ₦${usdRate.toLocaleString("en-NG")} to the dollar`}>
+                {formatNairaShort(now * usdRate)}
+              </p>
+            ) : null}
+          </div>
+          <p className="mt-1.5 text-xs text-muted">{r.world.unit}</p>
+          <Change pct={pct} since={`on ${year - 1}`} className="mt-2" />
+          <Sparkline points={values.map((price, i) => ({ period: `${USGS.years[i]}-01-01`, price }))} up={up} className="mt-3" />
+          <p className="mt-1 flex justify-between text-[11px] text-muted">
+            <span>{USGS.years[0]}</span>
+            <span>{year}</span>
+          </p>
+          <p className="mt-2 text-xs text-muted">{r.world.basis}.</p>
+        </>
+      ) : (
+        <p className="mt-3 text-sm text-muted">The USGS prints no price for it. Use your own local price, and the Nigerian official value here as a floor.</p>
+      )}
+      <dl className="mt-3 space-y-1 border-t border-line/70 pt-3 text-xs">
+        <dt className="font-semibold">Nigeria, official value per tonne</dt>
+        {r.nigeria.map((n) => (
+          <dd key={n.label} className="flex justify-between gap-3 text-muted">
+            <span>{n.label}</span>
+            <span className="tabular font-semibold text-ink">{formatNairaWhole(n.perTonne)}</span>
+          </dd>
+        ))}
+      </dl>
+    </article>
+  );
+}
 
 export const pricesDescription = "World prices for the minerals that matter to the shed, with your own local buying and selling prices beside them.";
 
@@ -248,6 +305,21 @@ export function PricesView({
             );
           })}
 
+          <section aria-labelledby="group-reference">
+            <h2 id="group-reference" className="font-display text-lg font-semibold">
+              Tantalum, niobium and mineral sands
+            </h2>
+            <p className="mb-3 mt-0.5 max-w-3xl text-sm text-muted">
+              No exchange quotes these, so nobody publishes a free daily price. These are the official yearly figures: world averages from the U.S. Geological Survey, and the values Nigeria&apos;s mining
+              ministry set for royalty in July 2024. Read them as a guide, not as today&apos;s market.
+            </p>
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1">
+              {referencePrices.map((r) => (
+                <ReferenceCard key={r.key} r={r} usdRate={board.usdRate} />
+              ))}
+            </div>
+          </section>
+
           <div className="grid gap-6 lg:grid-cols-2">
             <Card title="What moved" description={`Change on the month before, ${monthlyLabel}`}>
               <Movers quotes={Object.values(board.monthly)} />
@@ -353,6 +425,32 @@ export function PricesView({
                     </td>
                   </tr>
                 ) : null}
+                <tr className="border-b border-line/50">
+                  <th scope="row" className={cn(td, "text-left font-medium")}>
+                    <a href={USGS.link} target="_blank" rel="noreferrer" className="text-brand underline-offset-2 hover:underline">
+                      {USGS.edition}
+                    </a>
+                    <span className="mt-0.5 block text-xs font-normal text-muted">{USGS.name}</span>
+                  </th>
+                  <td className={td}>World yearly averages for tantalite, niobium, zircon and ilmenite. It prints no price for monazite.</td>
+                  <td className={td}>Once a year, in February. The latest year is its estimate.</td>
+                  <td className={td}>
+                    <span className="font-semibold text-ok">High, but slow.</span> An official United States government publication. A yearly average can be far from this week&apos;s price.
+                  </td>
+                </tr>
+                <tr className="border-b border-line/50">
+                  <th scope="row" className={cn(td, "text-left font-medium")}>
+                    <a href={NIGERIA.link} target="_blank" rel="noreferrer" className="text-brand underline-offset-2 hover:underline">
+                      Nigeria official values
+                    </a>
+                    <span className="mt-0.5 block text-xs font-normal text-muted">{NIGERIA.name}</span>
+                  </th>
+                  <td className={td}>The naira value per tonne the ministry uses to work out royalty on each mineral.</td>
+                  <td className={td}>Only when the ministry revises it. These took effect on 4 July 2024.</td>
+                  <td className={td}>
+                    <span className="font-semibold text-warn">Official, not a market price.</span> Set for royalty, and usually well below what buyers pay. Useful as a floor and for working out royalty.
+                  </td>
+                </tr>
                 <tr className="border-b border-line/50">
                   <th scope="row" className={cn(td, "text-left font-medium")}>
                     Local prices
