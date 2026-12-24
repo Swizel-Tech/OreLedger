@@ -6,6 +6,7 @@ import { buttonClass } from "@/components/ui";
 import { getAccess } from "@/lib/access";
 import { todayISO } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
+import { BrandForm } from "./brand-form";
 import { SettingsForm, type SettingsValues } from "./settings-form";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -26,7 +27,12 @@ export default async function SettingsPage() {
           Settings can&apos;t be loaded yet. Finish the setup checklist on the dashboard first.
         </p>
       ) : (
-        <SettingsForm initial={{ invest_fixed_rate_min: 30, invest_fixed_rate_pa: 40, invest_flexible_rate_pa: null, invest_wht_pct: 10, ...(data as Partial<SettingsValues>) } as SettingsValues} />
+        <>
+          {"brand_color" in data && (
+            <BrandForm name={(data.business_name as string) ?? ""} logo={(data.brand_logo as string | null) ?? null} brandColor={(data.brand_color as string | null) ?? null} menuColor={(data.menu_color as string | null) ?? null} />
+          )}
+          <SettingsForm initial={{ invest_fixed_rate_min: 30, invest_fixed_rate_pa: 40, invest_flexible_rate_pa: null, invest_wht_pct: 10, ...(data as Partial<SettingsValues>) } as SettingsValues} />
+        </>
       )}
 
       {access?.isManager && (
@@ -41,7 +47,7 @@ export default async function SettingsPage() {
               Google Drive.
             </p>
           </div>
-          <DownloadButton href="/settings/backup" filename={`wendish-backup-${todayISO()}.json`} mime="application/json" className={buttonClass("primary")}>
+          <DownloadButton href="/settings/backup" filename={`backup-${todayISO()}.json`} mime="application/json" className={buttonClass("primary")}>
             Download backup
           </DownloadButton>
         </div>

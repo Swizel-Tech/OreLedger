@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireFeature } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/lib/types";
+import { isHex, luminance, MAIN_TOO_LIGHT, MENU_TOO_LIGHT } from "@/lib/branding";
 import { nameRule } from "@/lib/validation";
 
 const optionalText = z
@@ -80,6 +81,34 @@ export async function saveSettings(_prev: FormState, formData: FormData): Promis
   if (error) return { error: error.message };
   if (!count) return { error: "Not saved: this account doesn't have access yet (see the dashboard checklist)." };
 
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+const STANDARD_BRAND = "#0a7cc9";
+const STANDARD_MENU = "#0b2545";
+
+/** Saves the company's logo and colours. A colour left at the standard one is stored as "none", so the standard look can still change later. */
+export async function saveBrand(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireFeature("settings");
+  const logo = String(formData.get("brand_logo") ?? "");
+  const brand = String(formData.get("brand_color") ?? "").toLowerCase();
+  const menu = String(formData.get("menu_color") ?? "").toLowerCase();
+
+  if (logo && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(logo)) return { error: "That logo could not be used. Try a PNG or JPG." };
+  if (logo.length > 400_000) return { error: "That logo is too large. Try a smaller or simpler picture." };
+  if (!isHex(brand) || !isHex(menu)) return { error: "Choose both colours." };
+  if (luminance(brand) > MAIN_TOO_LIGHT) return { error: "The main colour is too pale to read. Pick a deeper one." };
+  if (luminance(menu) > MENU_TOO_LIGHT) return { error: "The menu colour is too light for its white text. Pick a darker one." };
+
+  const supabase = await createClient();
+  const { error, count } = await supabase
+    .from("settings")
+    .update({ brand_logo: logo || null, brand_color: brand === STANDARD_BRAND ? null : brand, menu_color: menu === STANDARD_MENU ? null : menu }, { count: "exact" })
+    .eq("id", true);
+  if (error) return { error: /brand_|menu_color|schema cache/i.test(error.message) ? "Branding needs the latest database update first." : error.message };
+  if (!count) return { error: "Not saved. This account may not have access to Settings." };
+  // The logo and colours are part of every page.
   revalidatePath("/", "layout");
   return { ok: true };
 }

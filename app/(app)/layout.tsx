@@ -6,6 +6,7 @@ import { CompanyOnHold } from "@/components/company-on-hold";
 import { ConfirmHost } from "@/components/confirm";
 import { appConfig } from "@/config/app";
 import { canUse, getAccess } from "@/lib/access";
+import { brandCss } from "@/lib/branding";
 import { loadTicker } from "@/lib/market-prices";
 import { loadNotifications, type Notifications } from "@/lib/notifications";
 import { createClient } from "@/lib/supabase/server";
@@ -60,8 +61,13 @@ export default async function SignedInLayout({ children }: LayoutProps<"/">) {
   if (!access.role) return <NoAccount email={access.email} />;
 
   const supabase = await createClient();
-  // The business these records belong to, for the line under the logo. A miss only leaves that line as the tagline.
-  const business = await supabase.from("settings").select("business_name").eq("id", true).maybeSingle();
+  // The business these records belong to: its name, logo and colours. If the branding
+  // database update has not been run, only the name is asked for and the standard look is used.
+  let look: { business_name?: string | null; brand_logo?: string | null; brand_color?: string | null; menu_color?: string | null } | null = null;
+  const branded = await supabase.from("settings").select("business_name, brand_logo, brand_color, menu_color").eq("id", true).maybeSingle();
+  if (branded.error) look = (await supabase.from("settings").select("business_name").eq("id", true).maybeSingle()).data;
+  else look = branded.data;
+  const css = brandCss({ brandColor: look?.brand_color ?? null, menuColor: look?.menu_color ?? null });
   // Not awaited: the page shows at once and the bell fills in when its figures arrive.
   const notifications = loadNotifications(supabase).then((all) => visibleNotices(all, (href) => {
     if (href.startsWith("/invoices") || href.startsWith("/payments")) return canUse(access, "invoices");
@@ -84,7 +90,8 @@ export default async function SignedInLayout({ children }: LayoutProps<"/">) {
   return (
     <AppShell
       person={{ name: firstName(access.fullName, access.email), role: roleNames[access.role] }}
-      company={(business.data?.business_name as string | undefined) ?? null}
+      company={look?.business_name ?? null}
+      logo={look?.brand_logo ?? null}
       allowed={access.allowed}
       isManager={access.isManager}
       isPlatformAdmin={access.isPlatformAdmin}
@@ -93,6 +100,8 @@ export default async function SignedInLayout({ children }: LayoutProps<"/">) {
       // Not awaited either: the price strip slides in once its figures arrive.
       ticker={loadTicker(supabase)}
     >
+      {/* This company's colours, laid over the standard ones. */}
+      {css && <style dangerouslySetInnerHTML={{ __html: css }} />}
       {children}
       <ConfirmHost />
     </AppShell>

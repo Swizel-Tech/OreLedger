@@ -227,10 +227,10 @@ body::before {
 /* The sidebar: deep navy glass with colour glowing through it. */
 .side-glass {
   background:
-    radial-gradient(22rem 16rem at -10% -4%, rgb(92 200 255 / 0.3), transparent 62%),
-    radial-gradient(20rem 16rem at 110% 46%, rgb(109 90 230 / 0.26), transparent 62%),
-    radial-gradient(24rem 18rem at 10% 106%, rgb(1 190 100 / 0.3), transparent 62%),
-    linear-gradient(180deg, #0c2a50, var(--side) 55%, #081a33);
+    radial-gradient(22rem 16rem at -10% -4%, color-mix(in srgb, var(--side-glow-1, rgb(92 200 255)) 30%, transparent), transparent 62%),
+    radial-gradient(20rem 16rem at 110% 46%, color-mix(in srgb, var(--side-glow-2, rgb(109 90 230)) 26%, transparent), transparent 62%),
+    radial-gradient(24rem 18rem at 10% 106%, color-mix(in srgb, var(--side-glow-3, rgb(1 190 100)) 30%, transparent), transparent 62%),
+    linear-gradient(180deg, var(--side-top, #0c2a50), var(--side) 55%, var(--side-bottom, #081a33));
   border-right: 1px solid rgb(255 255 255 / 0.08);
   box-shadow: inset -1px 0 0 rgb(0 0 0 / 0.25);
 }

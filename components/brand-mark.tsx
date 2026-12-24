@@ -1,5 +1,6 @@
 import { wordmarkBox, wordmarkPath } from "@/components/brand-wordmark";
 import { appConfig } from "@/config/app";
+import { initials } from "@/lib/branding";
 import { cn } from "@/lib/utils";
 
 /** The two colours of the Mineralserv logo. */
@@ -41,17 +42,47 @@ export function BrandWordmark({ className }: { className?: string }) {
   );
 }
 
+/** A company's own logo on the white tile, or its initials until it uploads one. */
+export function CompanyMark({ name, logo, className }: { name: string | null; logo: string | null; className?: string }) {
+  return (
+    <span className={cn("grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-white shadow-[0_6px_14px_rgb(8_60_120/0.35)]", className)}>
+      {logo ? (
+        // A small picture kept with the company's settings, so there is no separate file to load.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logo} alt={name ? `${name} logo` : "Company logo"} className="size-full object-contain p-1" />
+      ) : (
+        <span aria-hidden="true" className="font-display text-[0.95em] font-semibold text-brand">
+          {initials(name)}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /**
- * Mark and name as one lockup for the menu. The line underneath is the
- * business whose records these are; without one, the tagline.
+ * The lockup at the top of the menu. A company sees its own logo and name, with
+ * the product credited in small print; before a company is known, the product's own.
  */
-export function BrandName({ company, className }: { company?: string | null; className?: string }) {
+export function BrandName({ company, logo = null, className }: { company?: string | null; logo?: string | null; className?: string }) {
+  if (!company) {
+    return (
+      <span className={cn("flex items-center gap-3", className)}>
+        <BrandMark />
+        <span className="side-label min-w-0 border-l border-white/15 pl-3 leading-none">
+          <BrandWordmark className="h-[15px] text-white" />
+          <span className="mt-2 block truncate text-[11px] font-medium text-leaf-soft">{appConfig.tagline}</span>
+        </span>
+      </span>
+    );
+  }
   return (
     <span className={cn("flex items-center gap-3", className)}>
-      <BrandMark />
-      <span className="side-label min-w-0 border-l border-white/15 pl-3 leading-none">
-        <BrandWordmark className="h-[15px] text-white" />
-        <span className="mt-2 block truncate text-[11px] font-medium text-leaf-soft">{company || appConfig.tagline}</span>
+      <CompanyMark name={company} logo={logo} />
+      <span className="side-label min-w-0 leading-none">
+        <span className="font-display line-clamp-2 text-[15px] font-semibold leading-tight tracking-tight text-white">{company}</span>
+        <span className="mt-1.5 flex items-center gap-1 text-[10px] font-medium text-side-muted">
+          Powered by <BrandWordmark className="h-[9px] text-side-ink" />
+        </span>
       </span>
     </span>
   );

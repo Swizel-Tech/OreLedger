@@ -33,7 +33,7 @@ import {
 } from "lucide-react";
 import { appConfig, navItems, type NavItem } from "@/config/app";
 import { NavProgress, RefreshOnReturn } from "@/components/app-feel";
-import { BrandMark, BrandName } from "@/components/brand-mark";
+import { BrandMark, BrandName, CompanyMark } from "@/components/brand-mark";
 import { InstallButton } from "@/components/pwa";
 import { NotificationBell } from "@/components/notification-bell";
 import { PriceTicker } from "@/components/price-ticker";
@@ -196,12 +196,12 @@ function PersonCard({ person }: { person: Person }) {
   );
 }
 
-function Sidebar({ person, company, can, onNavigate, onClose }: { person: Person; company: string | null; can: Can; onNavigate?: () => void; onClose?: () => void }) {
+function Sidebar({ person, company, logo, can, onNavigate, onClose }: { person: Person; company: string | null; logo: string | null; can: Can; onNavigate?: () => void; onClose?: () => void }) {
   return (
     <>
       <div className="side-row flex items-center justify-between gap-2 px-2">
         <Link href="/dashboard" onClick={onNavigate} className="min-w-0 rounded-xl">
-          <BrandName company={company} />
+          <BrandName company={company} logo={logo} />
         </Link>
         {onClose && (
           <button type="button" onClick={onClose} aria-label="Close menu" className="grid size-9 place-items-center rounded-xl text-white hover:bg-white/10">
@@ -223,6 +223,7 @@ function Sidebar({ person, company, can, onNavigate, onClose }: { person: Person
 export function AppShell({
   person,
   company,
+  logo = null,
   allowed,
   isManager,
   isPlatformAdmin = false,
@@ -234,6 +235,8 @@ export function AppShell({
   person: Person;
   /** The business whose records these are, shown under the logo. */
   company: string | null;
+  /** That business's own logo, if it has uploaded one. */
+  logo?: string | null;
   /** Feature keys this person may open; the menu shows only these. */
   allowed: string[];
   isManager: boolean;
@@ -279,14 +282,14 @@ export function AppShell({
       </Suspense>
       <RefreshOnReturn />
       <aside className="side-desktop side-glass fixed inset-y-0 left-0 hidden w-[var(--side-w)] flex-col gap-4 overflow-hidden px-3 py-4 text-side-ink transition-[width] duration-200 lg:flex">
-        <Sidebar person={person} company={company} can={can} />
+        <Sidebar person={person} company={company} logo={logo} can={can} />
       </aside>
 
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button type="button" aria-label="Close menu" className="absolute inset-0 bg-[#061224]/60 backdrop-blur-sm" onClick={() => setOpen(false)} />
           <aside className="side-glass safe-bottom relative flex h-full w-[18rem] flex-col gap-4 quiet-scroll overflow-y-auto px-3 py-5 text-side-ink">
-            <Sidebar person={person} company={company} can={can} onNavigate={() => setOpen(false)} onClose={() => setOpen(false)} />
+            <Sidebar person={person} company={company} logo={logo} can={can} onNavigate={() => setOpen(false)} onClose={() => setOpen(false)} />
           </aside>
         </div>
       )}
@@ -310,11 +313,11 @@ export function AppShell({
             </button>
           ) : (
             <span className="lg:hidden">
-              <BrandMark className="size-9" />
+              {company ? <CompanyMark name={company} logo={logo} className="size-9 rounded-[0.6rem] text-sm" /> : <BrandMark className="size-9" />}
             </span>
           )}
           <div className="min-w-0 leading-tight">
-            <p className="font-display truncate text-lg font-semibold">{section?.label.replace(/ \(.*\)$/, "") ?? titles[pathname] ?? appConfig.name}</p>
+            <p className="font-display truncate text-lg font-semibold">{section?.label.replace(/ \(.*\)$/, "") ?? titles[pathname] ?? company ?? appConfig.name}</p>
             <p className="hidden text-xs text-muted sm:block">{today}</p>
           </div>
         </div>
