@@ -8,8 +8,20 @@ import { getSupabaseEnv } from "@/lib/supabase/env";
 // The daily price refresh is called by Vercel's scheduler, which has no sign-in; the route checks CRON_SECRET itself.
 const PUBLIC_PATHS = ["/login", "/auth", "/opengraph-image", "/twitter-image", "/manifest.webmanifest", "/sw.js", "/offline.html", "/icons", "/apple-icon", "/api/cron", "/register"];
 
+// The app's own first-level addresses. Anything else with a single part, like /wendish, is a
+// company's own sign-in page, which must open without signing in.
+const APP_SECTIONS = new Set([
+  "admin", "dashboard", "lots", "purchases", "stock", "prices", "sales", "invoices", "payments", "payroll", "expenses",
+  "investors", "parties", "payback", "reports", "team", "settings", "account", "support", "no-access", "api", "preview",
+]);
+
+function isCompanyPage(pathname: string) {
+  const match = /^\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/i.exec(pathname);
+  return match !== null && !APP_SECTIONS.has(match[1].toLowerCase());
+}
+
 function isPublic(pathname: string) {
-  return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) || isCompanyPage(pathname);
 }
 
 /**

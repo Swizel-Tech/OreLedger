@@ -68,5 +68,5 @@ export const navItems: NavItem[] = [
   { href: "/reports", label: "Reports", phase: 4, group: "Admin", feature: "reports" },
   { href: "/team", label: "Team & access", phase: 2, group: "Admin", feature: "manager" },
   { href: "/settings", label: "Settings", phase: 0, group: "Admin", feature: "settings" },
-  { href: "/platform", label: "Companies", phase: 4, group: "Admin", feature: "platform" },
+  { href: "/support", label: "Help & support", phase: 4, group: "Admin", feature: "manager" },
 ];

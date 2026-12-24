@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { DatabaseBackup } from "lucide-react";
 import { DownloadButton } from "@/components/download-button";
 import { PageHeader } from "@/components/page-header";
@@ -15,6 +16,9 @@ export default async function SettingsPage() {
   const supabase = await createClient();
   const { data, error } = await supabase.from("settings").select("*").maybeSingle();
   const access = await getAccess();
+  // The company's own sign-in address, e.g. https://…/wendish. Missing until the companies database update has been run.
+  const link = access?.companyId ? (await supabase.from("companies").select("slug").eq("id", access.companyId).maybeSingle()).data : null;
+  const host = (await headers()).get("host");
 
   return (
     <>
@@ -28,6 +32,15 @@ export default async function SettingsPage() {
         </p>
       ) : (
         <>
+          {link?.slug && (
+            <p className="glass mb-6 max-w-3xl rounded-2xl px-5 py-4 text-sm">
+              <span className="font-semibold">Your own sign-in page:</span>{" "}
+              <a href={`/${link.slug}`} target="_blank" rel="noreferrer" className="font-medium text-brand underline-offset-2 hover:underline">
+                {host ? `${host}/${link.slug}` : `/${link.slug}`}
+              </a>
+              <span className="mt-1 block text-muted">Give this link to your team. It shows your logo and colours before they sign in.</span>
+            </p>
+          )}
           {"brand_color" in data && (
             <BrandForm name={(data.business_name as string) ?? ""} logo={(data.brand_logo as string | null) ?? null} brandColor={(data.brand_color as string | null) ?? null} menuColor={(data.menu_color as string | null) ?? null} />
           )}

@@ -10,8 +10,8 @@ import {
   ChevronLeft,
   BarChart3,
   Boxes,
-  Building2,
   CandlestickChart,
+  LifeBuoy,
   FileText,
   Handshake,
   LayoutDashboard,
@@ -33,7 +33,7 @@ import {
 } from "lucide-react";
 import { appConfig, navItems, type NavItem } from "@/config/app";
 import { NavProgress, RefreshOnReturn } from "@/components/app-feel";
-import { BrandMark, BrandName, CompanyMark } from "@/components/brand-mark";
+import { BrandGlyph, BrandMark, BrandName, CompanyMark } from "@/components/brand-mark";
 import { InstallButton } from "@/components/pwa";
 import { NotificationBell } from "@/components/notification-bell";
 import { PriceTicker } from "@/components/price-ticker";
@@ -59,7 +59,7 @@ const icons: Record<string, LucideIcon> = {
   "/payback": TrendingUp,
   "/team": ShieldCheck,
   "/settings": Settings,
-  "/platform": Building2,
+  "/support": LifeBuoy,
 };
 
 // Each section keeps its own colour in the menu, so it can be found at a glance.
@@ -80,7 +80,7 @@ const iconTint: Record<string, string> = {
   "/payback": "text-emerald-300",
   "/team": "text-yellow-300",
   "/settings": "text-slate-300",
-  "/platform": "text-amber-300",
+  "/support": "text-amber-300",
 };
 
 /** Build phases already live. Pages from later phases are marked "Soon" in the menu. */
@@ -215,6 +215,22 @@ function Sidebar({ person, company, logo, can, onNavigate, onClose }: { person: 
       <InstallButton after={onNavigate} className="side-tile flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm font-medium text-white lg:hidden">
         <Smartphone className="size-5 text-leaf-soft" aria-hidden="true" /> Install app on this phone
       </InstallButton>
+      {/* Only the people who run Mineralserv see this: it leaves the company's shed for the admin area. */}
+      {can.isPlatformAdmin && (
+        <Link
+          href="/admin"
+          onClick={onNavigate}
+          title={`${appConfig.name} admin`}
+          className="side-row flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-sm font-medium text-white transition hover:bg-white/12"
+        >
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-white">
+            <svg viewBox="0 0 127 146" aria-hidden="true" className="size-4">
+              <BrandGlyph />
+            </svg>
+          </span>
+          <span className="side-label flex-1 truncate">{appConfig.name} admin</span>
+        </Link>
+      )}
       <PersonCard person={person} />
     </>
   );
