@@ -3,7 +3,6 @@ import { after } from "next/server";
 import { PageHeader } from "@/components/page-header";
 import { canUse, getAccess } from "@/lib/access";
 import { dailyConfigured, loadHistory, loadPriceBoard, refreshPrices } from "@/lib/market-prices";
-import { adminConfigured, createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { todayISO } from "@/lib/utils";
 import { PricesView, pricesDescription } from "./prices-view";
@@ -29,10 +28,9 @@ export default async function PricesPage() {
   // Keep prices current without anyone pressing a button: when a source is due and a manager opens the page,
   // the new figures are fetched after the page has been sent, and show on the next visit.
   if (board.due && board.quotes.length > 0 && isManager) {
-    const db = adminConfigured() ? createAdminClient() : supabase;
     after(async () => {
       try {
-        await refreshPrices(db);
+        await refreshPrices(supabase);
       } catch {
         // Best effort: the daily schedule and the Refresh button cover a miss.
       }

@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireFeature } from "@/lib/access";
 import { refreshPrices } from "@/lib/market-prices";
-import { adminConfigured, createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { FormState } from "@/lib/types";
 import { todayISO } from "@/lib/utils";
@@ -19,7 +18,8 @@ function refresh() {
 export async function refreshNow(): Promise<FormState> {
   await requireFeature("manager");
   try {
-    const result = await refreshPrices(adminConfigured() ? createAdminClient() : await createClient(), true);
+    // Saved as the signed-in manager: the database lets owners and admins bring in prices.
+    const result = await refreshPrices(await createClient(), true);
     const problems = [result.imf?.error, result.daily?.error].filter(Boolean);
     refresh();
     if (problems.length > 0 && !(result.imf?.saved || result.daily?.saved)) return { error: `No new prices came in. ${problems.join(". ")}. Try again in a few minutes.` };
@@ -27,7 +27,7 @@ export async function refreshNow(): Promise<FormState> {
     return { ok: true };
   } catch (e) {
     const message = e instanceof Error ? e.message : "";
-    return { error: /schema cache|does not exist|market_price/i.test(message) ? "Prices need the latest database update first." : `Could not refresh prices. ${message}` };
+    return { error: /schema cache|does not exist/i.test(message) ? "Prices need the latest database update first." : `Could not refresh prices. ${message}` };
   }
 }
 
